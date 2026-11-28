@@ -1,0 +1,105 @@
+import { Calculator, Database, LogOut, RefreshCw } from 'lucide-react';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useProfile } from '../../app/StoreProvider';
+import { ScreenHeader } from '../../components/AppShell';
+import { Button, Card, SectionTitle } from '../../components/ui';
+import { ageOn, ACTIVITY_LABELS, GOAL_LABELS } from '../../engines/macros';
+import { useAuth } from '../auth/AuthProvider';
+import { CycleSettingsFields, HabitsEditor } from '../auth/onboarding/forms';
+
+export default function SettingsScreen() {
+  const { profile, saveProfile } = useProfile();
+  const auth = useAuth();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [confirmBlank, setConfirmBlank] = useState(false);
+  const b = profile.biometrics;
+  const t = profile.targets;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <ScreenHeader title="Settings" />
+
+      <Card>
+        <SectionTitle>Targets</SectionTitle>
+        <dl className="grid grid-cols-4 gap-2 text-center">
+          {[
+            ['kcal', t.kcal],
+            ['Protein', `${t.proteinG}g`],
+            ['Carbs', `${t.carbsG}g`],
+            ['Fat', `${t.fatG}g`],
+          ].map(([k, v]) => (
+            <div key={k} className="rounded-xl bg-surface-2/60 p-2">
+              <dd className="font-bold tabular-nums">{v}</dd>
+              <dt className="text-[11px] text-muted">{k}</dt>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-3 text-sm text-muted">
+          {b.sex === 'female' ? 'Female' : 'Male'} · {ageOn(b.birthDate)} y · {b.heightCm} cm · {b.weightKg} kg ·{' '}
+          {ACTIVITY_LABELS[b.activity].label.toLowerCase()} · {GOAL_LABELS[b.goal].label.toLowerCase()}
+          {profile.targetsOverridden && ' · custom targets'}
+        </p>
+        <Button variant="secondary" block className="mt-3" onClick={() => navigate('/onboarding')}>
+          <Calculator className="size-4" aria-hidden="true" /> Update details &amp; targets
+        </Button>
+      </Card>
+
+      <Card>
+        <SectionTitle>Daily habits</SectionTitle>
+        <HabitsEditor value={profile.habitsConfig} onChange={(habitsConfig) => saveProfile({ ...profile, habitsConfig })} />
+      </Card>
+
+      <Card>
+        <SectionTitle>Cycle tracking</SectionTitle>
+        <CycleSettingsFields value={profile.cycleSettings} onChange={(cycleSettings) => saveProfile({ ...profile, cycleSettings })} />
+      </Card>
+
+      <Card className="flex flex-col gap-3">
+        <SectionTitle>Account &amp; data</SectionTitle>
+        {auth.mode === 'demo' ? (
+          <>
+            <p className="flex items-start gap-2 text-sm text-muted">
+              <Database className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              Local Demo Mode — data lives only in this browser’s IndexedDB.
+              {!auth.firebaseAvailable && ' Add Firebase keys to .env.local to enable sign-in and sync.'}
+            </p>
+            <Button
+              variant="secondary"
+              block
+              disabled={busy}
+              onClick={() => {
+                setBusy(true);
+                void auth.enterDemo(true).finally(() => {
+                  setBusy(false);
+                  navigate('/');
+                });
+              }}
+            >
+              <RefreshCw className="size-4" aria-hidden="true" /> Reset sample data
+            </Button>
+            {confirmBlank ? (
+              <Button variant="danger" block disabled={busy} onClick={() => void auth.enterDemo(false)}>
+                Erase all demo data and restart onboarding
+              </Button>
+            ) : (
+              <Button variant="secondary" block onClick={() => setConfirmBlank(true)}>
+                Start blank (test onboarding)
+              </Button>
+            )}
+          </>
+        ) : (
+          <p className="text-sm text-muted">
+            Signed in{auth.user?.email ? ` as ${auth.user.email}` : ''}. Data syncs to Firestore and works offline on this device.
+          </p>
+        )}
+        <Button variant="ghost" block onClick={() => void auth.signOut()}>
+          <LogOut className="size-4" aria-hidden="true" /> {auth.mode === 'demo' ? 'Exit demo' : 'Sign out'}
+        </Button>
+      </Card>
+
+      <p className="pb-2 text-center text-xs text-muted">Hybrid v0.1 · Phase 1 · Food data © Open Food Facts contributors</p>
+    </div>
+  );
+}

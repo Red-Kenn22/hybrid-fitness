@@ -1,0 +1,74 @@
+import { lazy, Suspense } from 'react';
+import { HashRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { DateProvider } from './app/DateProvider';
+import { StoreProvider, useStoreContext } from './app/StoreProvider';
+import { AppShell } from './components/AppShell';
+import { Spinner } from './components/ui';
+import { AuthProvider, useAuth } from './features/auth/AuthProvider';
+import { OnboardingWizard } from './features/auth/onboarding/OnboardingWizard';
+import { SignInScreen } from './features/auth/SignInScreen';
+import { TodayScreen } from './features/today/TodayScreen';
+
+// Route-level code splitting keeps the first paint small on mobile data.
+const NutritionScreen = lazy(() => import('./features/nutrition/NutritionScreen'));
+const CycleScreen = lazy(() => import('./features/cycle/CycleScreen'));
+const ProgressScreen = lazy(() => import('./features/progress/ProgressScreen'));
+const SettingsScreen = lazy(() => import('./features/settings/SettingsScreen'));
+
+function FullScreenSpinner() {
+  return (
+    <div className="flex min-h-dvh items-center justify-center">
+      <Spinner />
+    </div>
+  );
+}
+
+function EditOnboarding() {
+  const navigate = useNavigate();
+  return <OnboardingWizard onDone={() => navigate('/settings')} />;
+}
+
+function ProfileGate() {
+  const { profile } = useStoreContext();
+  const navigate = useNavigate();
+  if (profile === undefined) return <FullScreenSpinner />;
+  if (profile === null || !profile.onboarded) return <OnboardingWizard onDone={() => navigate('/', { replace: true })} />;
+  return (
+    <DateProvider>
+      <Suspense fallback={<FullScreenSpinner />}>
+        <Routes>
+          <Route path="/onboarding" element={<EditOnboarding />} />
+          <Route element={<AppShell />}>
+            <Route index element={<TodayScreen />} />
+            <Route path="food" element={<NutritionScreen />} />
+            <Route path="cycle" element={profile.cycleSettings.enabled ? <CycleScreen /> : <Navigate to="/" replace />} />
+            <Route path="progress" element={<ProgressScreen />} />
+            <Route path="settings" element={<SettingsScreen />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      </Suspense>
+    </DateProvider>
+  );
+}
+
+function AuthGate() {
+  const { status, user, mode } = useAuth();
+  if (status === 'loading') return <FullScreenSpinner />;
+  if (status === 'signedOut' || !user) return <SignInScreen />;
+  return (
+    <StoreProvider key={`${mode}:${user.uid}`} user={user} mode={mode} fallback={<FullScreenSpinner />}>
+      <ProfileGate />
+    </StoreProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <HashRouter>
+      <AuthProvider>
+        <AuthGate />
+      </AuthProvider>
+    </HashRouter>
+  );
+}

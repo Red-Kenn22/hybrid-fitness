@@ -1,0 +1,158 @@
+@import "tailwindcss";
+
+/* Design tokens — dark-first, high contrast. Light mode follows the OS setting. */
+:root {
+  color-scheme: dark;
+  --bg: #09090b;
+  --surface: #18181b;
+  --surface-2: #27272a;
+  --border: #3f3f46;
+  --text: #fafafa;
+  --muted: #a1a1aa;
+  --accent: #a3e635;
+  --accent-ink: #1a2e05;
+  --danger: #f87171;
+  --kcal: #a3e635;
+  --protein: #f472b6;
+  --carbs: #38bdf8;
+  --fat: #fbbf24;
+  --water: #60a5fa;
+  --menstrual: #f43f5e;
+  --follicular: #38bdf8;
+  --ovulatory: #a78bfa;
+  --luteal: #f59e0b;
+  /* Chart series — validated (dataviz validate_palette.js) against each mode's surface. */
+  --chart-1: #65a30d;
+  --chart-2: #db2777;
+  --chart-grid: #27272a;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #f4f4f5;
+    --surface: #ffffff;
+    --surface-2: #e4e4e7;
+    --border: #d4d4d8;
+    --text: #09090b;
+    --muted: #52525b;
+    --accent: #4d7c0f;
+    --accent-ink: #ffffff;
+    --danger: #dc2626;
+    --kcal: #4d7c0f;
+    --protein: #db2777;
+    --carbs: #0284c7;
+    --fat: #d97706;
+    --water: #2563eb;
+    --menstrual: #e11d48;
+    --follicular: #0284c7;
+    --ovulatory: #7c3aed;
+    --luteal: #d97706;
+    --chart-1: #4d7c0f;
+    --chart-2: #db2777;
+    --chart-grid: #e4e4e7;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-danger: var(--danger);
+  --color-kcal: var(--kcal);
+  --color-protein: var(--protein);
+  --color-carbs: var(--carbs);
+  --color-fat: var(--fat);
+  --color-water: var(--water);
+  --color-menstrual: var(--menstrual);
+  --color-follicular: var(--follicular);
+  --color-ovulatory: var(--ovulatory);
+  --color-luteal: var(--luteal);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+}
+
+@layer base {
+  html,
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior-y: none;
+  }
+
+  /* 16px inputs stop iOS Safari zooming on focus. */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@utility animate-sheet {
+  animation: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@utility animate-fade {
+  animation: fade-in 160ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

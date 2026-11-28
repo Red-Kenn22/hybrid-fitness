@@ -1,0 +1,43 @@
+import type { CycleRecord, DailyLog, FoodItem, UserProfile } from '../../types';
+
+export type AppMode = 'firebase' | 'demo';
+export type Unsubscribe = () => void;
+
+/**
+ * Storage contract shared by the Firestore and Local Demo implementations.
+ *
+ * Writes return promises, but UI code must NOT await them: Firestore only resolves a
+ * write once the server acknowledges it, which never happens offline. Watchers fire
+ * immediately from the local cache, so the UI updates either way.
+ */
+export interface DataStore {
+  readonly mode: AppMode;
+  profile: {
+    watch(cb: (profile: UserProfile | null) => void): Unsubscribe;
+    save(profile: UserProfile): Promise<void>;
+  };
+  dailyLogs: {
+    watch(date: string, cb: (log: DailyLog | null) => void): Unsubscribe;
+    /** Inclusive date range, sorted ascending. */
+    watchRange(from: string, to: string, cb: (logs: DailyLog[]) => void): Unsubscribe;
+    get(date: string): Promise<DailyLog | null>;
+    save(log: DailyLog): Promise<void>;
+  };
+  foods: {
+    /** Personal food cache, most recently used first. */
+    watchAll(cb: (foods: FoodItem[]) => void): Unsubscribe;
+    get(id: string): Promise<FoodItem | null>;
+    save(food: FoodItem): Promise<void>;
+    remove(id: string): Promise<void>;
+  };
+  cycles: {
+    watchAll(cb: (cycles: CycleRecord[]) => void): Unsubscribe;
+    save(cycle: CycleRecord): Promise<void>;
+    remove(id: string): Promise<void>;
+  };
+}
+
+/** Logs (but never throws) write failures from fire-and-forget calls. */
+export function persist(p: Promise<unknown>): void {
+  p.catch((err: unknown) => console.error('[store] write failed', err));
+}

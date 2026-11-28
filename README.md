@@ -1,0 +1,66 @@
+# Hybrid — Fitness, Nutrition & Cycle PWA
+
+Mobile-first, offline-first PWA for macros, barcode food logging, habits, weight trend and cycle tracking.
+Runs at **£0/month** on Firebase Spark (Auth + Firestore) and GitHub Pages. See `CLAUDE.md` for the full spec.
+
+## Quick start
+
+```bash
+npm install
+npm run dev          # http://localhost:5173
+```
+
+With no `.env.local` the app runs in **Local Demo Mode**: everything is stored in this browser's IndexedDB.
+- **Explore with sample data** loads 6 weeks of meals, weigh-ins, measurements and 4 logged cycles.
+- **Start blank** clears the demo data and starts at onboarding.
+
+You can reset either one from **Settings → Account & data**.
+
+| Script | What it does |
+| --- | --- |
+| `npm run typecheck` | Strict TypeScript check (app + config) |
+| `npm test` | Vitest unit tests for `src/engines/` |
+| `npm run build` | Production build + service worker into `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm run icons` | Regenerate PWA icons from `public/favicon.svg` |
+
+## Firebase setup (one-off)
+
+1. **Create the project.** Go to [console.firebase.google.com](https://console.firebase.google.com), choose **Add project**, and stay on the free **Spark** plan. Google Analytics is optional.
+2. **Register a web app.** Open **Project settings → General → Your apps → Web (`</>`)**. Skip Firebase Hosting. Copy the config values into `.env.local` (copy `.env.example` first).
+3. **Turn on sign-in methods.** Open **Build → Authentication → Get started → Sign-in method** and enable:
+   - **Google**: pick a support email.
+   - **Email/Password**.
+4. **Authorise your domains.** Open **Authentication → Settings → Authorized domains** and add `<your-github-username>.github.io`. `localhost` is already listed.
+5. **Create the Firestore database.** Open **Build → Firestore Database → Create database**.
+   - Choose **Standard edition** and a location such as `europe-west2` (London) or `eur3`. You can't change the location later.
+   - Start in **production mode**.
+6. **Publish the security rules.** Open **Firestore → Rules**, paste the contents of [`firestore.rules`](firestore.rules), and click **Publish**.
+7. **Restart and sign in.** Restart `npm run dev` and sign in. Onboarding creates `users/{uid}`.
+
+No composite indexes are needed: every query uses a single field.
+
+## Deploy to GitHub Pages
+
+1. **Push the repo.** Create a GitHub repository and push to `main`.
+2. **Turn on Pages.** Go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**.
+3. **Add the Firebase secrets.** Go to **Settings → Secrets and variables → Actions → New repository secret** and add each `VITE_FIREBASE_*` value from `.env.local`. If they're missing, the deployed site runs in Demo Mode.
+4. **Deploy.** Push to `main`, or run the **Deploy to GitHub Pages** workflow manually. The workflow sets the base path to `/<repo-name>/` and runs typecheck and tests before building.
+
+## Architecture notes
+
+- **One storage contract, two implementations.** `src/firebase/repositories/types.ts` defines `DataStore`, implemented by:
+  - `firestore.ts`: IndexedDB `persistentLocalCache`, multi-tab.
+  - `local.ts`: the demo store, using IndexedDB plus BroadcastChannel.
+
+  The Firebase SDK is lazy-loaded only in Firebase mode.
+- **Fire-and-forget writes.** The UI never awaits a write. Offline, a Firestore write promise doesn't resolve until it reaches the server, but `onSnapshot` listeners fire immediately from the local cache.
+- **One document per day.** `dailyLogs/{YYYY-MM-DD}` holds meals (with copied macros), `totals` (recomputed on every write), `metrics`, `habits` and the cycle check-in.
+- **Barcode scanning.**
+  - **Detector:** the native `BarcodeDetector` where it supports EAN-13 (Android Chrome); otherwise the `barcode-detector/ponyfill` zxing-wasm fallback (iOS Safari).
+  - **Offline:** the WASM is bundled and precached rather than loaded from a CDN, so scanning works without a connection.
+- **Open Food Facts.**
+  - **Lookup order:** your cache (`foods/ean_{code}`) → OFF v2 product endpoint → saved to the cache straight away.
+  - **Search:** remote text search runs only when you tap the button, and is limited client-side (10/min for search, 15/min for product lookups).
+  - **Units:** values are normalised to per 100 g, using kJ × 0.239006 when kcal is missing.
+- **Dates.** Day keys use the local calendar day (never `toISOString()`) and display as DD/MM/YYYY.

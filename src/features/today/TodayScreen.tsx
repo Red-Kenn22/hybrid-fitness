@@ -1,0 +1,37 @@
+import { useProfile } from '../../app/StoreProvider';
+import { useSelectedDate } from '../../app/DateProvider';
+import { ScreenHeader } from '../../components/AppShell';
+import { DateStrip } from '../../components/DateStrip';
+import { formatUK, relativeDayLabel } from '../../engines/dates';
+import { useDailyLog } from '../../hooks/data';
+import { CycleCard } from './CycleCard';
+import { HabitsCard } from './HabitsCard';
+import { MacroRingsCard } from './MacroRingsCard';
+import { QuickMetricsCard } from './QuickMetricsCard';
+
+function greeting(): string {
+  const h = new Date().getHours();
+  if (h < 12) return 'Good morning';
+  if (h < 18) return 'Good afternoon';
+  return 'Good evening';
+}
+
+export function TodayScreen() {
+  const { date, setDate, today } = useSelectedDate();
+  const { profile } = useProfile();
+  const { log, update } = useDailyLog(date);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <ScreenHeader
+        title={relativeDayLabel(date, today)}
+        subtitle={date === today ? `${greeting()}, ${profile.displayName.split(' ')[0]}` : formatUK(date)}
+      />
+      <DateStrip selected={date} onSelect={setDate} />
+      <MacroRingsCard totals={log.totals} targets={profile.targets} />
+      {profile.cycleSettings.enabled && <CycleCard date={date} />}
+      <QuickMetricsCard log={log} update={update} targets={profile.targets} />
+      <HabitsCard habits={profile.habitsConfig} log={log} update={update} />
+    </div>
+  );
+}
