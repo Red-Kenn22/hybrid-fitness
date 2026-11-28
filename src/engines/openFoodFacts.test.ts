@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  buildLegacySearchUrl,
   buildProductUrl,
   buildSearchUrl,
+  cleanBrand,
+  parseLegacySearch,
+  parseSearchHits,
+  unreachableMessage,
   fetchProductByBarcode,
   interpretProductResponse,
   isValidBarcode,
@@ -25,8 +30,15 @@ describe('URLs', () => {
     );
   });
 
-  it('searches the UK subdomain with trimmed fields', () => {
-    const url = buildSearchUrl('greek yoghurt');
+  it('searches Search-a-licious filtered to UK products', () => {
+    const url = new URL(buildSearchUrl(' greek yoghurt '));
+    expect(url.origin + url.pathname).toBe('https://search.openfoodfacts.org/search');
+    expect(url.searchParams.get('q')).toBe('greek yoghurt countries:"en:united-kingdom"');
+    expect(url.searchParams.get('fields')).toBe('code,product_name,product_name_en,brands,serving_size,serving_quantity');
+  });
+
+  it('keeps the legacy UK CGI search as a fallback URL', () => {
+    const url = buildLegacySearchUrl('greek yoghurt');
     expect(url.startsWith('https://uk.openfoodfacts.org/cgi/search.pl?')).toBe(true);
     expect(url).toContain('search_terms=greek+yoghurt');
     expect(url).toContain('json=1');
@@ -158,12 +170,22 @@ describe('fetchProductByBarcode', () => {
     expect(r).toEqual({ status: 'not_found' });
   });
 
-  it('returns an error when offline', async () => {
+  it('says "offline" only when the device is offline', async () => {
     const fetchImpl = vi.fn(async () => {
       throw new TypeError('Failed to fetch');
     });
+    const offline = await fetchProductByBarcode('12345678', { fetchImpl, limiter: createRateLimiter(15, 60_000), online: false });
+    expect(offline).toEqual({ status: 'error', message: unreachableMessage(false) });
+    // Online but blocked (e.g. OFF 503 page without CORS headers) → "not responding", not "offline".
+    const online = await fetchProductByBarcode('12345678', { fetchImpl, limiter: createRateLimiter(15, 60_000), online: true });
+    expect(online).toEqual({ status: 'error', message: unreachableMessage(true) });
+    expect(unreachableMessage(true)).not.toMatch(/offline/i);
+  });
+
+  it('reports 5xx responses as OFF being busy', async () => {
+    const fetchImpl = vi.fn(async () => okResponse('<html>', 503));
     const r = await fetchProductByBarcode('12345678', { fetchImpl, limiter: createRateLimiter(15, 60_000) });
-    expect(r.status).toBe('error');
+    expect(r.status === 'error' && r.message).toMatch(/busy/);
   });
 
   it('refuses invalid barcodes without calling the network', async () => {
@@ -186,25 +208,87 @@ describe('fetchProductByBarcode', () => {
   });
 });
 
-describe('searchProducts', () => {
-  it('normalises results and drops unusable products', async () => {
-    const fetchImpl = vi.fn(async () =>
-      okResponse({
+describe('search result parsing', () => {
+  it('cleans Search-a-licious brand tags', () => {
+    expect(cleanBrand(['xx:Aldi Specially Selected', 'xx:Aldi'])).toBe('Aldi Specially Selected');
+    expect(cleanBrand('Warburtons, Other')).toBe('Warburtons');
+    expect(cleanBrand(undefined)).toBeUndefined();
+  });
+
+  it('parses hits, preferring English names and dropping invalid or duplicate codes', () => {
+    const hits = parseSearchHits({
+      hits: [
+        { code: '4069365234716', product_name: 'Pain', product_name_en: 'White Sourdough Toasting Loaf', brands: ['xx:Specially Selected'], serving_size: '1 slice (46 g)' },
+        { code: '4069365234716', product_name: 'Duplicate' },
+        { code: 'abc', product_name: 'Bad code' },
+        { code: '12345678', product_name: '' },
+      ],
+    });
+    expect(hits).toEqual([
+      { code: '4069365234716', name: 'White Sourdough Toasting Loaf', brand: 'Specially Selected', servingLabel: '1 slice (46 g)' },
+    ]);
+  });
+
+  it('turns legacy results into hits that already carry nutrition', () => {
+    const hits = parseLegacySearch(
+      {
         products: [
           { code: '12345678', product_name: 'Yoghurt', nutriments: { 'energy-kcal_100g': 60 } },
           { code: '87654321', product_name: 'No energy', nutriments: {} },
           { product_name: 'No code', nutriments: { 'energy-kcal_100g': 1 } },
         ],
-      }),
+      },
+      1000,
     );
+    expect(hits.map((h) => [h.code, h.food?.per100g.kcal])).toEqual([['12345678', 60]]);
+  });
+});
+
+describe('searchProducts', () => {
+  const salBody = { hits: [{ code: '12345678', product_name: 'Sourdough toast' }] };
+
+  it('uses Search-a-licious when it responds', async () => {
+    const fetchImpl = vi.fn(async (_url: string) => okResponse(salBody));
+    const r = await searchProducts('sourdough', { fetchImpl, limiter: createRateLimiter(10, 60_000) });
+    expect(r).toEqual({ status: 'ok', hits: [{ code: '12345678', name: 'Sourdough toast' }] });
+    expect(fetchImpl).toHaveBeenCalledOnce();
+    expect(String(fetchImpl.mock.calls[0]?.[0])).toContain('search.openfoodfacts.org');
+  });
+
+  it('falls back to the legacy search when Search-a-licious fails', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(okResponse({ products: [{ code: '12345678', product_name: 'Yoghurt', nutriments: { 'energy-kcal_100g': 60 } }] }));
     const r = await searchProducts('yoghurt', { fetchImpl, limiter: createRateLimiter(10, 60_000) });
-    expect(r.status).toBe('ok');
-    if (r.status === 'ok') expect(r.foods.map((f) => f.id)).toEqual(['ean_12345678']);
+    expect(r.status === 'ok' && r.hits[0]?.food?.per100g.kcal).toBe(60);
+    expect(String(fetchImpl.mock.calls[1]?.[0])).toContain('uk.openfoodfacts.org/cgi/search.pl');
+  });
+
+  it('reports "busy" (not "offline") when both endpoints return 503', async () => {
+    const fetchImpl = vi.fn(async () => okResponse('<html>', 503));
+    const r = await searchProducts('milk', { fetchImpl, limiter: createRateLimiter(10, 60_000), online: true });
+    expect(r.status === 'error' && r.message).toMatch(/busy/);
+  });
+
+  it('reports "not responding" when both requests are blocked while online', async () => {
+    const fetchImpl = vi.fn(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    const r = await searchProducts('milk', { fetchImpl, limiter: createRateLimiter(10, 60_000), online: true });
+    expect(r).toEqual({ status: 'error', message: unreachableMessage(true) });
+  });
+
+  it('uses one rate-limit slot per search even when falling back', async () => {
+    const limiter = createRateLimiter(10, 60_000, () => 0);
+    const fetchImpl = vi.fn().mockRejectedValueOnce(new TypeError('x')).mockResolvedValueOnce(okResponse({ products: [] }));
+    await searchProducts('milk', { fetchImpl, limiter });
+    expect(limiter.remaining()).toBe(9);
   });
 
   it('enforces the 10 searches/min limit', async () => {
     const limiter = createRateLimiter(10, 60_000, () => 0);
-    const fetchImpl = vi.fn(async () => okResponse({ products: [] }));
+    const fetchImpl = vi.fn(async () => okResponse({ hits: [] }));
     for (let i = 0; i < 10; i++) await searchProducts('milk', { fetchImpl, limiter });
     expect((await searchProducts('milk', { fetchImpl, limiter })).status).toBe('rate_limited');
   });

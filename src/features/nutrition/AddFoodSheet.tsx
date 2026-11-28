@@ -1,9 +1,9 @@
-import { ArrowLeft, Barcode, Globe, History, PenLine, Search, Zap } from 'lucide-react';
+import { ArrowLeft, Barcode, ChevronRight, Globe, History, PenLine, Search, Zap } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useStore } from '../../app/StoreProvider';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button, EmptyState, IconButton, Segmented, Spinner, TextField, cx } from '../../components/ui';
-import { isValidBarcode, searchProducts } from '../../engines/openFoodFacts';
+import { isValidBarcode, searchProducts, type SearchHit } from '../../engines/openFoodFacts';
 import { persist } from '../../firebase/repositories';
 import { useOnline } from '../../hooks/data';
 import { MEAL_SLOT_LABELS, type FoodItem, type MealEntry, type MealSlot } from '../../types';
@@ -45,7 +45,7 @@ export function AddFoodSheet({
   const [tab, setTab] = useState<Tab>('search');
   const [selected, setSelected] = useState<FoodItem | null>(null);
   const [query, setQuery] = useState('');
-  const [remote, setRemote] = useState<FoodItem[] | null>(null);
+  const [remote, setRemote] = useState<SearchHit[] | null>(null);
   const [remoteBusy, setRemoteBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [scanKey, setScanKey] = useState(0);
@@ -67,9 +67,15 @@ export function AddFoodSheet({
     const r = await searchProducts(query);
     setRemoteBusy(false);
     if (r.status === 'ok') {
-      setRemote(r.foods);
-      if (r.foods.length === 0) setMessage('No Open Food Facts matches. Try fewer words, or create a custom food.');
+      setRemote(r.hits);
+      if (r.hits.length === 0) setMessage('No UK matches on Open Food Facts. Try fewer or different words, or create a custom food.');
     } else setMessage(r.status === 'rate_limited' ? retryText(r.retryInMs) : r.message);
+  };
+
+  /** Search results carry no nutrition — resolve via the cache-first barcode lookup. */
+  const pickHit = (hit: SearchHit) => {
+    if (hit.food) setSelected(foods.find((f) => f.id === hit.food?.id) ?? hit.food);
+    else void handleBarcode(hit.code);
   };
 
   const handleBarcode = async (code: string) => {
@@ -178,11 +184,11 @@ export function AddFoodSheet({
                 <Globe className="size-4" aria-hidden="true" />
                 {online ? `Search Open Food Facts for “${query.trim() || '…'}”` : 'Open Food Facts needs a connection'}
               </Button>
-              {remoteBusy && <Spinner label="Searching Open Food Facts" />}
-              {remote && remote.length > 0 && (
+              {(remoteBusy || lookupBusy) && <Spinner label={lookupBusy ? 'Loading nutrition' : 'Searching Open Food Facts'} />}
+              {remote && remote.length > 0 && !lookupBusy && (
                 <div>
-                  <p className="mb-2 text-sm font-semibold text-muted">Open Food Facts (UK)</p>
-                  <FoodList foods={remote} onPick={setSelected} />
+                  <p className="mb-2 text-sm font-semibold text-muted">Open Food Facts (UK) · tap to load nutrition</p>
+                  <HitList hits={remote} onPick={pickHit} />
                 </div>
               )}
             </>
@@ -246,6 +252,35 @@ export function AddFoodSheet({
         </div>
       )}
     </BottomSheet>
+  );
+}
+
+function HitList({ hits, onPick }: { hits: SearchHit[]; onPick: (h: SearchHit) => void }) {
+  return (
+    <ul className="flex flex-col divide-y divide-border/60 overflow-hidden rounded-2xl bg-surface-2/40">
+      {hits.map((h) => (
+        <li key={h.code}>
+          <button
+            type="button"
+            onClick={() => onPick(h)}
+            className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2 text-left hover:bg-surface-2"
+          >
+            <span className="min-w-0">
+              <span className="block truncate font-medium">{h.name}</span>
+              <span className="block truncate text-xs text-muted">{[h.brand, h.servingLabel].filter(Boolean).join(' · ') || h.code}</span>
+            </span>
+            {h.food ? (
+              <span className="shrink-0 text-right text-sm tabular-nums">
+                {h.food.per100g.kcal}
+                <span className="block text-[11px] text-muted">kcal/100g</span>
+              </span>
+            ) : (
+              <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden="true" />
+            )}
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
