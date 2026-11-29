@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useProfile, useStore } from '../../app/StoreProvider';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button, Chip, IconButton, TextField } from '../../components/ui';
-import { formatFriendly, relativeDayLabel } from '../../engines/dates';
+import { dayPhrase, formatFriendly } from '../../engines/dates';
 import { sumMacros } from '../../engines/macros';
 import { persist } from '../../firebase/repositories';
 import { CORE_MEALS, mealSlots, newSnackId, SLOT_PRESETS, useMealSlots } from '../../lib/mealSlots';
@@ -30,7 +30,7 @@ export function CopyToSheet({ entries, title, today, onDone, onClose }: { entrie
           disabled={!date}
           onClick={() => {
             void appendToDay(store, date, copyEntriesTo(entries, slot || undefined));
-            onDone(`Copied ${entries.length === 1 ? entries[0]!.name : `${entries.length} items`} to ${relativeDayLabel(date, today).toLowerCase()}${slot ? ` · ${label(slot)}` : ''}`);
+            onDone(`Copied ${entries.length === 1 ? entries[0]!.name : `${entries.length} items`} to ${dayPhrase(date, today)}${slot ? ` · ${label(slot)}` : ''}`);
             onClose();
           }}
         >

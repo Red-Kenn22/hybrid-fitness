@@ -1,25 +1,32 @@
-import { CalendarPlus, Check, Copy, Pencil } from 'lucide-react';
+import { CalendarPlus, Check, Copy, Pencil, Plus, RotateCcw, X } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelectedDate } from '../../app/DateProvider';
 import { useStore } from '../../app/StoreProvider';
 import { BottomSheet } from '../../components/BottomSheet';
-import { Button, Chip, Segmented } from '../../components/ui';
-import { addDays, formatFriendly, isoWeekId, mondayOf, relativeDayLabel } from '../../engines/dates';
-import { scaleMacros } from '../../engines/macros';
-import { recipeItem, slotTag, weekDates } from '../../engines/mealPlanner';
+import { Button, Chip, cx, parseNum, Segmented } from '../../components/ui';
+import { addDays, dayPhrase, formatFriendly, isoWeekId, mondayOf } from '../../engines/dates';
+import { macrosForGrams, scaleMacros } from '../../engines/macros';
+import { perServing, recipeItem, recipeTotals, slotTag, weekDates } from '../../engines/mealPlanner';
+import { persist } from '../../firebase/repositories';
+import { useFoods } from '../../hooks/data';
+import { AddFoodSheet } from '../nutrition/AddFoodSheet';
 import { TAG_LABELS } from '../../data/recipes';
 import { useMealPlan } from '../../hooks/recipes';
 import { newId } from '../../lib/ids';
 import { SlotChips } from '../../components/SlotChips';
 import { useMealSlots } from '../../lib/mealSlots';
-import type { MealSlot, Recipe } from '../../types';
+import type { MealEntry, MealSlot, Recipe, RecipeIngredient } from '../../types';
 import { appendToDay, entryFromRecipe } from '../nutrition/foodActions';
 import { MacroLine } from '../nutrition/MacroLine';
 
 const PORTIONS = [0.5, 1, 1.5, 2];
 
 const defaultSlot = (r: Recipe, ids: readonly MealSlot[]): MealSlot => ids.find((s) => r.tags.includes(slotTag(s))) ?? 'dinner';
+
+/** The recipe's ingredients scaled to the portions being logged (whole grams). */
+const scaledIngredients = (r: Recipe, servings: number): RecipeIngredient[] =>
+  r.ingredients.map((i) => ({ ...i, grams: Math.round((i.grams * servings) / r.servings) }));
 
 /** Recipe detail: macros, ingredients, method; log a portion or add it to the plan. */
 export function RecipeSheet({ recipe, onClose }: { recipe: Recipe; onClose: () => void }) {
@@ -31,7 +38,53 @@ export function RecipeSheet({ recipe, onClose }: { recipe: Recipe; onClose: () =
   const [servings, setServings] = useState(1);
   const [slot, setSlot] = useState<MealSlot>(() => defaultSlot(recipe, ids));
   const [done, setDone] = useState<string | null>(null);
-  const m = scaleMacros(recipe.perServing, servings);
+  // Log mode: ingredients for exactly what's being eaten, editable for this meal only.
+  const foods = useFoods() ?? [];
+  const [ings, setIngs] = useState<RecipeIngredient[]>(() => scaledIngredients(recipe, 1));
+  const [edited, setEdited] = useState(false);
+  const [rowsVersion, setRowsVersion] = useState(0);
+  const [adding, setAdding] = useState(false);
+  const [saveBack, setSaveBack] = useState(false);
+  const m = mode === 'log' ? recipeTotals(ings) : scaleMacros(recipe.perServing, servings);
+
+  const changeServings = (p: number) => {
+    // Untouched: follow the recipe. Edited: keep the edits and scale them.
+    setIngs((cur) => (edited ? cur.map((i) => ({ ...i, grams: Math.round((i.grams * p) / servings) })) : scaledIngredients(recipe, p)));
+    setServings(p);
+    setRowsVersion((v) => v + 1);
+  };
+  const editIngs = (fn: (cur: RecipeIngredient[]) => RecipeIngredient[]) => {
+    setIngs(fn);
+    setEdited(true);
+  };
+  const resetIngs = () => {
+    setIngs(scaledIngredients(recipe, servings));
+    setEdited(false);
+    setSaveBack(false);
+    setRowsVersion((v) => v + 1);
+  };
+
+  const logIt = () => {
+    const base = entryFromRecipe(recipe, servings, slot);
+    const entry: MealEntry = edited ? { ...base, name: `${recipe.name} (edited)`, ...recipeTotals(ings) } : base;
+    void appendToDay(store, date, [entry]);
+    let extra = '';
+    if (edited && saveBack && ings.length > 0) {
+      // Store the edits back at the recipe's own portion count.
+      const ingredients = ings.map((i) => ({ ...i, grams: Math.round(((i.grams * recipe.servings) / servings) * 10) / 10 }));
+      const now = Date.now();
+      if (recipe.source === 'custom') {
+        persist(store.recipes.save({ ...recipe, ingredients, perServing: perServing(ingredients, recipe.servings), updatedAt: now }));
+        extra = ' · recipe updated';
+      } else {
+        persist(
+          store.recipes.save({ ...recipe, id: newId(), name: `${recipe.name} (my version)`, ingredients, perServing: perServing(ingredients, recipe.servings), source: 'custom', createdAt: now, updatedAt: now }),
+        );
+        extra = ' · saved as your version';
+      }
+    }
+    setDone(`Logged to ${label(slot)}, ${dayPhrase(date, today)}${extra}`);
+  };
 
   return (
     <BottomSheet
@@ -51,13 +104,7 @@ export function RecipeSheet({ recipe, onClose }: { recipe: Recipe; onClose: () =
             </Button>
           </div>
         ) : mode === 'log' ? (
-          <Button
-            block
-            onClick={() => {
-              void appendToDay(store, date, [entryFromRecipe(recipe, servings, slot)]);
-              setDone(`Logged to ${label(slot)}, ${relativeDayLabel(date, today).toLowerCase()}`);
-            }}
-          >
+          <Button block onClick={logIt} disabled={ings.length === 0}>
             Log {servings} {servings === 1 ? 'portion' : 'portions'} to {label(slot)}
           </Button>
         ) : null
@@ -80,13 +127,13 @@ export function RecipeSheet({ recipe, onClose }: { recipe: Recipe; onClose: () =
           <div className="flex flex-col gap-3">
             <div className="flex gap-2" role="group" aria-label="Portions">
               {PORTIONS.map((p) => (
-                <Chip key={p} selected={servings === p} className="flex-1" onClick={() => setServings(p)}>
+                <Chip key={p} selected={servings === p} className="flex-1" onClick={() => changeServings(p)}>
                   {p === 0.5 ? '½' : p === 1.5 ? '1½' : p}
                 </Chip>
               ))}
             </div>
             <SlotChips value={slot} onChange={setSlot} />
-            {mode === 'log' && <p className="text-xs text-muted">Logs to {relativeDayLabel(date, today).toLowerCase()} ({formatFriendly(date)}). Change the day on the Diary tab.</p>}
+            {mode === 'log' && <p className="text-xs text-muted">Logs to {dayPhrase(date, today)}. Change the day on the Diary tab.</p>}
             {mode === 'plan' && !done && <PlanPicker recipe={recipe} servings={servings} slot={slot} slotLabel={label(slot)} today={today} onAdded={setDone} />}
           </div>
         )}
@@ -101,7 +148,79 @@ export function RecipeSheet({ recipe, onClose }: { recipe: Recipe; onClose: () =
           </div>
         )}
 
-        <section>
+        {mode === 'log' && !done && (
+          <section aria-labelledby="log-ingredients">
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <h3 id="log-ingredients" className="text-sm font-semibold text-muted">
+                What you’re having ({servings} {servings === 1 ? 'portion' : 'portions'})
+              </h3>
+              {edited && (
+                <button type="button" onClick={resetIngs} className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-accent">
+                  <RotateCcw className="size-3.5" aria-hidden="true" /> Reset
+                </button>
+              )}
+            </div>
+            <p className="mb-2 text-xs text-muted">Change amounts, remove or add ingredients for this meal.</p>
+            <ul className="mb-2 flex flex-col divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/60">
+              {ings.map((ing, k) => (
+                <li key={`${rowsVersion}-${k}-${ing.name}`} className="flex items-center gap-2 py-1.5 pr-1 pl-3">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{ing.name}</span>
+                    <span className="block text-xs text-muted tabular-nums">{macrosForGrams(ing.per100g, ing.grams).kcal} kcal</span>
+                  </span>
+                  <label className="flex min-h-11 items-center rounded-xl border border-border bg-surface-2/60 px-2 focus-within:border-accent">
+                    <span className="sr-only">{ing.name} grams</span>
+                    <input
+                      inputMode="decimal"
+                      defaultValue={String(ing.grams)}
+                      onFocus={(e) => e.currentTarget.select()}
+                      onChange={(e) => {
+                        const g = parseNum(e.target.value);
+                        editIngs((cur) => cur.map((x, j) => (j === k ? { ...x, grams: g && g > 0 ? g : 0 } : x)));
+                      }}
+                      className="w-14 bg-transparent text-right tabular-nums outline-none"
+                    />
+                    <span className="pl-1 text-xs text-muted">g</span>
+                  </label>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${ing.name}`}
+                    onClick={() => {
+                      editIngs((cur) => cur.filter((_, j) => j !== k));
+                      setRowsVersion((v) => v + 1);
+                    }}
+                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-surface-2"
+                  >
+                    <X className="size-4" />
+                  </button>
+                </li>
+              ))}
+              {ings.length === 0 && <li className="p-3 text-sm text-muted">No ingredients. Add one, or tap Reset.</li>}
+            </ul>
+            <Button variant="secondary" block onClick={() => setAdding(true)}>
+              <Plus className="size-4" aria-hidden="true" /> Add ingredient
+            </Button>
+            {edited && (
+              <label className={cx('mt-3 flex min-h-11 items-center gap-3 rounded-xl px-1 text-sm')}>
+                <input type="checkbox" checked={saveBack} onChange={(e) => setSaveBack(e.target.checked)} className="size-5 accent-[var(--accent)]" />
+                {recipe.source === 'custom' ? 'Also update the recipe with these changes' : 'Save these changes as my own version of the recipe'}
+              </label>
+            )}
+            <AddFoodSheet
+              open={adding}
+              slot={slot}
+              foods={foods}
+              mode="ingredient"
+              onClose={() => setAdding(false)}
+              onAddFood={(food, grams) => {
+                editIngs((cur) => [...cur, { foodId: food.id, name: food.name, grams: Math.round(grams), per100g: food.per100g }]);
+                setRowsVersion((v) => v + 1);
+              }}
+            />
+          </section>
+        )}
+
+        <section className={mode === 'log' && !done ? 'hidden' : undefined}>
           <h3 className="mb-1 text-sm font-semibold text-muted">Ingredients ({recipe.servings} {recipe.servings === 1 ? 'portion' : 'portions'})</h3>
           <ul className="flex flex-col gap-1 text-sm">
             {recipe.ingredients.map((i, k) => (

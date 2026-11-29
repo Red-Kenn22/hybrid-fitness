@@ -77,6 +77,12 @@ export function dateRange(from: string, to: string): string[] {
   return out;
 }
 
+/** For sentences: "today", "yesterday", "tomorrow", otherwise "Fri 27 Nov". */
+export function dayPhrase(key: string, today: string = todayKey()): string {
+  const rel = relativeDayLabel(key, today);
+  return rel === 'Today' || rel === 'Yesterday' || rel === 'Tomorrow' ? rel.toLowerCase() : rel;
+}
+
 export function relativeDayLabel(key: string, today: string = todayKey()): string {
   const diff = diffDays(today, key);
   if (diff === 0) return 'Today';

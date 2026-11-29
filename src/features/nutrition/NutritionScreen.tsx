@@ -7,7 +7,7 @@ import { ScreenHeader } from '../../components/AppShell';
 import { BottomSheet } from '../../components/BottomSheet';
 import { DateStrip } from '../../components/DateStrip';
 import { Button, Card, IconButton, Segmented } from '../../components/ui';
-import { addDays, formatUK, relativeDayLabel } from '../../engines/dates';
+import { addDays, dayPhrase, formatUK, relativeDayLabel } from '../../engines/dates';
 import { calorieBudgetState, sumMacros } from '../../engines/macros';
 import { useDailyLog, useFoods } from '../../hooks/data';
 import type { DailyLog, MealEntry, MealSlot } from '../../types';
@@ -91,7 +91,7 @@ function DiaryView({ tabs }: { tabs: ReactNode }) {
     const copied = copyEntries(yesterday.meals);
     update((l) => ({ ...l, meals: mode === 'replace' ? copied : [...l.meals, ...copied] }));
     setCopyOpen(false);
-    say(`Copied ${copied.length} item${copied.length === 1 ? '' : 's'} from ${relativeDayLabel(addDays(date, -1), today).toLowerCase()}`);
+    say(`Copied ${copied.length} item${copied.length === 1 ? '' : 's'} from ${dayPhrase(addDays(date, -1), today)}`);
   };
 
   // Your sections in order, then any section that has entries but was since removed.

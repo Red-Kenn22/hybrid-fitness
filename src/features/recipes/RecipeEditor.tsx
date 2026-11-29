@@ -121,6 +121,7 @@ function Editor({ initial, editingId }: { initial?: Recipe; editingId?: string }
                   <input
                     inputMode="decimal"
                     defaultValue={String(ing.grams)}
+                    onFocus={(e) => e.currentTarget.select()}
                     onChange={(e) => {
                       const g = parseNum(e.target.value);
                       setIngredients((cur) => cur.map((x, j) => (j === i ? { ...x, grams: g && g > 0 ? g : 0 } : x)));

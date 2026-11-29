@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, dateRange, diffDays, formatUK, isDateKey, toDateKey } from './dates';
+import { addDays, dateRange, dayPhrase, diffDays, formatUK, isDateKey, toDateKey } from './dates';
 
 describe('dates', () => {
   it('keys on the local calendar day', () => {
@@ -25,5 +25,13 @@ describe('dates', () => {
     expect(dateRange('2026-11-27', '2026-11-29')).toEqual(['2026-11-27', '2026-11-28', '2026-11-29']);
     expect(isDateKey('2026-02-30')).toBe(false);
     expect(isDateKey('2026-02-28')).toBe(true);
+  });
+});
+
+describe('dayPhrase', () => {
+  it('reads naturally in a sentence', () => {
+    expect(dayPhrase('2026-11-29', '2026-11-29')).toBe('today');
+    expect(dayPhrase('2026-11-28', '2026-11-29')).toBe('yesterday');
+    expect(dayPhrase('2026-11-27', '2026-11-29')).toBe('Fri 27 Nov');
   });
 });
