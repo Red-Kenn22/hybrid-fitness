@@ -1,5 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { CycleRecord, DailyLog, FoodItem, UserProfile } from '../../types';
+import type { CycleRecord, DailyLog, FoodItem, UserProfile, WorkoutLog } from '../../types';
 import type { DataStore, Unsubscribe } from './types';
 
 /**
@@ -12,21 +12,26 @@ interface DemoDB extends DBSchema {
   dailyLogs: { key: string; value: DailyLog };
   foods: { key: string; value: FoodItem };
   cycles: { key: string; value: CycleRecord };
+  workouts: { key: string; value: WorkoutLog };
 }
 
-type Channel = 'profile' | 'dailyLogs' | 'foods' | 'cycles';
+type Channel = 'profile' | 'dailyLogs' | 'foods' | 'cycles' | 'workouts';
+const ALL_STORES = ['profile', 'dailyLogs', 'foods', 'cycles', 'workouts'] as const;
 
 const DB_NAME = 'hybrid-demo';
 export const DEMO_UID = 'demo';
 
 let dbPromise: Promise<IDBPDatabase<DemoDB>> | null = null;
 function getDb() {
-  dbPromise ??= openDB<DemoDB>(DB_NAME, 1, {
-    upgrade(db) {
-      db.createObjectStore('profile');
-      db.createObjectStore('dailyLogs');
-      db.createObjectStore('foods');
-      db.createObjectStore('cycles');
+  dbPromise ??= openDB<DemoDB>(DB_NAME, 2, {
+    upgrade(db, oldVersion) {
+      if (oldVersion < 1) {
+        db.createObjectStore('profile');
+        db.createObjectStore('dailyLogs');
+        db.createObjectStore('foods');
+        db.createObjectStore('cycles');
+      }
+      if (oldVersion < 2) db.createObjectStore('workouts');
     },
   });
   return dbPromise;
@@ -129,21 +134,47 @@ export function createLocalStore(): DataStore {
         emit('cycles');
       },
     },
+    workouts: {
+      watchActive: (cb) =>
+        subscribe('workouts', async () => {
+          const all = await (await getDb()).getAll('workouts');
+          const active = all.filter((w) => w.status === 'active').sort((a, b) => b.startedAt - a.startedAt)[0];
+          cb(active ? clone(active) : null);
+        }),
+      watchRecent: (max, cb) =>
+        subscribe('workouts', async () => {
+          const all = await (await getDb()).getAll('workouts');
+          cb(all.sort((a, b) => b.startedAt - a.startedAt).slice(0, max).map(clone));
+        }),
+      get: async (id) => {
+        const w = await (await getDb()).get('workouts', id);
+        return w ? clone(w) : null;
+      },
+      save: async (log) => {
+        await (await getDb()).put('workouts', clone(log), log.id);
+        emit('workouts');
+      },
+      remove: async (id) => {
+        await (await getDb()).delete('workouts', id);
+        emit('workouts');
+      },
+      lastWithExercise: async (exerciseId, excludeId) => {
+        const all = await (await getDb()).getAll('workouts');
+        const hit = all
+          .filter((w) => w.status === 'completed' && w.id !== excludeId && w.exerciseIds.includes(exerciseId))
+          .sort((a, b) => b.startedAt - a.startedAt)[0];
+        return hit ? clone(hit) : null;
+      },
+    },
   };
 }
 
 /** Wipe every demo store. */
 export async function clearLocalStore(): Promise<void> {
   const db = await getDb();
-  const tx = db.transaction(['profile', 'dailyLogs', 'foods', 'cycles'], 'readwrite');
-  await Promise.all([
-    tx.objectStore('profile').clear(),
-    tx.objectStore('dailyLogs').clear(),
-    tx.objectStore('foods').clear(),
-    tx.objectStore('cycles').clear(),
-    tx.done,
-  ]);
-  (['profile', 'dailyLogs', 'foods', 'cycles'] as const).forEach(emit);
+  const tx = db.transaction([...ALL_STORES], 'readwrite');
+  await Promise.all([...ALL_STORES.map((s) => tx.objectStore(s).clear()), tx.done]);
+  ALL_STORES.forEach(emit);
 }
 
 /** Write many records in one transaction (used by seeding). */
@@ -152,15 +183,17 @@ export async function bulkLoadLocalStore(data: {
   dailyLogs: DailyLog[];
   foods: FoodItem[];
   cycles: CycleRecord[];
+  workouts: WorkoutLog[];
 }): Promise<void> {
   const db = await getDb();
-  const tx = db.transaction(['profile', 'dailyLogs', 'foods', 'cycles'], 'readwrite');
+  const tx = db.transaction([...ALL_STORES], 'readwrite');
   const writes: Promise<unknown>[] = [tx.objectStore('profile').put(data.profile, DEMO_UID)];
   data.dailyLogs.forEach((l) => writes.push(tx.objectStore('dailyLogs').put(l, l.date)));
   data.foods.forEach((f) => writes.push(tx.objectStore('foods').put(f, f.id)));
   data.cycles.forEach((c) => writes.push(tx.objectStore('cycles').put(c, c.id)));
+  data.workouts.forEach((w) => writes.push(tx.objectStore('workouts').put(w, w.id)));
   await Promise.all([...writes, tx.done]);
-  (['profile', 'dailyLogs', 'foods', 'cycles'] as const).forEach(emit);
+  ALL_STORES.forEach(emit);
 }
 
 export async function hasLocalProfile(): Promise<boolean> {

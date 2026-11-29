@@ -1,9 +1,13 @@
-import { Calculator, Database, LogOut, RefreshCw } from 'lucide-react';
+import { Calculator, Database, Download, LogOut, RefreshCw } from 'lucide-react';
+import { NumInput } from '../../components/NumInput';
+import { trainingSettings } from '../../data/training';
+import { useInstallPrompt } from '../../hooks/useInstallPrompt';
+import type { TrainingSettings } from '../../types';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useProfile } from '../../app/StoreProvider';
 import { ScreenHeader } from '../../components/AppShell';
-import { Button, Card, SectionTitle } from '../../components/ui';
+import { Button, Card, SectionTitle, Segmented } from '../../components/ui';
 import { ageOn, ACTIVITY_LABELS, GOAL_LABELS } from '../../engines/macros';
 import { useAuth } from '../auth/AuthProvider';
 import { CycleSettingsFields, HabitsEditor } from '../auth/onboarding/forms';
@@ -16,6 +20,9 @@ export default function SettingsScreen() {
   const [confirmBlank, setConfirmBlank] = useState(false);
   const b = profile.biometrics;
   const t = profile.targets;
+  const training = trainingSettings(profile);
+  const setTraining = (patch: Partial<TrainingSettings>) => saveProfile({ ...profile, training: { ...training, ...patch } });
+  const { canInstall, install } = useInstallPrompt();
 
   return (
     <div className="flex flex-col gap-4">
@@ -54,6 +61,47 @@ export default function SettingsScreen() {
       <Card>
         <SectionTitle>Cycle tracking</SectionTitle>
         <CycleSettingsFields value={profile.cycleSettings} onChange={(cycleSettings) => saveProfile({ ...profile, cycleSettings })} />
+      </Card>
+
+      <Card className="flex flex-col gap-3">
+        <SectionTitle>Training</SectionTitle>
+        <Segmented
+          value={training.location}
+          onChange={(location) => setTraining({ location })}
+          options={[
+            { value: 'gym', label: 'Gym' },
+            { value: 'home', label: 'Home' },
+          ]}
+        />
+        <div className="grid grid-cols-2 gap-3">
+          <NumInput
+            label="Barbell jump"
+            unit="kg"
+            value={training.barbellIncrementKg}
+            onCommit={(v) => v !== undefined && v > 0 && v <= 10 && setTraining({ barbellIncrementKg: v })}
+            hint="Total, e.g. 2.5"
+          />
+          <NumInput
+            label="Dumbbell jump"
+            unit="kg"
+            value={training.dumbbellIncrementKg}
+            onCommit={(v) => v !== undefined && v > 0 && v <= 10 && setTraining({ dumbbellIncrementKg: v })}
+            hint="Per dumbbell"
+          />
+          <NumInput
+            label="Default rest"
+            unit="sec"
+            decimal={false}
+            value={training.defaultRestSec}
+            onCommit={(v) => v !== undefined && v >= 0 && v <= 600 && setTraining({ defaultRestSec: Math.round(v) })}
+            className="col-span-2"
+          />
+        </div>
+        {canInstall && (
+          <Button variant="secondary" block onClick={() => void install()}>
+            <Download className="size-4" aria-hidden="true" /> Install app on this phone
+          </Button>
+        )}
       </Card>
 
       <Card className="flex flex-col gap-3">

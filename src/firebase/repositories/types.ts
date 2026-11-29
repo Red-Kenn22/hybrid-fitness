@@ -1,4 +1,4 @@
-import type { CycleRecord, DailyLog, FoodItem, UserProfile } from '../../types';
+import type { CycleRecord, DailyLog, FoodItem, UserProfile, WorkoutLog } from '../../types';
 
 export type AppMode = 'firebase' | 'demo';
 export type Unsubscribe = () => void;
@@ -34,6 +34,20 @@ export interface DataStore {
     watchAll(cb: (cycles: CycleRecord[]) => void): Unsubscribe;
     save(cycle: CycleRecord): Promise<void>;
     remove(id: string): Promise<void>;
+  };
+  workouts: {
+    /** The in-progress session, if any (resumes after a reload). */
+    watchActive(cb: (log: WorkoutLog | null) => void): Unsubscribe;
+    /** Most recent sessions (any status), newest first. */
+    watchRecent(max: number, cb: (logs: WorkoutLog[]) => void): Unsubscribe;
+    get(id: string): Promise<WorkoutLog | null>;
+    save(log: WorkoutLog): Promise<void>;
+    remove(id: string): Promise<void>;
+    /**
+     * Latest completed session containing an exercise — one `array-contains` query on
+     * `exerciseIds` ordered by `startedAt desc` (composite index in firestore.indexes.json).
+     */
+    lastWithExercise(exerciseId: string, excludeId?: string): Promise<WorkoutLog | null>;
   };
 }
 

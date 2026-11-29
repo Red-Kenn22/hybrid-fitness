@@ -14,6 +14,8 @@ const NutritionScreen = lazy(() => import('./features/nutrition/NutritionScreen'
 const CycleScreen = lazy(() => import('./features/cycle/CycleScreen'));
 const ProgressScreen = lazy(() => import('./features/progress/ProgressScreen'));
 const SettingsScreen = lazy(() => import('./features/settings/SettingsScreen'));
+const TrainScreen = lazy(() => import('./features/training/TrainScreen'));
+const WorkoutScreen = lazy(() => import('./features/training/WorkoutScreen'));
 
 function FullScreenSpinner() {
   return (
@@ -38,9 +40,12 @@ function ProfileGate() {
       <Suspense fallback={<FullScreenSpinner />}>
         <Routes>
           <Route path="/onboarding" element={<EditOnboarding />} />
+          {/* Full-screen logger (no bottom nav). */}
+          <Route path="/train/session" element={<WorkoutScreen />} />
           <Route element={<AppShell />}>
             <Route index element={<TodayScreen />} />
             <Route path="food" element={<NutritionScreen />} />
+            <Route path="train" element={<TrainScreen />} />
             <Route path="cycle" element={profile.cycleSettings.enabled ? <CycleScreen /> : <Navigate to="/" replace />} />
             <Route path="progress" element={<ProgressScreen />} />
             <Route path="settings" element={<SettingsScreen />} />

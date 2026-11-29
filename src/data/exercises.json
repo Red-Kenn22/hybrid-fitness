@@ -1,0 +1,1438 @@
+[
+  {
+    "id": "back-squat",
+    "name": "Barbell back squat",
+    "pattern": "squat",
+    "equipment": "barbell",
+    "muscles": [
+      "Quads",
+      "Glutes",
+      "Adductors"
+    ],
+    "mode": "reps",
+    "media": "Barbell_Squat",
+    "youtube": "rrJIyZGlK8c",
+    "cues": [
+      "Bar on upper back, brace your core before each rep",
+      "Sit down between your heels, knees tracking over toes",
+      "Drive up through the whole foot, chest stays proud"
+    ],
+    "alts": [
+      "front-squat",
+      "goblet-squat",
+      "leg-press",
+      "bodyweight-squat"
+    ]
+  },
+  {
+    "id": "front-squat",
+    "name": "Barbell front squat",
+    "pattern": "squat",
+    "equipment": "barbell",
+    "muscles": [
+      "Quads",
+      "Glutes",
+      "Upper back"
+    ],
+    "mode": "reps",
+    "media": "Front_Barbell_Squat",
+    "youtube": "r6Z_h_WAX5o",
+    "cues": [
+      "Bar rests on front delts, elbows high",
+      "Stay tall — sit straight down",
+      "Keep elbows up as you stand"
+    ],
+    "alts": [
+      "back-squat",
+      "goblet-squat",
+      "leg-press"
+    ]
+  },
+  {
+    "id": "goblet-squat",
+    "name": "Goblet squat",
+    "pattern": "squat",
+    "equipment": "kettlebell",
+    "muscles": [
+      "Quads",
+      "Glutes"
+    ],
+    "mode": "reps",
+    "media": "Goblet_Squat",
+    "youtube": "nfX7IFK9UNI",
+    "cues": [
+      "Hold the bell at your chest, elbows tucked",
+      "Sit between your knees with a tall torso",
+      "Pause briefly at the bottom, then stand"
+    ],
+    "alts": [
+      "back-squat",
+      "bodyweight-squat",
+      "leg-press"
+    ]
+  },
+  {
+    "id": "leg-press",
+    "name": "Leg press",
+    "pattern": "squat",
+    "equipment": "machine",
+    "muscles": [
+      "Quads",
+      "Glutes"
+    ],
+    "mode": "reps",
+    "media": "Leg_Press",
+    "youtube": "cDGOn-yfKJA",
+    "cues": [
+      "Feet shoulder-width, mid-platform",
+      "Lower until hips start to tuck, not further",
+      "Press without locking knees hard"
+    ],
+    "alts": [
+      "back-squat",
+      "goblet-squat"
+    ]
+  },
+  {
+    "id": "bodyweight-squat",
+    "name": "Bodyweight squat",
+    "pattern": "squat",
+    "equipment": "bodyweight",
+    "muscles": [
+      "Quads",
+      "Glutes"
+    ],
+    "mode": "reps",
+    "media": "Bodyweight_Squat",
+    "youtube": "UYbsgiiZgao",
+    "cues": [
+      "Arms forward for balance",
+      "Hips back and down, heels planted",
+      "Control the descent, stand tall"
+    ],
+    "alts": [
+      "goblet-squat",
+      "jump-squat"
+    ]
+  },
+  {
+    "id": "jump-squat",
+    "name": "Jump squat",
+    "pattern": "conditioning",
+    "equipment": "bodyweight",
+    "muscles": [
+      "Quads",
+      "Glutes",
+      "Calves"
+    ],
+    "mode": "reps",
+    "media": "Freehand_Jump_Squat",
+    "youtube": "tZSYZdtbONc",
+    "cues": [
+      "Quarter-to-half squat, then jump",
+      "Land softly through the midfoot",
+      "Reset briefly between reps"
+    ],
+    "alts": [
+      "bodyweight-squat",
+      "burpee"
+    ]
+  },
+  {
+    "id": "split-squat",
+    "name": "Dumbbell split squat",
+    "pattern": "lunge",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Quads",
+      "Glutes"
+    ],
+    "mode": "reps",
+    "perSide": true,
+    "media": "Split_Squat_with_Dumbbells",
+    "youtube": "jWD8_iBkND0",
+    "cues": [
+      "Long stance, back heel up",
+      "Drop the back knee straight down",
+      "Front foot does the work"
+    ],
+    "alts": [
+      "reverse-lunge",
+      "walking-lunge",
+      "step-up",
+      "bodyweight-lunge"
+    ]
+  },
+  {
+    "id": "walking-lunge",
+    "name": "Dumbbell walking lunge",
+    "pattern": "lunge",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Quads",
+      "Glutes"
+    ],
+    "mode": "reps",
+    "perSide": true,
+    "media": "Dumbbell_Lunges",
+    "youtube": "I34ysEkPK7w",
+    "cues": [
+      "Step long enough that both knees reach ~90°",
+      "Torso upright, dumbbells by your sides",
+      "Push through the front heel into the next step"
+    ],
+    "alts": [
+      "reverse-lunge",
+      "split-squat",
+      "bodyweight-lunge"
+    ]
+  },
+  {
+    "id": "reverse-lunge",
+    "name": "Dumbbell reverse lunge",
+    "pattern": "lunge",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Glutes",
+      "Quads"
+    ],
+    "mode": "reps",
+    "perSide": true,
+    "media": "Dumbbell_Rear_Lunge",
+    "youtube": "-HjB2x75haE",
+    "cues": [
+      "Step back and lower the back knee",
+      "Keep weight in the front foot",
+      "Drive back to standing"
+    ],
+    "alts": [
+      "walking-lunge",
+      "split-squat",
+      "bodyweight-lunge"
+    ]
+  },
+  {
+    "id": "bodyweight-lunge",
+    "name": "Bodyweight walking lunge",
+    "pattern": "lunge",
+    "equipment": "bodyweight",
+    "muscles": [
+      "Quads",
+      "Glutes"
+    ],
+    "mode": "reps",
+    "perSide": true,
+    "media": "Bodyweight_Walking_Lunge",
+    "youtube": "WzONHuAe6BY",
+    "cues": [
+      "Hands on hips, chest up",
+      "Back knee kisses the floor",
+      "Smooth, continuous steps"
+    ],
+    "alts": [
+      "walking-lunge",
+      "reverse-lunge"
+    ]
+  },
+  {
+    "id": "step-up",
+    "name": "Dumbbell step-up",
+    "pattern": "lunge",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Glutes",
+      "Quads"
+    ],
+    "mode": "reps",
+    "perSide": true,
+    "media": "Dumbbell_Step_Ups",
+    "youtube": "9ZknEYboBOQ",
+    "cues": [
+      "Box around knee height",
+      "Whole foot on the box, drive through the heel",
+      "Don’t push off the back leg"
+    ],
+    "alts": [
+      "split-squat",
+      "reverse-lunge"
+    ]
+  },
+  {
+    "id": "deadlift",
+    "name": "Barbell deadlift",
+    "pattern": "hinge",
+    "equipment": "barbell",
+    "muscles": [
+      "Glutes",
+      "Hamstrings",
+      "Back"
+    ],
+    "mode": "reps",
+    "media": "Barbell_Deadlift",
+    "youtube": "2JizKhanrDU",
+    "cues": [
+      "Bar over midfoot, shins close",
+      "Pull the slack out, brace, then push the floor away",
+      "Hips and shoulders rise together; lock out with glutes"
+    ],
+    "alts": [
+      "romanian-deadlift",
+      "db-romanian-deadlift",
+      "kettlebell-swing"
+    ]
+  },
+  {
+    "id": "romanian-deadlift",
+    "name": "Romanian deadlift",
+    "pattern": "hinge",
+    "equipment": "barbell",
+    "muscles": [
+      "Hamstrings",
+      "Glutes"
+    ],
+    "mode": "reps",
+    "media": "Romanian_Deadlift",
+    "youtube": "xgusDooVfKU",
+    "cues": [
+      "Soft knees, push hips back",
+      "Bar slides down the thighs",
+      "Stop when hamstrings are stretched, back stays flat"
+    ],
+    "alts": [
+      "db-romanian-deadlift",
+      "deadlift",
+      "back-extension"
+    ]
+  },
+  {
+    "id": "db-romanian-deadlift",
+    "name": "Dumbbell Romanian deadlift",
+    "pattern": "hinge",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Hamstrings",
+      "Glutes"
+    ],
+    "mode": "reps",
+    "media": "Stiff-Legged_Dumbbell_Deadlift",
+    "youtube": "QFbZevA7dps",
+    "cues": [
+      "Dumbbells close to your legs",
+      "Hinge from the hips, back neutral",
+      "Squeeze glutes to stand"
+    ],
+    "alts": [
+      "romanian-deadlift",
+      "glute-bridge",
+      "kettlebell-swing"
+    ]
+  },
+  {
+    "id": "hip-thrust",
+    "name": "Barbell hip thrust",
+    "pattern": "hinge",
+    "equipment": "barbell",
+    "muscles": [
+      "Glutes",
+      "Hamstrings"
+    ],
+    "mode": "reps",
+    "media": "Barbell_Hip_Thrust",
+    "youtube": "LZWQgMxryDc",
+    "cues": [
+      "Upper back on the bench, bar padded over hips",
+      "Chin tucked, ribs down",
+      "Drive hips up and pause at the top"
+    ],
+    "alts": [
+      "glute-bridge",
+      "romanian-deadlift"
+    ]
+  },
+  {
+    "id": "glute-bridge",
+    "name": "Glute bridge",
+    "pattern": "hinge",
+    "equipment": "bodyweight",
+    "muscles": [
+      "Glutes",
+      "Hamstrings"
+    ],
+    "mode": "reps",
+    "media": "Butt_Lift_Bridge",
+    "youtube": "OUgsJ8-Vi0E",
+    "cues": [
+      "Feet flat, heels close to glutes",
+      "Push through heels, lift hips",
+      "Squeeze for a second at the top"
+    ],
+    "alts": [
+      "hip-thrust",
+      "db-romanian-deadlift"
+    ]
+  },
+  {
+    "id": "kettlebell-swing",
+    "name": "Kettlebell swing",
+    "pattern": "hinge",
+    "equipment": "kettlebell",
+    "muscles": [
+      "Glutes",
+      "Hamstrings",
+      "Back"
+    ],
+    "mode": "reps",
+    "media": "One-Arm_Kettlebell_Swings",
+    "youtube": "dKtAQTttxLU",
+    "cues": [
+      "Hike the bell back between your legs",
+      "Snap hips forward — arms just guide it",
+      "Bell floats to chest height, stand tall"
+    ],
+    "alts": [
+      "db-romanian-deadlift",
+      "deadlift",
+      "glute-bridge"
+    ]
+  },
+  {
+    "id": "back-extension",
+    "name": "Back extension",
+    "pattern": "hinge",
+    "equipment": "machine",
+    "muscles": [
+      "Lower back",
+      "Glutes",
+      "Hamstrings"
+    ],
+    "mode": "reps",
+    "media": "Hyperextensions_Back_Extensions",
+    "youtube": "xyV2rF8ismg",
+    "cues": [
+      "Pad just below the hips",
+      "Hinge down with a flat back",
+      "Rise until body is straight, don’t over-arch"
+    ],
+    "alts": [
+      "romanian-deadlift",
+      "glute-bridge"
+    ]
+  },
+  {
+    "id": "leg-curl",
+    "name": "Lying leg curl",
+    "pattern": "legs",
+    "equipment": "machine",
+    "muscles": [
+      "Hamstrings"
+    ],
+    "mode": "reps",
+    "media": "Lying_Leg_Curls",
+    "youtube": "SbSNUXPRkc8",
+    "cues": [
+      "Pad just above the heels",
+      "Curl smoothly, hips stay down",
+      "Lower slowly"
+    ],
+    "alts": [
+      "db-romanian-deadlift",
+      "glute-bridge"
+    ]
+  },
+  {
+    "id": "leg-extension",
+    "name": "Leg extension",
+    "pattern": "legs",
+    "equipment": "machine",
+    "muscles": [
+      "Quads"
+    ],
+    "mode": "reps",
+    "media": "Leg_Extensions",
+    "youtube": "ECt7bZ9zc4c",
+    "cues": [
+      "Knee lined up with the machine pivot",
+      "Extend fully and squeeze",
+      "Control the way down"
+    ],
+    "alts": [
+      "split-squat",
+      "goblet-squat"
+    ]
+  },
+  {
+    "id": "calf-raise",
+    "name": "Standing calf raise",
+    "pattern": "legs",
+    "equipment": "machine",
+    "muscles": [
+      "Calves"
+    ],
+    "mode": "reps",
+    "media": "Standing_Calf_Raises",
+    "youtube": "ndQc4mz4mBU",
+    "cues": [
+      "Full stretch at the bottom",
+      "Rise onto the big toe",
+      "Pause at the top"
+    ],
+    "alts": [
+      "db-calf-raise"
+    ]
+  },
+  {
+    "id": "db-calf-raise",
+    "name": "Dumbbell calf raise",
+    "pattern": "legs",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Calves"
+    ],
+    "mode": "reps",
+    "media": "Standing_Dumbbell_Calf_Raise",
+    "youtube": "gwLzBJYoWlI",
+    "cues": [
+      "Balls of feet on a step if possible",
+      "Slow stretch down, quick rise",
+      "Pause at the top"
+    ],
+    "alts": [
+      "calf-raise"
+    ]
+  },
+  {
+    "id": "bench-press",
+    "name": "Barbell bench press",
+    "pattern": "h-push",
+    "equipment": "barbell",
+    "muscles": [
+      "Chest",
+      "Triceps",
+      "Front delts"
+    ],
+    "mode": "reps",
+    "media": "Barbell_Bench_Press_-_Medium_Grip",
+    "youtube": "gRVjAtPip0Y",
+    "cues": [
+      "Shoulder blades squeezed back and down",
+      "Lower to mid-chest, elbows ~45°",
+      "Press up and slightly back, feet planted"
+    ],
+    "alts": [
+      "db-bench-press",
+      "incline-db-press",
+      "push-up",
+      "db-floor-press"
+    ]
+  },
+  {
+    "id": "db-bench-press",
+    "name": "Dumbbell bench press",
+    "pattern": "h-push",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Chest",
+      "Triceps"
+    ],
+    "mode": "reps",
+    "media": "Dumbbell_Bench_Press",
+    "youtube": "ufl6HV5NN9g",
+    "cues": [
+      "Kick dumbbells up from your knees",
+      "Lower to chest level, elbows tucked a little",
+      "Press up, dumbbells close at the top"
+    ],
+    "alts": [
+      "bench-press",
+      "db-floor-press",
+      "push-up"
+    ]
+  },
+  {
+    "id": "incline-db-press",
+    "name": "Incline dumbbell press",
+    "pattern": "h-push",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Upper chest",
+      "Front delts",
+      "Triceps"
+    ],
+    "mode": "reps",
+    "media": "Incline_Dumbbell_Press",
+    "youtube": "oZVCBM9f8Eo",
+    "cues": [
+      "Bench at 30–45°",
+      "Lower to upper chest",
+      "Press up in a slight arc"
+    ],
+    "alts": [
+      "db-bench-press",
+      "incline-push-up",
+      "push-up"
+    ]
+  },
+  {
+    "id": "db-floor-press",
+    "name": "Dumbbell floor press",
+    "pattern": "h-push",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Chest",
+      "Triceps"
+    ],
+    "mode": "reps",
+    "media": "Dumbbell_Floor_Press",
+    "youtube": "_KwWsz38j6M",
+    "cues": [
+      "Lie on the floor, knees bent",
+      "Lower until upper arms touch the floor",
+      "Press without bouncing"
+    ],
+    "alts": [
+      "db-bench-press",
+      "push-up"
+    ]
+  },
+  {
+    "id": "push-up",
+    "name": "Push-up",
+    "pattern": "h-push",
+    "equipment": "bodyweight",
+    "muscles": [
+      "Chest",
+      "Triceps",
+      "Core"
+    ],
+    "mode": "reps",
+    "media": "Pushups",
+    "youtube": "WDIpL0pjun0",
+    "cues": [
+      "Hands under shoulders, body in a straight line",
+      "Chest to a fist’s height from the floor",
+      "Push the floor away, elbows ~45°"
+    ],
+    "alts": [
+      "incline-push-up",
+      "db-floor-press",
+      "db-bench-press"
+    ]
+  },
+  {
+    "id": "incline-push-up",
+    "name": "Incline push-up",
+    "pattern": "h-push",
+    "equipment": "bodyweight",
+    "muscles": [
+      "Chest",
+      "Triceps"
+    ],
+    "mode": "reps",
+    "media": "Incline_Push-Up",
+    "youtube": "0JUrOH--Kdk",
+    "cues": [
+      "Hands on a bench or worktop",
+      "Straight line head to heels",
+      "Lower chest to the edge"
+    ],
+    "alts": [
+      "push-up",
+      "db-floor-press"
+    ]
+  },
+  {
+    "id": "dips",
+    "name": "Parallel bar dip",
+    "pattern": "h-push",
+    "equipment": "bodyweight",
+    "muscles": [
+      "Chest",
+      "Triceps"
+    ],
+    "mode": "reps",
+    "media": "Dips_-_Chest_Version",
+    "youtube": "hsEKg3M45dc",
+    "cues": [
+      "Start locked out, shoulders down",
+      "Lower until shoulders are just below elbows",
+      "Press back up without shrugging"
+    ],
+    "alts": [
+      "bench-dip",
+      "push-up",
+      "db-bench-press"
+    ]
+  },
+  {
+    "id": "db-fly",
+    "name": "Dumbbell fly",
+    "pattern": "h-push",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Chest"
+    ],
+    "mode": "reps",
+    "media": "Dumbbell_Flyes",
+    "youtube": "Nhvz9EzdJ4U",
+    "cues": [
+      "Slight bend in the elbows, fixed throughout",
+      "Open wide until you feel a chest stretch",
+      "Hug the dumbbells back together"
+    ],
+    "alts": [
+      "db-bench-press",
+      "push-up"
+    ]
+  },
+  {
+    "id": "overhead-press",
+    "name": "Standing overhead press",
+    "pattern": "v-push",
+    "equipment": "barbell",
+    "muscles": [
+      "Shoulders",
+      "Triceps",
+      "Core"
+    ],
+    "mode": "reps",
+    "media": "Standing_Military_Press",
+    "youtube": "cGnhixvC8uA",
+    "cues": [
+      "Bar on front delts, glutes and abs tight",
+      "Press straight up, move your head out of the way",
+      "Finish with the bar over mid-foot"
+    ],
+    "alts": [
+      "db-shoulder-press"
+    ]
+  },
+  {
+    "id": "db-shoulder-press",
+    "name": "Dumbbell shoulder press",
+    "pattern": "v-push",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Shoulders",
+      "Triceps"
+    ],
+    "mode": "reps",
+    "media": "Dumbbell_Shoulder_Press",
+    "youtube": "aI2hGzsAMXs",
+    "cues": [
+      "Seated or standing, dumbbells at ear height",
+      "Press up and slightly in",
+      "Lower under control"
+    ],
+    "alts": [
+      "overhead-press",
+      "push-up"
+    ]
+  },
+  {
+    "id": "lateral-raise",
+    "name": "Dumbbell lateral raise",
+    "pattern": "shoulders",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Side delts"
+    ],
+    "mode": "reps",
+    "media": "Side_Lateral_Raise",
+    "youtube": "XPPfnSEATJA",
+    "cues": [
+      "Slight lean forward, soft elbows",
+      "Raise out to the side to shoulder height",
+      "Lead with the elbows, lower slowly"
+    ],
+    "alts": [
+      "band-pull-apart"
+    ]
+  },
+  {
+    "id": "barbell-row",
+    "name": "Bent-over barbell row",
+    "pattern": "h-pull",
+    "equipment": "barbell",
+    "muscles": [
+      "Lats",
+      "Upper back",
+      "Biceps"
+    ],
+    "mode": "reps",
+    "media": "Bent_Over_Barbell_Row",
+    "youtube": "-xlBxIMqh3A",
+    "cues": [
+      "Hinge to ~45°, back flat",
+      "Pull the bar to your lower ribs",
+      "Squeeze shoulder blades, lower with control"
+    ],
+    "alts": [
+      "db-row",
+      "seated-cable-row",
+      "inverted-row"
+    ]
+  },
+  {
+    "id": "db-row",
+    "name": "One-arm dumbbell row",
+    "pattern": "h-pull",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Lats",
+      "Upper back",
+      "Biceps"
+    ],
+    "mode": "reps",
+    "perSide": true,
+    "media": "One-Arm_Dumbbell_Row",
+    "youtube": "vbechsUCn24",
+    "cues": [
+      "Hand and knee on the bench, back flat",
+      "Pull the dumbbell to your hip",
+      "Full stretch at the bottom"
+    ],
+    "alts": [
+      "barbell-row",
+      "seated-cable-row",
+      "inverted-row"
+    ]
+  },
+  {
+    "id": "seated-cable-row",
+    "name": "Seated cable row",
+    "pattern": "h-pull",
+    "equipment": "cable",
+    "muscles": [
+      "Upper back",
+      "Lats"
+    ],
+    "mode": "reps",
+    "media": "Seated_Cable_Rows",
+    "youtube": "lJoozxC0Rns",
+    "cues": [
+      "Sit tall, slight knee bend",
+      "Pull the handle to your stomach",
+      "Let shoulders reach forward on the return"
+    ],
+    "alts": [
+      "db-row",
+      "barbell-row",
+      "inverted-row"
+    ]
+  },
+  {
+    "id": "inverted-row",
+    "name": "Inverted row",
+    "pattern": "h-pull",
+    "equipment": "bodyweight",
+    "muscles": [
+      "Upper back",
+      "Lats",
+      "Biceps"
+    ],
+    "mode": "reps",
+    "media": "Inverted_Row",
+    "youtube": "eQkXTjEnDUA",
+    "cues": [
+      "Under a bar or sturdy table, body straight",
+      "Pull chest to the bar",
+      "Lower slowly — bend knees to make it easier"
+    ],
+    "alts": [
+      "db-row",
+      "seated-cable-row"
+    ]
+  },
+  {
+    "id": "renegade-row",
+    "name": "Renegade row",
+    "pattern": "h-pull",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Upper back",
+      "Core"
+    ],
+    "mode": "reps",
+    "perSide": true,
+    "media": "Alternating_Renegade_Row",
+    "youtube": "Q28cLuweLv4",
+    "cues": [
+      "Plank on dumbbells, feet wide",
+      "Row one side without twisting hips",
+      "Alternate sides"
+    ],
+    "alts": [
+      "db-row",
+      "plank"
+    ]
+  },
+  {
+    "id": "face-pull",
+    "name": "Cable face pull",
+    "pattern": "shoulders",
+    "equipment": "cable",
+    "muscles": [
+      "Rear delts",
+      "Upper back"
+    ],
+    "mode": "reps",
+    "media": "Face_Pull",
+    "youtube": "0Po47vvj9g4",
+    "cues": [
+      "Rope at face height",
+      "Pull towards your eyes, elbows high",
+      "Rotate hands back at the end"
+    ],
+    "alts": [
+      "band-pull-apart",
+      "rear-delt-fly"
+    ]
+  },
+  {
+    "id": "band-pull-apart",
+    "name": "Band pull-apart",
+    "pattern": "shoulders",
+    "equipment": "band",
+    "muscles": [
+      "Rear delts",
+      "Upper back"
+    ],
+    "mode": "reps",
+    "media": "Band_Pull_Apart",
+    "youtube": "smSSXITNpCI",
+    "cues": [
+      "Arms straight at shoulder height",
+      "Pull the band to your chest",
+      "Squeeze shoulder blades, control back"
+    ],
+    "alts": [
+      "face-pull",
+      "rear-delt-fly"
+    ]
+  },
+  {
+    "id": "rear-delt-fly",
+    "name": "Dumbbell rear-delt fly",
+    "pattern": "shoulders",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Rear delts",
+      "Upper back"
+    ],
+    "mode": "reps",
+    "media": "Reverse_Flyes",
+    "youtube": "Lec8GC1SiS8",
+    "cues": [
+      "Hinge forward, back flat",
+      "Raise dumbbells out wide, soft elbows",
+      "Pause, then lower slowly"
+    ],
+    "alts": [
+      "face-pull",
+      "band-pull-apart"
+    ]
+  },
+  {
+    "id": "pull-up",
+    "name": "Pull-up",
+    "pattern": "v-pull",
+    "equipment": "bodyweight",
+    "muscles": [
+      "Lats",
+      "Biceps",
+      "Upper back"
+    ],
+    "mode": "reps",
+    "media": "Pullups",
+    "youtube": "9yVGh3XbJ34",
+    "cues": [
+      "Overhand grip just outside shoulders",
+      "Pull elbows down to your ribs, chin over the bar",
+      "Lower to a full hang"
+    ],
+    "alts": [
+      "chin-up",
+      "lat-pulldown",
+      "assisted-pull-up"
+    ]
+  },
+  {
+    "id": "chin-up",
+    "name": "Chin-up",
+    "pattern": "v-pull",
+    "equipment": "bodyweight",
+    "muscles": [
+      "Lats",
+      "Biceps"
+    ],
+    "mode": "reps",
+    "media": "Chin-Up",
+    "youtube": "ykPUIEj4-W0",
+    "cues": [
+      "Underhand grip, shoulder-width",
+      "Chest up towards the bar",
+      "Full hang between reps"
+    ],
+    "alts": [
+      "pull-up",
+      "lat-pulldown",
+      "assisted-pull-up"
+    ]
+  },
+  {
+    "id": "assisted-pull-up",
+    "name": "Band-assisted pull-up",
+    "pattern": "v-pull",
+    "equipment": "band",
+    "muscles": [
+      "Lats",
+      "Biceps"
+    ],
+    "mode": "reps",
+    "media": "Band_Assisted_Pull-Up",
+    "youtube": "skcvzdCCpSo",
+    "cues": [
+      "Loop a band over the bar, foot or knee in it",
+      "Pull chin over the bar",
+      "Use a lighter band as you get stronger"
+    ],
+    "alts": [
+      "pull-up",
+      "lat-pulldown",
+      "inverted-row"
+    ]
+  },
+  {
+    "id": "lat-pulldown",
+    "name": "Lat pulldown",
+    "pattern": "v-pull",
+    "equipment": "cable",
+    "muscles": [
+      "Lats",
+      "Biceps"
+    ],
+    "mode": "reps",
+    "media": "Wide-Grip_Lat_Pulldown",
+    "youtube": "JGeRYIZdojU",
+    "cues": [
+      "Thighs locked under the pad",
+      "Pull the bar to your upper chest, lean back slightly",
+      "Let arms straighten fully on the way up"
+    ],
+    "alts": [
+      "pull-up",
+      "assisted-pull-up",
+      "inverted-row"
+    ]
+  },
+  {
+    "id": "barbell-curl",
+    "name": "Barbell curl",
+    "pattern": "arms",
+    "equipment": "barbell",
+    "muscles": [
+      "Biceps"
+    ],
+    "mode": "reps",
+    "media": "Barbell_Curl",
+    "youtube": "QZEqB6wUPxQ",
+    "cues": [
+      "Elbows pinned to your sides",
+      "Curl without swinging",
+      "Lower all the way"
+    ],
+    "alts": [
+      "db-curl",
+      "hammer-curl"
+    ]
+  },
+  {
+    "id": "db-curl",
+    "name": "Dumbbell biceps curl",
+    "pattern": "arms",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Biceps"
+    ],
+    "mode": "reps",
+    "media": "Dumbbell_Bicep_Curl",
+    "youtube": "tvELVu1Uqe4",
+    "cues": [
+      "Palms forward, elbows still",
+      "Squeeze at the top",
+      "Slow negative"
+    ],
+    "alts": [
+      "barbell-curl",
+      "hammer-curl"
+    ]
+  },
+  {
+    "id": "hammer-curl",
+    "name": "Hammer curl",
+    "pattern": "arms",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Biceps",
+      "Forearms"
+    ],
+    "mode": "reps",
+    "media": "Hammer_Curls",
+    "youtube": "CFBZ4jN1CMI",
+    "cues": [
+      "Palms facing each other",
+      "Curl up without rocking",
+      "Lower under control"
+    ],
+    "alts": [
+      "db-curl",
+      "barbell-curl"
+    ]
+  },
+  {
+    "id": "triceps-pushdown",
+    "name": "Cable triceps pushdown",
+    "pattern": "arms",
+    "equipment": "cable",
+    "muscles": [
+      "Triceps"
+    ],
+    "mode": "reps",
+    "media": "Triceps_Pushdown_-_Rope_Attachment",
+    "youtube": "ylk5P1FqdLE",
+    "cues": [
+      "Elbows tucked at your sides",
+      "Push down and spread the rope",
+      "Only forearms move"
+    ],
+    "alts": [
+      "overhead-triceps-extension",
+      "bench-dip"
+    ]
+  },
+  {
+    "id": "overhead-triceps-extension",
+    "name": "Overhead triceps extension",
+    "pattern": "arms",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Triceps"
+    ],
+    "mode": "reps",
+    "media": "Standing_Dumbbell_Triceps_Extension",
+    "youtube": "a9oPnZReIRE",
+    "cues": [
+      "Hold one dumbbell overhead with both hands",
+      "Lower behind your head, elbows pointing up",
+      "Extend fully"
+    ],
+    "alts": [
+      "triceps-pushdown",
+      "bench-dip"
+    ]
+  },
+  {
+    "id": "bench-dip",
+    "name": "Bench dip",
+    "pattern": "arms",
+    "equipment": "bodyweight",
+    "muscles": [
+      "Triceps"
+    ],
+    "mode": "reps",
+    "media": "Bench_Dips",
+    "youtube": "WVeZDBhZwLA",
+    "cues": [
+      "Hands on a bench behind you",
+      "Lower until elbows hit ~90°",
+      "Press up, shoulders away from ears"
+    ],
+    "alts": [
+      "overhead-triceps-extension",
+      "triceps-pushdown"
+    ]
+  },
+  {
+    "id": "plank",
+    "name": "Plank",
+    "pattern": "core",
+    "equipment": "bodyweight",
+    "muscles": [
+      "Core"
+    ],
+    "mode": "time",
+    "media": "Plank",
+    "youtube": "mwlp75MS6Rg",
+    "cues": [
+      "Elbows under shoulders",
+      "Squeeze glutes, ribs down",
+      "Breathe — don’t let hips sag"
+    ],
+    "alts": [
+      "dead-bug",
+      "side-plank"
+    ]
+  },
+  {
+    "id": "side-plank",
+    "name": "Side plank",
+    "pattern": "core",
+    "equipment": "bodyweight",
+    "muscles": [
+      "Obliques",
+      "Core"
+    ],
+    "mode": "time",
+    "perSide": true,
+    "media": "Side_Bridge",
+    "youtube": "44ND4bOB-T0",
+    "cues": [
+      "Elbow under shoulder, feet stacked",
+      "Lift hips into a straight line",
+      "Hold without rotating"
+    ],
+    "alts": [
+      "plank",
+      "pallof-press"
+    ]
+  },
+  {
+    "id": "dead-bug",
+    "name": "Dead bug",
+    "pattern": "core",
+    "equipment": "bodyweight",
+    "muscles": [
+      "Core"
+    ],
+    "mode": "reps",
+    "perSide": true,
+    "media": "Dead_Bug",
+    "youtube": "bxn9FBrt4-A",
+    "cues": [
+      "Lower back pressed into the floor",
+      "Extend opposite arm and leg slowly",
+      "Exhale as you reach"
+    ],
+    "alts": [
+      "plank",
+      "reverse-crunch"
+    ]
+  },
+  {
+    "id": "hanging-leg-raise",
+    "name": "Hanging leg raise",
+    "pattern": "core",
+    "equipment": "bodyweight",
+    "muscles": [
+      "Abs",
+      "Hip flexors"
+    ],
+    "mode": "reps",
+    "media": "Hanging_Leg_Raise",
+    "youtube": "Pr1ieGZ5atk",
+    "cues": [
+      "Dead hang, shoulders engaged",
+      "Raise legs by curling the pelvis up",
+      "No swinging — lower slowly"
+    ],
+    "alts": [
+      "reverse-crunch",
+      "ab-rollout"
+    ]
+  },
+  {
+    "id": "ab-rollout",
+    "name": "Ab rollout",
+    "pattern": "core",
+    "equipment": "barbell",
+    "muscles": [
+      "Abs",
+      "Core"
+    ],
+    "mode": "reps",
+    "media": "Barbell_Ab_Rollout",
+    "youtube": "ikkOq5mHaho",
+    "cues": [
+      "Start on knees, bar or wheel under shoulders",
+      "Roll out keeping hips in line",
+      "Pull back with abs, not hips"
+    ],
+    "alts": [
+      "plank",
+      "hanging-leg-raise"
+    ]
+  },
+  {
+    "id": "cable-crunch",
+    "name": "Cable crunch",
+    "pattern": "core",
+    "equipment": "cable",
+    "muscles": [
+      "Abs"
+    ],
+    "mode": "reps",
+    "media": "Cable_Crunch",
+    "youtube": "3qjoXDTuyOE",
+    "cues": [
+      "Kneel, rope by your head",
+      "Curl ribs towards hips",
+      "Hips stay still"
+    ],
+    "alts": [
+      "reverse-crunch",
+      "hanging-leg-raise"
+    ]
+  },
+  {
+    "id": "reverse-crunch",
+    "name": "Reverse crunch",
+    "pattern": "core",
+    "equipment": "bodyweight",
+    "muscles": [
+      "Abs"
+    ],
+    "mode": "reps",
+    "media": "Reverse_Crunch",
+    "youtube": "XY8KzdDcMFg",
+    "cues": [
+      "Lie down, knees bent at 90°",
+      "Curl hips off the floor towards your chest",
+      "Lower slowly"
+    ],
+    "alts": [
+      "dead-bug",
+      "hanging-leg-raise"
+    ]
+  },
+  {
+    "id": "pallof-press",
+    "name": "Pallof press",
+    "pattern": "core",
+    "equipment": "cable",
+    "muscles": [
+      "Obliques",
+      "Core"
+    ],
+    "mode": "reps",
+    "perSide": true,
+    "media": "Pallof_Press",
+    "youtube": "u4XcUc_3F5s",
+    "cues": [
+      "Stand side-on to the cable or band",
+      "Press hands straight out from your chest",
+      "Resist the twist, hold for a breath"
+    ],
+    "alts": [
+      "side-plank",
+      "dead-bug"
+    ]
+  },
+  {
+    "id": "farmers-walk",
+    "name": "Farmer’s walk",
+    "pattern": "carry",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Grip",
+      "Traps",
+      "Core"
+    ],
+    "mode": "time",
+    "media": "Farmers_Walk",
+    "youtube": "AXOrMG1rwu0",
+    "cues": [
+      "Heavy weights at your sides",
+      "Stand tall, short quick steps",
+      "Don’t let the weights swing"
+    ],
+    "alts": [
+      "plank"
+    ]
+  },
+  {
+    "id": "kb-thruster",
+    "name": "Kettlebell thruster",
+    "pattern": "conditioning",
+    "equipment": "kettlebell",
+    "muscles": [
+      "Quads",
+      "Shoulders",
+      "Glutes"
+    ],
+    "mode": "reps",
+    "media": "Kettlebell_Thruster",
+    "youtube": "XbguThOPoEM",
+    "cues": [
+      "Bells racked at shoulders",
+      "Squat, then drive up and press in one move",
+      "Lower bells back to the rack as you descend"
+    ],
+    "alts": [
+      "goblet-squat",
+      "db-shoulder-press"
+    ]
+  },
+  {
+    "id": "mountain-climber",
+    "name": "Mountain climber",
+    "pattern": "conditioning",
+    "equipment": "bodyweight",
+    "muscles": [
+      "Core",
+      "Shoulders"
+    ],
+    "mode": "reps",
+    "media": "Mountain_Climbers",
+    "youtube": "ELCyvGG8RHA",
+    "cues": [
+      "High plank, hands under shoulders",
+      "Drive knees to chest alternately",
+      "Keep hips low"
+    ],
+    "alts": [
+      "burpee",
+      "plank"
+    ]
+  },
+  {
+    "id": "burpee",
+    "name": "Burpee",
+    "pattern": "conditioning",
+    "equipment": "bodyweight",
+    "muscles": [
+      "Full body"
+    ],
+    "mode": "reps",
+    "youtube": "qLBImHhCXSw",
+    "cues": [
+      "Squat down, hands to the floor",
+      "Jump or step feet back, chest to floor",
+      "Feet back in, jump up with a clap overhead"
+    ],
+    "alts": [
+      "mountain-climber",
+      "jump-squat"
+    ]
+  },
+  {
+    "id": "russian-twist",
+    "name": "Russian twist",
+    "pattern": "core",
+    "equipment": "bodyweight",
+    "muscles": [
+      "Obliques"
+    ],
+    "mode": "reps",
+    "media": "Russian_Twist",
+    "youtube": "nhFynCkYtD4",
+    "cues": [
+      "Lean back with a straight spine, feet down or up",
+      "Rotate shoulders side to side",
+      "Hold a plate or dumbbell to progress"
+    ],
+    "alts": [
+      "pallof-press",
+      "side-plank"
+    ]
+  }
+]

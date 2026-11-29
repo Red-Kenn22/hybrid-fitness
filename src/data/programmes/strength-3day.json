@@ -1,0 +1,48 @@
+{
+  "id": "strength-3day",
+  "name": "Progressive Strength · 3 days",
+  "summary": "Three full-body sessions a week built around the big lifts. Ideal if you're new to structured lifting or short on gym days.",
+  "daysPerWeek": 3,
+  "level": "beginner",
+  "equipment": "gym",
+  "sessionMinutes": 60,
+  "days": [
+    {
+      "id": "a",
+      "name": "Full body A",
+      "focus": "Squat · Bench · Row",
+      "exercises": [
+        { "exerciseId": "back-squat", "sets": 3, "repMin": 5, "repMax": 8, "restSec": 180, "rpe": 8 },
+        { "exerciseId": "bench-press", "sets": 3, "repMin": 6, "repMax": 8, "restSec": 150, "rpe": 8 },
+        { "exerciseId": "barbell-row", "sets": 3, "repMin": 8, "repMax": 10, "restSec": 120, "rpe": 8 },
+        { "exerciseId": "romanian-deadlift", "sets": 2, "repMin": 8, "repMax": 10, "restSec": 120, "rpe": 7 },
+        { "exerciseId": "plank", "sets": 3, "repMin": 30, "repMax": 45, "restSec": 60 }
+      ]
+    },
+    {
+      "id": "b",
+      "name": "Full body B",
+      "focus": "Deadlift · Press · Pulldown",
+      "exercises": [
+        { "exerciseId": "deadlift", "sets": 3, "repMin": 4, "repMax": 6, "restSec": 180, "rpe": 8 },
+        { "exerciseId": "overhead-press", "sets": 3, "repMin": 6, "repMax": 8, "restSec": 150, "rpe": 8 },
+        { "exerciseId": "lat-pulldown", "sets": 3, "repMin": 8, "repMax": 12, "restSec": 90, "rpe": 8 },
+        { "exerciseId": "split-squat", "sets": 2, "repMin": 8, "repMax": 10, "restSec": 90, "rpe": 7 },
+        { "exerciseId": "hanging-leg-raise", "sets": 3, "repMin": 8, "repMax": 12, "restSec": 60 }
+      ]
+    },
+    {
+      "id": "c",
+      "name": "Full body C",
+      "focus": "Front squat · Incline · Hip thrust",
+      "exercises": [
+        { "exerciseId": "front-squat", "sets": 3, "repMin": 6, "repMax": 8, "restSec": 150, "rpe": 8 },
+        { "exerciseId": "incline-db-press", "sets": 3, "repMin": 8, "repMax": 10, "restSec": 120, "rpe": 8 },
+        { "exerciseId": "db-row", "sets": 3, "repMin": 8, "repMax": 12, "restSec": 90, "rpe": 8 },
+        { "exerciseId": "hip-thrust", "sets": 3, "repMin": 8, "repMax": 12, "restSec": 90, "rpe": 8 },
+        { "exerciseId": "face-pull", "sets": 2, "repMin": 12, "repMax": 15, "restSec": 60, "group": "A" },
+        { "exerciseId": "db-curl", "sets": 2, "repMin": 10, "repMax": 12, "restSec": 60, "group": "A" }
+      ]
+    }
+  ]
+}

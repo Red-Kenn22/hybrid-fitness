@@ -1,4 +1,4 @@
-import { CalendarHeart, House, TrendingUp, UtensilsCrossed } from 'lucide-react';
+import { CalendarHeart, Dumbbell, House, TrendingUp, UtensilsCrossed } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { cx } from './ui';
 
@@ -6,6 +6,7 @@ export function BottomNav({ showCycle }: { showCycle: boolean }) {
   const items = [
     { to: '/', label: 'Today', icon: House, end: true },
     { to: '/food', label: 'Food', icon: UtensilsCrossed },
+    { to: '/train', label: 'Train', icon: Dumbbell },
     ...(showCycle ? [{ to: '/cycle', label: 'Cycle', icon: CalendarHeart }] : []),
     { to: '/progress', label: 'Progress', icon: TrendingUp },
   ];

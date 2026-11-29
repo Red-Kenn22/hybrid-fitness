@@ -1,0 +1,71 @@
+{
+  "id": "strength-5day",
+  "name": "Progressive Strength · 5 days",
+  "summary": "Upper/lower plus push/pull/legs for more weekly volume. For lifters with a year or more of consistent training.",
+  "daysPerWeek": 5,
+  "level": "intermediate",
+  "equipment": "gym",
+  "sessionMinutes": 60,
+  "days": [
+    {
+      "id": "upper",
+      "name": "Upper",
+      "focus": "Heavy bench · Row",
+      "exercises": [
+        { "exerciseId": "bench-press", "sets": 4, "repMin": 5, "repMax": 8, "restSec": 150, "rpe": 8 },
+        { "exerciseId": "barbell-row", "sets": 4, "repMin": 6, "repMax": 10, "restSec": 120, "rpe": 8 },
+        { "exerciseId": "db-shoulder-press", "sets": 3, "repMin": 8, "repMax": 10, "restSec": 90, "rpe": 8 },
+        { "exerciseId": "lat-pulldown", "sets": 3, "repMin": 10, "repMax": 12, "restSec": 90, "rpe": 8 },
+        { "exerciseId": "face-pull", "sets": 2, "repMin": 12, "repMax": 15, "restSec": 60 }
+      ]
+    },
+    {
+      "id": "lower",
+      "name": "Lower",
+      "focus": "Heavy squat · RDL",
+      "exercises": [
+        { "exerciseId": "back-squat", "sets": 4, "repMin": 5, "repMax": 8, "restSec": 180, "rpe": 8 },
+        { "exerciseId": "romanian-deadlift", "sets": 3, "repMin": 8, "repMax": 10, "restSec": 120, "rpe": 8 },
+        { "exerciseId": "leg-curl", "sets": 3, "repMin": 10, "repMax": 12, "restSec": 60, "rpe": 8 },
+        { "exerciseId": "calf-raise", "sets": 3, "repMin": 12, "repMax": 15, "restSec": 60 },
+        { "exerciseId": "dead-bug", "sets": 3, "repMin": 8, "repMax": 10, "restSec": 45 }
+      ]
+    },
+    {
+      "id": "push",
+      "name": "Push",
+      "focus": "Chest · Shoulders · Triceps",
+      "exercises": [
+        { "exerciseId": "incline-db-press", "sets": 4, "repMin": 8, "repMax": 10, "restSec": 120, "rpe": 8 },
+        { "exerciseId": "overhead-press", "sets": 3, "repMin": 6, "repMax": 8, "restSec": 150, "rpe": 8 },
+        { "exerciseId": "dips", "sets": 3, "repMin": 8, "repMax": 12, "restSec": 90, "rpe": 8 },
+        { "exerciseId": "lateral-raise", "sets": 3, "repMin": 12, "repMax": 15, "restSec": 60, "group": "A" },
+        { "exerciseId": "overhead-triceps-extension", "sets": 3, "repMin": 10, "repMax": 12, "restSec": 60, "group": "A" }
+      ]
+    },
+    {
+      "id": "pull",
+      "name": "Pull",
+      "focus": "Deadlift · Back · Biceps",
+      "exercises": [
+        { "exerciseId": "deadlift", "sets": 3, "repMin": 3, "repMax": 5, "restSec": 180, "rpe": 8 },
+        { "exerciseId": "pull-up", "sets": 4, "repMin": 6, "repMax": 10, "restSec": 120, "rpe": 8 },
+        { "exerciseId": "db-row", "sets": 3, "repMin": 8, "repMax": 12, "restSec": 90, "rpe": 8 },
+        { "exerciseId": "rear-delt-fly", "sets": 3, "repMin": 12, "repMax": 15, "restSec": 60, "group": "A" },
+        { "exerciseId": "barbell-curl", "sets": 3, "repMin": 8, "repMax": 12, "restSec": 60, "group": "A" }
+      ]
+    },
+    {
+      "id": "legs",
+      "name": "Legs",
+      "focus": "Front squat · Glutes",
+      "exercises": [
+        { "exerciseId": "front-squat", "sets": 3, "repMin": 6, "repMax": 8, "restSec": 150, "rpe": 8 },
+        { "exerciseId": "hip-thrust", "sets": 4, "repMin": 8, "repMax": 10, "restSec": 90, "rpe": 8 },
+        { "exerciseId": "split-squat", "sets": 3, "repMin": 8, "repMax": 10, "restSec": 90, "rpe": 8 },
+        { "exerciseId": "leg-extension", "sets": 3, "repMin": 12, "repMax": 15, "restSec": 60 },
+        { "exerciseId": "hanging-leg-raise", "sets": 3, "repMin": 10, "repMax": 12, "restSec": 60 }
+      ]
+    }
+  ]
+}

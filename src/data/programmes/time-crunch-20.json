@@ -1,0 +1,47 @@
+{
+  "id": "time-crunch-20",
+  "name": "20-min Time-Crunch",
+  "summary": "Three 20-minute sessions with dumbbells or a kettlebell: two supersets then a short conditioning finisher. Works at home or in a busy gym.",
+  "daysPerWeek": 3,
+  "level": "beginner",
+  "equipment": "either",
+  "sessionMinutes": 20,
+  "days": [
+    {
+      "id": "tc-a",
+      "name": "Crunch A",
+      "focus": "Squat · Push · Hinge · Row",
+      "exercises": [
+        { "exerciseId": "goblet-squat", "sets": 3, "repMin": 10, "repMax": 12, "restSec": 20, "group": "A" },
+        { "exerciseId": "push-up", "sets": 3, "repMin": 8, "repMax": 15, "restSec": 60, "group": "A" },
+        { "exerciseId": "db-romanian-deadlift", "sets": 3, "repMin": 10, "repMax": 12, "restSec": 20, "group": "B" },
+        { "exerciseId": "db-row", "sets": 3, "repMin": 10, "repMax": 12, "restSec": 60, "group": "B" }
+      ],
+      "finisher": { "kind": "emom", "minutes": 5, "description": "Every minute: 5 burpees + 10 mountain climbers, rest the remainder" }
+    },
+    {
+      "id": "tc-b",
+      "name": "Crunch B",
+      "focus": "Lunge · Press · Glutes · Core",
+      "exercises": [
+        { "exerciseId": "reverse-lunge", "sets": 3, "repMin": 8, "repMax": 10, "restSec": 20, "group": "A" },
+        { "exerciseId": "db-shoulder-press", "sets": 3, "repMin": 8, "repMax": 12, "restSec": 60, "group": "A" },
+        { "exerciseId": "glute-bridge", "sets": 3, "repMin": 12, "repMax": 15, "restSec": 20, "group": "B" },
+        { "exerciseId": "renegade-row", "sets": 3, "repMin": 6, "repMax": 8, "restSec": 60, "group": "B" }
+      ],
+      "finisher": { "kind": "amrap", "minutes": 5, "description": "As many rounds as possible: 10 kettlebell swings + 10 jump squats" }
+    },
+    {
+      "id": "tc-c",
+      "name": "Crunch C",
+      "focus": "Thruster · Pull · Step-up · Press",
+      "exercises": [
+        { "exerciseId": "kb-thruster", "sets": 3, "repMin": 8, "repMax": 10, "restSec": 20, "group": "A" },
+        { "exerciseId": "inverted-row", "sets": 3, "repMin": 8, "repMax": 12, "restSec": 60, "group": "A" },
+        { "exerciseId": "step-up", "sets": 3, "repMin": 8, "repMax": 10, "restSec": 20, "group": "B" },
+        { "exerciseId": "db-floor-press", "sets": 3, "repMin": 10, "repMax": 12, "restSec": 60, "group": "B" }
+      ],
+      "finisher": { "kind": "emom", "minutes": 6, "description": "Odd minutes: 12 kettlebell swings · Even minutes: 30 s plank" }
+    }
+  ]
+}

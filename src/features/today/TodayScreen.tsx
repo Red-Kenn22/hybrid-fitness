@@ -6,7 +6,9 @@ import { formatUK, relativeDayLabel } from '../../engines/dates';
 import { useDailyLog } from '../../hooks/data';
 import { CycleCard } from './CycleCard';
 import { HabitsCard } from './HabitsCard';
+import { InstallBanner } from '../../components/InstallBanner';
 import { MacroRingsCard } from './MacroRingsCard';
+import { NextWorkoutCard } from './NextWorkoutCard';
 import { QuickMetricsCard } from './QuickMetricsCard';
 
 function greeting(): string {
@@ -28,7 +30,9 @@ export function TodayScreen() {
         subtitle={date === today ? `${greeting()}, ${profile.displayName.split(' ')[0]}` : formatUK(date)}
       />
       <DateStrip selected={date} onSelect={setDate} />
+      <InstallBanner />
       <MacroRingsCard totals={log.totals} targets={profile.targets} />
+      <NextWorkoutCard date={date} />
       {profile.cycleSettings.enabled && <CycleCard date={date} />}
       <QuickMetricsCard log={log} update={update} targets={profile.targets} />
       <HabitsCard habits={profile.habitsConfig} log={log} update={update} />

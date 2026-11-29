@@ -64,3 +64,15 @@ No composite indexes are needed: every query uses a single field.
   - **Search:** remote text search runs only when you tap the button, and is limited client-side (10/min for search, 15/min for product lookups).
   - **Units:** values are normalised to per 100 g, using kJ × 0.239006 when kcal is missing.
 - **Dates.** Day keys use the local calendar day (never `toISOString()`) and display as DD/MM/YYYY.
+
+## Training (Phase 2a)
+
+- **Train tab.** Choose a programme: 3/4/5-day Progressive Strength or the 20-min Time-Crunch. Pick gym or home; home mode swaps each exercise for the nearest home-friendly alternative automatically.
+- **Workout logger.** Shows "Last time" for each exercise, a double-progression suggestion, and set rows with live e1RM PR badges. It also has a warm-up toggle, last-set RPE, swap/add/remove, and autosave, so a reload resumes the session.
+- **Timers.** Rest timer, EMOM, AMRAP and countdown. Time is worked out from timestamps, so timers stay accurate when the screen locks. Beeps use the Web Audio API so music keeps playing, and Wake Lock keeps the screen on.
+- **PR tracking.** PRs compare against `liftBests` on the profile, so there are no extra reads. The "last time" lookup is one `array-contains` query per exercise and needs the composite index in `firestore.indexes.json`; deploy it with `npx firebase deploy --only firestore:indexes`.
+
+### Exercise media credits
+
+- **Photos.** Start and finish photos come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain / Unlicense). They are imported with `node scripts/import-exercise-media.mjs <download-dir>`, stored as WebP in `public/exercises/`, and precached for offline use.
+- **Videos.** Optional demo videos are embedded from YouTube via `youtube-nocookie.com` (privacy-enhanced mode). Each ID was checked with YouTube's oEmbed endpoint as existing and embeddable. Videos belong to their creators, whose channels may show adverts.

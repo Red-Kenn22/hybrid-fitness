@@ -1,8 +1,11 @@
 import { addDays, diffDays, todayKey } from '../../engines/dates';
 import { macrosForGrams, sumMacros } from '../../engines/macros';
-import { SYMPTOM_OPTIONS } from '../../engines/cycle';
+import { getCycleStatus, SYMPTOM_OPTIONS } from '../../engines/cycle';
+import { incrementFor, suggestNext } from '../../engines/overload';
+import { DEFAULT_TRAINING, getExercise, getProgramme } from '../../data/training';
 import { SUGGESTED_HABITS, targetsFor } from '../../lib/profileDefaults';
-import type { CycleRecord, DailyLog, FoodItem, MealEntry, MealSlot, UserProfile } from '../../types';
+import { finishSession, sessionFromDay } from '../../lib/workouts';
+import type { CycleRecord, DailyLog, FoodItem, LiftBest, LoggedSet, MealEntry, MealSlot, UserProfile, WorkoutLog } from '../../types';
 import { DEMO_UID } from './local';
 
 /** Small deterministic PRNG so demo data looks the same on every reset. */
@@ -184,5 +187,62 @@ export function buildDemoData(now: Date = new Date()) {
     dailyLogs.push(log);
   }
 
-  return { profile, dailyLogs, foods, cycles };
+  // ~4 weeks of the 4-day upper/lower programme, progressed with the real double-progression engine.
+  const programme = getProgramme('strength-4day');
+  const workouts: WorkoutLog[] = [];
+  let bests: Record<string, LiftBest> = {};
+  let sessionCount = 0;
+  if (programme) {
+    const startKg: Record<string, number> = {
+      'bench-press': 35, 'barbell-row': 37.5, 'db-shoulder-press': 12, 'lat-pulldown': 35, 'triceps-pushdown': 15,
+      'db-curl': 8, 'back-squat': 55, 'romanian-deadlift': 50, 'walking-lunge': 10, 'leg-curl': 25, 'calf-raise': 40,
+      'overhead-press': 25, 'incline-db-press': 14, 'seated-cable-row': 35, 'lateral-raise': 5, 'hammer-curl': 8,
+      deadlift: 75, 'front-squat': 40, 'hip-thrust': 70, 'leg-extension': 30,
+    };
+    const lastSets = new Map<string, LoggedSet[]>();
+    const sessionDays = [-27, -26, -24, -23, -20, -19, -17, -16, -13, -12, -10, -9, -6, -5, -3, -2];
+    for (const offset of sessionDays) {
+      const day = programme.days[sessionCount % programme.days.length];
+      if (!day) continue;
+      const date = addDays(today, offset);
+      const startedAt = new Date(`${date}T18:15:00`).getTime();
+      const status = getCycleStatus(date, cycles, profile.cycleSettings, today);
+      const session = sessionFromDay(programme, day, 'gym', {
+        now: startedAt,
+        cycle: status ? { phase: status.phase, day: status.cycleDay } : null,
+      });
+      session.id = `seed_workout_${sessionCount}`;
+      session.exercises.forEach((ex, i) => {
+        ex.key = `${session.id}_${i}`;
+        const rx = ex.prescription;
+        const def = getExercise(ex.exerciseId);
+        if (!rx || !def) return;
+        const prev = lastSets.get(ex.exerciseId) ?? [];
+        const inc = incrementFor(def.equipment, DEFAULT_TRAINING);
+        const sug = suggestNext(rx, prev, inc);
+        const weight = sug.weightKg ?? startKg[ex.exerciseId];
+        ex.sets = ex.sets.map((_, setIdx) => {
+          const fatigue = setIdx >= 2 && rand() > 0.55 ? 1 : 0;
+          const wobble = Math.round(rand() * 2) - 1;
+          const reps = Math.max(rx.repMin - 1, Math.min(rx.repMax + (def.mode === 'time' ? 15 : 1), sug.targetReps + wobble - fatigue));
+          const set: LoggedSet = { reps: def.mode === 'time' ? Math.round(reps / 5) * 5 : reps, done: true };
+          if (weight !== undefined) set.weightKg = weight;
+          if (setIdx === ex.sets.length - 1) set.rpe = 8 + (fatigue ? 1 : 0);
+          return set;
+        });
+        lastSets.set(ex.exerciseId, ex.sets);
+      });
+      const finished = finishSession(session, bests, startedAt + (55 + Math.round(rand() * 15)) * 60_000);
+      bests = finished.bests;
+      workouts.push({ ...finished.log, updatedAt: finished.log.endedAt ?? startedAt });
+      sessionCount++;
+    }
+    profile.activeProgrammes = [
+      { programmeId: programme.id, startedOn: addDays(today, -27), nextDayIndex: sessionCount % programme.days.length, location: 'gym' },
+    ];
+    profile.training = { ...DEFAULT_TRAINING };
+    profile.liftBests = bests;
+  }
+
+  return { profile, dailyLogs, foods, cycles, workouts };
 }

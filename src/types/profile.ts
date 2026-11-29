@@ -1,3 +1,5 @@
+import type { ActiveProgramme, LiftBest, TrainingSettings } from './training';
+
 export type Sex = 'male' | 'female';
 
 export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'very' | 'athlete';
@@ -48,7 +50,11 @@ export interface UserProfile {
   targetsOverridden: boolean;
   habitsConfig: HabitConfig[];
   cycleSettings: CycleSettings;
-  activeProgrammes: string[];
+  activeProgrammes: ActiveProgramme[];
+  /** Optional for profiles created before Phase 2 — read via trainingSettings(). */
+  training?: TrainingSettings;
+  /** exerciseId → best e1RM so far; updated when a workout is finished. */
+  liftBests?: Record<string, LiftBest>;
   createdAt: number;
   updatedAt: number;
 }
