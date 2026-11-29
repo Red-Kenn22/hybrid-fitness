@@ -3,7 +3,7 @@ import { useStore } from '../app/StoreProvider';
 import { STARTER_RECIPES } from '../data/recipes';
 import { emptyPlan } from '../engines/mealPlanner';
 import { persist } from '../firebase/repositories';
-import type { MealPlan, Recipe } from '../types';
+import type { MealPlan, Recipe, SavedMeal } from '../types';
 
 /** Your recipes (Firestore / demo store). */
 export function useRecipes(): Recipe[] | null {
@@ -52,4 +52,12 @@ export function useMealPlan(weekId: string, weekStart: string) {
   );
 
   return { plan: plan ?? emptyPlan(weekStart), loading: plan === undefined, update };
+}
+
+/** Your saved meals (groups of foods logged together), most recently used first. */
+export function useSavedMeals(): SavedMeal[] | null {
+  const store = useStore();
+  const [meals, setMeals] = useState<SavedMeal[] | null>(null);
+  useEffect(() => store.savedMeals.watchAll(setMeals), [store]);
+  return meals;
 }

@@ -33,6 +33,7 @@ users/{uid}                         # UserProfile (biometrics, targets, habitsCo
 ├── foods/{foodId}                  # FoodItem (personal cache; ID = ean_{barcode} or custom_{uuid})
 ├── recipes/{recipeId}              # Recipe (ingredients, perServing macros, steps, tags)
 ├── mealPlans/{YYYY-Www}            # MealPlan (7-day slots + aisle-grouped shoppingList)
+├── savedMeals/{mealId}             # SavedMeal (diary items saved together, macros snapshotted)
 ├── programmes/{progId}             # Custom/active overrides of bundled training programmes
 ├── workoutLogs/{logId}             # Completed strength/HYROX/running/yoga session
 ├── cycles/{cycleId}                # Period startDate, endDate, lengthDays
@@ -45,6 +46,7 @@ users/{uid}                         # UserProfile (biometrics, targets, habitsCo
 - **Keep `totals` denormalized on `dailyLogs`:** Recompute `totals` client-side on every meal add/edit/delete before writing the document.
 - **Body measurements live on `dailyLogs`:** `metrics.body` (cm per site) plus a top-level `hasBody: true` flag so the measurements screen queries only measured days.
 - **Progress photos without Cloud Storage:** images are resized/compressed on-device (WebP, JPEG fallback) and stored as Firestore `Bytes`, with the thumbnail and the full image in separate collections so galleries never download full photos.
+- **Meal sections are per user:** `MealSlot` is a string id. Breakfast/lunch/dinner always exist; extra snack sections live on `profile.mealSlots` (read via `mealSlots()` / `useMealSlots()` in `src/lib/mealSlots.ts`). Diary entries and plan days keyed by a removed section are kept and still shown.
 - **Recipes and meal plans:** recipe ingredients carry a copy of their per-100 g nutrition, plan items snapshot `perServing`, and recipe diary entries snapshot macros (with `servings`). Bundled starter recipes (`src/data/recipes.ts`, ids `starter-*`) are never stored. Shopping-list aisle overrides live on the profile (`aisles`).
 - **Top-level `exerciseIds: string[]` on `workoutLogs`:** Required to query previous performance ("Last time: 65kg x 8") using a single Firestore `array-contains` query ordered by `startedAt desc`.
 - **Single-user Security Rules:**

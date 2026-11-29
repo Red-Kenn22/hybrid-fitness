@@ -8,6 +8,7 @@ import {
   extendedLateNote,
   getCycleStatus,
   median,
+  periodEditError,
   predictNextPeriod,
   recomputeCycleLengths,
 } from './cycle';
@@ -161,5 +162,25 @@ describe('getCycleStatus', () => {
 
     const longLate = getCycleStatus('2026-12-06', cycles, settings, '2026-12-06')!;
     expect(extendedLateNote(longLate)).toContain('low energy availability');
+  });
+});
+
+describe('periodEditError', () => {
+  const cycles = [
+    { id: 'a', startDate: '2026-09-01', endDate: '2026-09-05' },
+    { id: 'b', startDate: '2026-09-29', endDate: '2026-10-03' },
+    { id: 'c', startDate: '2026-10-27' },
+  ];
+  const today = '2026-11-01';
+  it('accepts a valid change', () => {
+    expect(periodEditError(cycles, 'b', '2026-09-28', '2026-10-02', today)).toBeNull();
+    expect(periodEditError(cycles, 'c', '2026-10-26', undefined, today)).toBeNull();
+  });
+  it('rejects overlaps, reversed dates, future dates and open older periods', () => {
+    expect(periodEditError(cycles, 'b', '2026-09-04', '2026-09-08', today)).toMatch(/overlaps the period starting 01\/09\/2026/);
+    expect(periodEditError(cycles, 'a', '2026-09-05', '2026-09-03', today)).toMatch(/before the start/);
+    expect(periodEditError(cycles, 'c', '2026-11-05', undefined, today)).toMatch(/future/);
+    expect(periodEditError(cycles, 'a', '2026-09-01', undefined, today)).toMatch(/most recent/);
+    expect(periodEditError(cycles, 'a', '2026-09-29', '2026-09-30', today)).toMatch(/already starts/);
   });
 });

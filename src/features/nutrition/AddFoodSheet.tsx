@@ -1,4 +1,4 @@
-import { ArrowLeft, Barcode, ChevronRight, Globe, History, PenLine, Search, Zap } from 'lucide-react';
+import { ArrowLeft, Barcode, ChefHat, ChevronRight, Globe, History, PenLine, Search, Zap } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useStore } from '../../app/StoreProvider';
 import { BottomSheet } from '../../components/BottomSheet';
@@ -6,18 +6,21 @@ import { Button, EmptyState, IconButton, Segmented, Spinner, TextField, cx } fro
 import { isValidBarcode, searchProducts, type SearchHit } from '../../engines/openFoodFacts';
 import { persist } from '../../firebase/repositories';
 import { useOnline } from '../../hooks/data';
-import { MEAL_SLOT_LABELS, type FoodItem, type MealEntry, type MealSlot } from '../../types';
+import { useMealSlots } from '../../lib/mealSlots';
+import type { FoodItem, MealEntry, MealSlot } from '../../types';
 import { BarcodeScanner } from './BarcodeScanner';
 import { CustomFoodForm } from './CustomFoodForm';
 import { FoodPortion } from './FoodPortion';
+import { MealsTab } from './MealsTab';
 import { frequentFoods, lookupBarcode, searchLocalFoods } from './foodActions';
 import { QuickAddForm } from './QuickAddForm';
 
-type Tab = 'search' | 'frequent' | 'scan' | 'quick' | 'custom';
+type Tab = 'search' | 'frequent' | 'meals' | 'scan' | 'quick' | 'custom';
 
 const TABS: { value: Tab; label: string; icon: typeof Search }[] = [
   { value: 'search', label: 'Search', icon: Search },
   { value: 'frequent', label: 'Frequent', icon: History },
+  { value: 'meals', label: 'Meals', icon: ChefHat },
   { value: 'scan', label: 'Scan', icon: Barcode },
   { value: 'quick', label: 'Quick', icon: Zap },
   { value: 'custom', label: 'Custom', icon: PenLine },
@@ -32,6 +35,7 @@ export function AddFoodSheet({
   onClose,
   onAddFood,
   onAddEntry,
+  onAddEntries,
   mode = 'diary',
 }: {
   open: boolean;
@@ -40,11 +44,14 @@ export function AddFoodSheet({
   onClose: () => void;
   onAddFood: (food: FoodItem, grams: number, slot: MealSlot) => void;
   onAddEntry?: (entry: MealEntry) => void;
+  /** Saved meals / recipes (diary only). */
+  onAddEntries?: (entries: MealEntry[], label: string) => void;
   /** 'ingredient' (recipe builder): no Quick tab, no meal slot. */
   mode?: 'diary' | 'ingredient';
 }) {
   const store = useStore();
   const online = useOnline();
+  const { label } = useMealSlots();
   const [tab, setTab] = useState<Tab>('search');
   const [selected, setSelected] = useState<FoodItem | null>(null);
   const [editingFood, setEditingFood] = useState<FoodItem | null>(null);
@@ -138,7 +145,7 @@ export function AddFoodSheet({
         ) : mode === 'ingredient' ? (
           'Add ingredient'
         ) : (
-          `Add to ${MEAL_SLOT_LABELS[slot]}`
+          `Add to ${label(slot)}`
         )
       }
     >
@@ -174,7 +181,7 @@ export function AddFoodSheet({
               setTab(t);
               setMessage(null);
             }}
-            options={TABS.filter((t) => mode === 'diary' || t.value !== 'quick').map(({ value, label, icon: Icon }) => ({
+            options={TABS.filter((t) => mode === 'diary' || (t.value !== 'quick' && t.value !== 'meals')).map(({ value, label, icon: Icon }) => ({
               value,
               label: (
                 <span className="flex flex-col items-center text-[11px]">
@@ -219,6 +226,20 @@ export function AddFoodSheet({
                   <HitList hits={remote} onPick={pickHit} />
                 </div>
               )}
+            </>
+          )}
+
+          {tab === 'meals' && (
+            <>
+              <TextField label="Search meals and recipes" type="search" value={query} onChange={setQuery} placeholder="e.g. breakfast, chilli" />
+              <MealsTab
+                slot={slot}
+                query={query}
+                onAdd={(entries, label) => {
+                  onAddEntries?.(entries, label);
+                  close();
+                }}
+              />
             </>
           )}
 

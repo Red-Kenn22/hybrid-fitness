@@ -15,6 +15,8 @@ import {
   roundServings,
   shoppingList,
   shoppingText,
+  slotShares,
+  slotTag,
   weekDates,
 } from './mealPlanner';
 
@@ -160,5 +162,27 @@ describe('shopping list', () => {
     expect(formatQty(454)).toBe('450 g');
     expect(formatQty(1240)).toBe('1.2 kg');
     expect(formatQty(2000)).toBe('2 kg');
+  });
+});
+
+describe('custom meal sections', () => {
+  it('splits calories across extra snack sections', () => {
+    const shares = slotShares(['breakfast', 'snack-am', 'lunch', 'snack-pm', 'dinner', 'snacks']);
+    expect(Object.values(shares).reduce((a, b) => a + b, 0)).toBeCloseTo(1);
+    expect(shares['snack-am']).toBeCloseTo(0.2 / 3);
+    expect(shares.dinner).toBeCloseTo((0.35 / 0.9) * 0.8);
+    expect(slotShares(['breakfast', 'lunch', 'dinner']).lunch).toBeCloseTo(0.3 / 0.9);
+    expect(slotTag('snack-am')).toBe('snack');
+    expect(slotTag('dinner')).toBe('dinner');
+  });
+
+  it('fills every configured section and keeps items in removed sections', () => {
+    const slots = ['breakfast', 'snack-am', 'lunch', 'snack-pm', 'dinner'];
+    const plan = emptyPlan('2026-11-30');
+    const d0 = weekDates('2026-11-30')[0]!;
+    plan.days[d0] = { snacks: [recipeItem(getStarter('starter-shake-banana')!, 1, 'old')] };
+    const filled = fillWeek(plan, { recipes: STARTER_RECIPES, targets, mode: 'empty', slots, newId, seed: 3 });
+    for (const s of slots) expect(filled.days[d0]![s]?.length).toBe(1);
+    expect(filled.days[d0]!.snacks?.[0]?.id).toBe('old');
   });
 });

@@ -1,4 +1,4 @@
-import { recomputeCycleLengths } from '../../engines/cycle';
+import { periodEditError, recomputeCycleLengths } from '../../engines/cycle';
 import { persist, type DataStore } from '../../firebase/repositories';
 import { newId } from '../../lib/ids';
 import type { CycleRecord } from '../../types';
@@ -43,4 +43,26 @@ export function deleteCycle(store: DataStore, cycles: readonly CycleRecord[], id
 export function openPeriod(cycles: readonly CycleRecord[]): CycleRecord | undefined {
   const latest = [...cycles].sort((a, b) => a.startDate.localeCompare(b.startDate)).at(-1);
   return latest && !latest.endDate ? latest : undefined;
+}
+
+/** Change a logged period's dates (validated), recomputing every cycle length. */
+export function editPeriod(
+  store: DataStore,
+  cycles: readonly CycleRecord[],
+  id: string,
+  startDate: string,
+  endDate: string | undefined,
+  today: string,
+): string | null {
+  const err = periodEditError(cycles, id, startDate, endDate, today);
+  if (err) return err;
+  const edited = cycles.map((c) => {
+    if (c.id !== id) return c;
+    const { endDate: _old, ...rest } = c;
+    return endDate ? { ...rest, startDate, endDate } : { ...rest, startDate };
+  });
+  const next = recomputeCycleLengths(edited);
+  // saveChanged compares against the originals, so the edited record is always written.
+  saveChanged(store, cycles, next);
+  return null;
 }

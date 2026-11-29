@@ -7,26 +7,29 @@ import { BottomSheet } from '../../components/BottomSheet';
 import { Button, Chip, Segmented } from '../../components/ui';
 import { addDays, formatFriendly, isoWeekId, mondayOf, relativeDayLabel } from '../../engines/dates';
 import { scaleMacros } from '../../engines/macros';
-import { recipeItem, SLOT_TAG, weekDates } from '../../engines/mealPlanner';
+import { recipeItem, slotTag, weekDates } from '../../engines/mealPlanner';
 import { TAG_LABELS } from '../../data/recipes';
 import { useMealPlan } from '../../hooks/recipes';
 import { newId } from '../../lib/ids';
-import { MEAL_SLOT_LABELS, MEAL_SLOTS, type MealSlot, type Recipe } from '../../types';
+import { SlotChips } from '../../components/SlotChips';
+import { useMealSlots } from '../../lib/mealSlots';
+import type { MealSlot, Recipe } from '../../types';
 import { appendToDay, entryFromRecipe } from '../nutrition/foodActions';
 import { MacroLine } from '../nutrition/MacroLine';
 
 const PORTIONS = [0.5, 1, 1.5, 2];
 
-const defaultSlot = (r: Recipe): MealSlot => MEAL_SLOTS.find((s) => r.tags.includes(SLOT_TAG[s])) ?? 'dinner';
+const defaultSlot = (r: Recipe, ids: readonly MealSlot[]): MealSlot => ids.find((s) => r.tags.includes(slotTag(s))) ?? 'dinner';
 
 /** Recipe detail: macros, ingredients, method; log a portion or add it to the plan. */
 export function RecipeSheet({ recipe, onClose }: { recipe: Recipe; onClose: () => void }) {
   const navigate = useNavigate();
   const store = useStore();
   const { date, today } = useSelectedDate();
+  const { ids, label } = useMealSlots();
   const [mode, setMode] = useState<'view' | 'log' | 'plan'>('view');
   const [servings, setServings] = useState(1);
-  const [slot, setSlot] = useState<MealSlot>(defaultSlot(recipe));
+  const [slot, setSlot] = useState<MealSlot>(() => defaultSlot(recipe, ids));
   const [done, setDone] = useState<string | null>(null);
   const m = scaleMacros(recipe.perServing, servings);
 
@@ -52,10 +55,10 @@ export function RecipeSheet({ recipe, onClose }: { recipe: Recipe; onClose: () =
             block
             onClick={() => {
               void appendToDay(store, date, [entryFromRecipe(recipe, servings, slot)]);
-              setDone(`Logged to ${MEAL_SLOT_LABELS[slot]}, ${relativeDayLabel(date, today).toLowerCase()}`);
+              setDone(`Logged to ${label(slot)}, ${relativeDayLabel(date, today).toLowerCase()}`);
             }}
           >
-            Log {servings} {servings === 1 ? 'portion' : 'portions'} to {MEAL_SLOT_LABELS[slot]}
+            Log {servings} {servings === 1 ? 'portion' : 'portions'} to {label(slot)}
           </Button>
         ) : null
       }
@@ -82,15 +85,9 @@ export function RecipeSheet({ recipe, onClose }: { recipe: Recipe; onClose: () =
                 </Chip>
               ))}
             </div>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Meal">
-              {MEAL_SLOTS.map((s) => (
-                <Chip key={s} selected={slot === s} onClick={() => setSlot(s)}>
-                  {MEAL_SLOT_LABELS[s]}
-                </Chip>
-              ))}
-            </div>
+            <SlotChips value={slot} onChange={setSlot} />
             {mode === 'log' && <p className="text-xs text-muted">Logs to {relativeDayLabel(date, today).toLowerCase()} ({formatFriendly(date)}). Change the day on the Diary tab.</p>}
-            {mode === 'plan' && !done && <PlanPicker recipe={recipe} servings={servings} slot={slot} today={today} onAdded={setDone} />}
+            {mode === 'plan' && !done && <PlanPicker recipe={recipe} servings={servings} slot={slot} slotLabel={label(slot)} today={today} onAdded={setDone} />}
           </div>
         )}
 
@@ -140,7 +137,7 @@ export function RecipeSheet({ recipe, onClose }: { recipe: Recipe; onClose: () =
   );
 }
 
-function PlanPicker({ recipe, servings, slot, today, onAdded }: { recipe: Recipe; servings: number; slot: MealSlot; today: string; onAdded: (msg: string) => void }) {
+function PlanPicker({ recipe, servings, slot, slotLabel, today, onAdded }: { recipe: Recipe; servings: number; slot: MealSlot; slotLabel: string; today: string; onAdded: (msg: string) => void }) {
   const [week, setWeek] = useState<'this' | 'next'>('this');
   const weekStart = week === 'this' ? mondayOf(today) : addDays(mondayOf(today), 7);
   const { update } = useMealPlan(isoWeekId(weekStart), weekStart);
@@ -177,11 +174,11 @@ function PlanPicker({ recipe, servings, slot, today, onAdded }: { recipe: Recipe
         onClick={() => {
           update((p) => {
             const days = { ...p.days };
-            const dayPlan = days[pickedDay] ?? { breakfast: [], lunch: [], dinner: [], snacks: [] };
-            days[pickedDay] = { ...dayPlan, [slot]: [...dayPlan[slot], recipeItem(recipe, servings, newId())] };
+            const dayPlan = days[pickedDay] ?? {};
+            days[pickedDay] = { ...dayPlan, [slot]: [...(dayPlan[slot] ?? []), recipeItem(recipe, servings, newId())] };
             return { ...p, days };
           });
-          onAdded(`Added to ${formatFriendly(pickedDay)} · ${MEAL_SLOT_LABELS[slot]}`);
+          onAdded(`Added to ${formatFriendly(pickedDay)} · ${slotLabel}`);
         }}
       >
         Add to {formatFriendly(pickedDay)}

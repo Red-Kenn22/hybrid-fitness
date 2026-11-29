@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { NumInput } from '../../components/NumInput';
-import { Button, Chip, TextField } from '../../components/ui';
+import { Button, TextField } from '../../components/ui';
 import { kcalFromMacros } from '../../engines/macros';
 import { newId } from '../../lib/ids';
-import { MEAL_SLOT_LABELS, MEAL_SLOTS, type MealEntry, type MealSlot } from '../../types';
+import { SlotChips } from '../../components/SlotChips';
+import { useMealSlots } from '../../lib/mealSlots';
+import type { MealEntry, MealSlot } from '../../types';
 
 const r1 = (n: number | undefined) => Math.round((n ?? 0) * 10) / 10;
 
@@ -16,6 +18,7 @@ export function QuickAddForm({ slot: initialSlot, onAdd }: { slot: MealSlot; onA
   const [fat, setFat] = useState<number | undefined>();
   const [fibre, setFibre] = useState<number | undefined>();
   const [slot, setSlot] = useState(initialSlot);
+  const { label } = useMealSlots();
 
   const derived = kcalFromMacros({ proteinG: protein ?? 0, carbsG: carbs ?? 0, fatG: fat ?? 0 });
   const finalKcal = kcal ?? derived;
@@ -55,15 +58,9 @@ export function QuickAddForm({ slot: initialSlot, onAdd }: { slot: MealSlot; onA
         <NumInput label="Fat" unit="g" value={fat} onValue={setFat} />
         <NumInput label="Fibre" unit="g" value={fibre} onValue={setFibre} hint="Optional" />
       </div>
-      <div className="flex flex-wrap gap-2">
-        {MEAL_SLOTS.map((s) => (
-          <Chip key={s} selected={slot === s} onClick={() => setSlot(s)}>
-            {MEAL_SLOT_LABELS[s]}
-          </Chip>
-        ))}
-      </div>
+      <SlotChips value={slot} onChange={setSlot} />
       <Button type="submit" block disabled={finalKcal <= 0}>
-        Add {finalKcal > 0 ? `${Math.round(finalKcal)} kcal` : ''} to {MEAL_SLOT_LABELS[slot]}
+        Add {finalKcal > 0 ? `${Math.round(finalKcal)} kcal` : ''} to {label(slot)}
       </Button>
     </form>
   );

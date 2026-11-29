@@ -1,5 +1,6 @@
 import type { BodySettings } from './body';
 import type { Aisle } from './recipe';
+import type { MealSlotConfig } from './dailyLog';
 import type { ActivePlan, RunningSettings } from './running';
 import type { ActiveProgramme, LiftBest, TrainingSettings } from './training';
 
@@ -65,6 +66,8 @@ export interface UserProfile {
   yoga?: { plan?: ActivePlan };
   /** Shopping-list aisle overrides, keyed by lower-case ingredient name. */
   aisles?: Record<string, Aisle>;
+  /** Custom diary sections in order (main meals always included) — read via mealSlots(). */
+  mealSlots?: MealSlotConfig[];
   createdAt: number;
   updatedAt: number;
 }

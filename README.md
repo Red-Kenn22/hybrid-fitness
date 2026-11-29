@@ -82,6 +82,14 @@ Deploy the training composite index in [`firestore.indexes.json`](firestore.inde
 - **Timers.** Rest timer, EMOM, AMRAP and countdown. Time is worked out from timestamps, so timers stay accurate when the screen locks. Beeps use the Web Audio API so music keeps playing, and Wake Lock keeps the screen on.
 - **PR tracking.** PRs compare against `liftBests` on the profile, so there are no extra reads. The "last time" lookup is one `array-contains` query per exercise and needs the composite index in `firestore.indexes.json`; deploy it with `npx firebase deploy --only firestore:indexes`.
 
+## Diary extras
+
+- **Custom meal sections:** add, rename, reorder or remove snack sections (Breakfast, Lunch and Dinner always stay), or use the "Snack between each meal" preset. The diary, planner and meal pickers all follow the layout (`profile.mealSlots`).
+- **Swipe left to delete** a diary entry, with Undo.
+- **Copy to another day:** from an entry or a meal's ⋯ menu, with a date picker and an optional "eaten as" meal.
+- **Saved meals** (`savedMeals/{id}`): ⋯ → Save as a meal; add it back in one tap from Add food → Meals, which also lists recipes so you can log a portion straight from the diary.
+- **Cycle:** tap a logged period to edit its dates (validated against overlaps; cycle lengths recalculate) or delete it.
+
 ## Recipes, meal planner & shopping list (Phase 3a)
 
 The Food tab has **Diary | Recipes | Plan** tabs.

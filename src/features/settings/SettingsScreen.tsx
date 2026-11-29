@@ -12,6 +12,8 @@ import { ageOn, ACTIVITY_LABELS, GOAL_LABELS } from '../../engines/macros';
 import { bodySettings } from '../../engines/measurements';
 import { useAuth } from '../auth/AuthProvider';
 import { CycleSettingsFields, HabitsEditor } from '../auth/onboarding/forms';
+import { MealSlotsSheet } from '../nutrition/DiarySheets';
+import { mealSlots } from '../../lib/mealSlots';
 
 export default function SettingsScreen() {
   const { profile, saveProfile } = useProfile();
@@ -25,6 +27,7 @@ export default function SettingsScreen() {
   const setTraining = (patch: Partial<TrainingSettings>) => saveProfile({ ...profile, training: { ...training, ...patch } });
   const { canInstall, install } = useInstallPrompt();
   const body = bodySettings(profile);
+  const [slotsOpen, setSlotsOpen] = useState(false);
 
   return (
     <div className="flex flex-col gap-4">
@@ -105,6 +108,15 @@ export default function SettingsScreen() {
           </Button>
         )}
       </Card>
+
+      <Card className="flex flex-col gap-3">
+        <SectionTitle>Food diary</SectionTitle>
+        <p className="text-sm text-muted">Sections: {mealSlots(profile).map((s) => s.label).join(' · ')}</p>
+        <Button variant="secondary" block onClick={() => setSlotsOpen(true)}>
+          Customise meal and snack sections
+        </Button>
+      </Card>
+      {slotsOpen && <MealSlotsSheet onClose={() => setSlotsOpen(false)} />}
 
       <Card className="flex flex-col gap-3">
         <SectionTitle>Progress photos</SectionTitle>

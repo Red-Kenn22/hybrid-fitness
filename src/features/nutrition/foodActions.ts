@@ -1,9 +1,9 @@
-import { macrosForGrams, scaleMacros } from '../../engines/macros';
+import { macrosForGrams, scaleMacros, sumMacros } from '../../engines/macros';
 import { emptyLog, finaliseLog } from '../../lib/dailyLog';
 import { fetchProductByBarcode, foodIdForBarcode, type LookupResult } from '../../engines/openFoodFacts';
 import { persist, type DataStore } from '../../firebase/repositories';
 import { newId } from '../../lib/ids';
-import type { FoodItem, MealEntry, MealSlot, PlanItem, Recipe } from '../../types';
+import type { FoodItem, MealEntry, MealSlot, PlanItem, Recipe, SavedMeal, SavedMealItem } from '../../types';
 
 /** Build a diary entry with macros snapshotted from the food at log time. */
 export function entryFromFood(food: FoodItem, grams: number, slot: MealSlot): MealEntry {
@@ -96,4 +96,20 @@ export function entryFromPlanItem(item: PlanItem, slot: MealSlot): MealEntry {
 export async function appendToDay(store: DataStore, date: string, entries: MealEntry[]): Promise<void> {
   const current = (await store.dailyLogs.get(date)) ?? emptyLog(date);
   persist(store.dailyLogs.save(finaliseLog({ ...current, meals: [...current.meals, ...entries] })));
+}
+
+/** Snapshot diary entries as a reusable saved meal. */
+export function savedMealFrom(name: string, entries: readonly MealEntry[], now = Date.now()): SavedMeal {
+  const items: SavedMealItem[] = entries.map(({ id: _id, slot: _slot, loggedAt: _t, ...rest }) => rest);
+  return { id: newId(), name: name.trim(), items, totals: sumMacros(entries), useCount: 0, lastUsedAt: now, createdAt: now };
+}
+
+/** Fresh diary entries for every item of a saved meal, in one section. */
+export function entriesFromSavedMeal(meal: SavedMeal, slot: MealSlot, now = Date.now()): MealEntry[] {
+  return meal.items.map((item) => ({ ...item, id: newId(), slot, loggedAt: now }));
+}
+
+/** Copies of entries for another day (fresh ids); `slot` moves them all into one section. */
+export function copyEntriesTo(entries: readonly MealEntry[], slot?: MealSlot, now = Date.now()): MealEntry[] {
+  return entries.map((e) => ({ ...e, id: newId(), loggedAt: now, ...(slot ? { slot } : {}) }));
 }

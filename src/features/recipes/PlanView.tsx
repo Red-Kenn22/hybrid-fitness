@@ -5,11 +5,12 @@ import { useSelectedDate } from '../../app/DateProvider';
 import { useProfile, useStore } from '../../app/StoreProvider';
 import { Button, Card, cx, IconButton, Spinner } from '../../components/ui';
 import { addDays, formatFriendly, formatUK, isoWeekId, mondayOf } from '../../engines/dates';
-import { dayTotals, fillWeek, gapSuggestions, itemMacros, weekDates } from '../../engines/mealPlanner';
+import { dayTotals, fillWeek, gapSuggestions, itemMacros, slotItems, weekDates } from '../../engines/mealPlanner';
+import { useMealSlots } from '../../lib/mealSlots';
 import { useFoods } from '../../hooks/data';
 import { useAllRecipes, useMealPlan } from '../../hooks/recipes';
 import { newId } from '../../lib/ids';
-import { MEAL_SLOT_LABELS, MEAL_SLOTS, type MealSlot, type PlanDay, type PlanItem } from '../../types';
+import type { MealSlot, PlanDay, PlanItem } from '../../types';
 import { appendToDay, entryFromPlanItem } from '../nutrition/foodActions';
 import { GapSheet, ItemSheet, PickRecipeSheet } from './PlanSheets';
 
@@ -21,6 +22,7 @@ export function PlanView() {
   const { today } = useSelectedDate();
   const { profile } = useProfile();
   const targets = profile.targets;
+  const { ids, label } = useMealSlots();
   const [weekStart, setWeekStart] = useState(() => mondayOf(today));
   const { plan, loading, update } = useMealPlan(isoWeekId(weekStart), weekStart);
   const { all, get, loading: recipesLoading } = useAllRecipes();
@@ -39,20 +41,20 @@ export function PlanView() {
   }, [toast]);
   useEffect(() => setConfirmClear(false), [weekStart]);
 
-  const filledSlots = useMemo(() => dates.reduce((n, d) => n + MEAL_SLOTS.filter((s) => (plan.days[d]?.[s].length ?? 0) > 0).length, 0), [plan, dates]);
+  const filledSlots = useMemo(() => dates.reduce((n, d) => n + ids.filter((s) => slotItems(plan.days[d], s).length > 0).length, 0), [plan, dates, ids]);
 
   const fill = (mode: 'empty' | 'replace') => {
-    update((p) => fillWeek(p, { recipes: all, targets, mode, seed: mode === 'replace' ? Date.now() : undefined, newId }));
+    update((p) => fillWeek(p, { recipes: all, targets, mode, slots: ids, seed: mode === 'replace' ? Date.now() : undefined, newId }));
     setToast(mode === 'empty' ? 'Week filled. Tap any meal to change it.' : 'Shuffled. Locked meals kept.');
   };
 
   const setDay = (date: string, fn: (d: PlanDay) => PlanDay) =>
-    update((p) => ({ ...p, days: { ...p.days, [date]: fn(p.days[date] ?? { breakfast: [], lunch: [], dinner: [], snacks: [] }) } }));
+    update((p) => ({ ...p, days: { ...p.days, [date]: fn(p.days[date] ?? {}) } }));
 
   const logDay = (date: string) => {
     const day = plan.days[date];
     if (!day) return;
-    const entries = MEAL_SLOTS.flatMap((s) => day[s].map((it) => entryFromPlanItem(it, s)));
+    const entries = Object.entries(day).flatMap(([s, items]) => (items ?? []).map((it) => entryFromPlanItem(it, s)));
     if (!entries.length) return;
     void appendToDay(store, date, entries);
     setToast(`Logged ${entries.length} item${entries.length === 1 ? '' : 's'} to ${formatFriendly(date)}`);
@@ -75,7 +77,7 @@ export function PlanView() {
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        {filledSlots < 28 ? (
+        {filledSlots < ids.length * 7 ? (
           <Button onClick={() => fill('empty')}>
             <Wand2 className="size-4" aria-hidden="true" /> {filledSlots === 0 ? 'Fill my week' : 'Fill empty slots'}
           </Button>
@@ -98,7 +100,7 @@ export function PlanView() {
         const day = plan.days[date];
         const t = dayTotals(day);
         const remaining = { kcal: targets.kcal - t.kcal, proteinG: targets.proteinG - t.proteinG };
-        const hasItems = !!day && MEAL_SLOTS.some((s) => day[s].length);
+        const hasItems = !!day && Object.values(day).some((items) => (items ?? []).length > 0);
         const short = hasItems && (remaining.kcal > 150 || remaining.proteinG > 15);
         return (
           <Card key={date} className={cx('p-0', date === today && 'border-accent/60')}>
@@ -122,11 +124,11 @@ export function PlanView() {
             <Bar value={t.proteinG} target={targets.proteinG} className="mx-4 mt-1" label="Protein" tone="protein" />
 
             <ul className="mt-2 divide-y divide-border/60 border-t border-border/60">
-              {MEAL_SLOTS.map((slot) => {
-                const items = day?.[slot] ?? [];
+              {ids.map((slot) => {
+                const items = slotItems(day, slot);
                 return (
                   <li key={slot} className="flex items-center gap-2 py-1.5 pr-1 pl-4">
-                    <span className="w-16 shrink-0 text-xs font-semibold text-muted">{MEAL_SLOT_LABELS[slot]}</span>
+                    <span className="w-16 shrink-0 text-xs leading-tight font-semibold text-muted">{label(slot)}</span>
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       {items.length === 0 && <span className="text-sm text-muted/70">—</span>}
                       {items.map((it) => (
@@ -147,7 +149,7 @@ export function PlanView() {
                         </button>
                       ))}
                     </div>
-                    <IconButton label={`Add to ${MEAL_SLOT_LABELS[slot]} on ${formatFriendly(date)}`} className="text-accent" onClick={() => setPicking({ date, slot })}>
+                    <IconButton label={`Add to ${label(slot)} on ${formatFriendly(date)}`} className="text-accent" onClick={() => setPicking({ date, slot })}>
                       <Plus className="size-5" />
                     </IconButton>
                   </li>
@@ -178,7 +180,7 @@ export function PlanView() {
             variant="danger"
             block
             onClick={() => {
-              update((p) => ({ ...p, days: Object.fromEntries(dates.map((d) => [d, { breakfast: [], lunch: [], dinner: [], snacks: [] }])) }));
+              update((p) => ({ ...p, days: Object.fromEntries(dates.map((d) => [d, {}])) }));
               setConfirmClear(false);
             }}
           >
@@ -200,7 +202,7 @@ export function PlanView() {
           onPick={(item) => {
             setDay(picking.date, (d) => ({
               ...d,
-              [picking.slot]: picking.replaceId ? d[picking.slot].map((x) => (x.id === picking.replaceId ? item : x)) : [...d[picking.slot], item],
+              [picking.slot]: picking.replaceId ? slotItems(d, picking.slot).map((x) => (x.id === picking.replaceId ? item : x)) : [...slotItems(d, picking.slot), item],
             }));
             setPicking(null);
           }}
@@ -214,11 +216,11 @@ export function PlanView() {
           recipe={editing.item.kind === 'recipe' ? get(editing.item.recipeId) : undefined}
           onClose={() => setEditing(null)}
           onChange={(next) => {
-            setDay(editing.date, (d) => ({ ...d, [editing.slot]: d[editing.slot].map((x) => (x.id === next.id ? next : x)) }));
+            setDay(editing.date, (d) => ({ ...d, [editing.slot]: slotItems(d, editing.slot).map((x) => (x.id === next.id ? next : x)) }));
             setEditing({ ...editing, item: next });
           }}
           onRemove={() => {
-            setDay(editing.date, (d) => ({ ...d, [editing.slot]: d[editing.slot].filter((x) => x.id !== editing.item.id) }));
+            setDay(editing.date, (d) => ({ ...d, [editing.slot]: slotItems(d, editing.slot).filter((x) => x.id !== editing.item.id) }));
             setEditing(null);
           }}
           onSwap={() => {
@@ -242,9 +244,10 @@ export function PlanView() {
           getRecipe={get}
           onClose={() => setGapFor(null)}
           onAdd={(item) => {
-            setDay(gapFor, (d) => ({ ...d, snacks: [...d.snacks, item] }));
+            const snackSlot = [...ids].reverse().find((s) => !['breakfast', 'lunch', 'dinner'].includes(s)) ?? 'snacks';
+            setDay(gapFor, (d) => ({ ...d, [snackSlot]: [...slotItems(d, snackSlot), item] }));
             setGapFor(null);
-            setToast(`Added ${item.name} to snacks`);
+            setToast(`Added ${item.name} to ${label(snackSlot).toLowerCase()}`);
           }}
         />
       )}

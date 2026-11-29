@@ -278,3 +278,28 @@ export const SYMPTOM_OPTIONS = [
   'Poor sleep',
   'Nausea',
 ] as const;
+
+/**
+ * Validate changing a logged period's dates. Returns an error message, or null if OK.
+ * Rules: dates not in the future, end on/after start, only the latest period may be left
+ * open (no end date), and periods can't overlap or share a start day.
+ */
+export function periodEditError(
+  cycles: readonly CycleRecord[],
+  id: string,
+  startDate: string,
+  endDate: string | undefined,
+  today: string,
+): string | null {
+  if (startDate > today || (endDate && endDate > today)) return 'Dates can’t be in the future.';
+  if (endDate && endDate < startDate) return 'The end date can’t be before the start.';
+  const others = cycles.filter((c) => c.id !== id);
+  if (others.some((c) => c.startDate === startDate)) return 'Another period already starts on that day.';
+  if (!endDate && others.some((c) => c.startDate > startDate)) return 'Only your most recent period can be left without an end date.';
+  const end = endDate ?? today;
+  for (const c of others) {
+    const cEnd = c.endDate ?? c.startDate;
+    if (startDate <= cEnd && c.startDate <= end) return `That overlaps the period starting ${c.startDate.split('-').reverse().join('/')}.`;
+  }
+  return null;
+}

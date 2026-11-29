@@ -1,10 +1,11 @@
-import { Trash2 } from 'lucide-react';
+import { CalendarPlus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { BottomSheet } from '../../components/BottomSheet';
 import { NumInput } from '../../components/NumInput';
-import { Button, Chip } from '../../components/ui';
+import { Button } from '../../components/ui';
 import { scaleMacros } from '../../engines/macros';
-import { MEAL_SLOT_LABELS, MEAL_SLOTS, type MealEntry } from '../../types';
+import { SlotChips } from '../../components/SlotChips';
+import type { MealEntry } from '../../types';
 import { MacroLine } from './MacroLine';
 
 export function EditEntrySheet({
@@ -12,15 +13,17 @@ export function EditEntrySheet({
   onClose,
   onSave,
   onDelete,
+  onCopy,
 }: {
   entry: MealEntry | null;
   onClose: () => void;
   onSave: (entry: MealEntry) => void;
   onDelete: (id: string) => void;
+  onCopy?: (entry: MealEntry) => void;
 }) {
   return (
     <BottomSheet open={entry !== null} onClose={onClose} title="Edit entry">
-      {entry && <EditEntryBody key={entry.id} entry={entry} onSave={onSave} onDelete={onDelete} />}
+      {entry && <EditEntryBody key={entry.id} entry={entry} onSave={onSave} onDelete={onDelete} onCopy={onCopy} />}
     </BottomSheet>
   );
 }
@@ -29,10 +32,12 @@ function EditEntryBody({
   entry,
   onSave,
   onDelete,
+  onCopy,
 }: {
   entry: MealEntry;
   onSave: (entry: MealEntry) => void;
   onDelete: (id: string) => void;
+  onCopy?: (entry: MealEntry) => void;
 }) {
   const [grams, setGrams] = useState<number | undefined>(entry.grams);
   const [servings, setServings] = useState<number | undefined>(entry.servings);
@@ -57,13 +62,12 @@ function EditEntryBody({
         </p>
         <MacroLine m={scaled} className="mt-1" />
       </div>
-      <div className="flex flex-wrap gap-2">
-        {MEAL_SLOTS.map((s) => (
-          <Chip key={s} selected={slot === s} onClick={() => setSlot(s)}>
-            {MEAL_SLOT_LABELS[s]}
-          </Chip>
-        ))}
-      </div>
+      <SlotChips value={slot} onChange={setSlot} />
+      {onCopy && (
+        <Button variant="secondary" onClick={() => onCopy(entry)}>
+          <CalendarPlus className="size-4" aria-hidden="true" /> Copy to another day
+        </Button>
+      )}
       <div className="flex gap-2">
         <Button variant="danger" onClick={() => onDelete(entry.id)}>
           <Trash2 className="size-4" aria-hidden="true" /> Delete

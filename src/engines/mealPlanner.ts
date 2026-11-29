@@ -19,20 +19,40 @@ export function itemMacros(item: PlanItem): Macros {
 
 export function dayTotals(day: PlanDay | undefined): Macros {
   if (!day) return { ...ZERO_MACROS };
-  return sumMacros(MEAL_SLOTS.flatMap((s) => day[s].map(itemMacros)));
+  return sumMacros(Object.values(day).flatMap((items) => (items ?? []).map(itemMacros)));
 }
+
+/** Items in one section of a day (missing section = nothing planned). */
+export const slotItems = (day: PlanDay | undefined, slot: MealSlot): PlanItem[] => day?.[slot] ?? [];
 
 /** Portions in half steps, ½ to 3. */
 export const roundServings = (x: number) => Math.min(3, Math.max(0.5, Math.round(x * 2) / 2));
 
-export const SLOT_TAG: Record<MealSlot, RecipeTag> = { breakfast: 'breakfast', lunch: 'lunch', dinner: 'dinner', snacks: 'snack' };
+const CORE_MEALS = ['breakfast', 'lunch', 'dinner'];
+/** Recipe tag a section draws from: main meals by name, every other section is a snack. */
+export function slotTag(slot: MealSlot): RecipeTag {
+  return CORE_MEALS.includes(slot) ? (slot as RecipeTag) : 'snack';
+}
 
-/** How the day's calories are split across slots when filling a plan. */
-export const SLOT_SHARE: Record<MealSlot, number> = { breakfast: 0.25, lunch: 0.3, dinner: 0.35, snacks: 0.1 };
+const MAIN_SHARE: Record<string, number> = { breakfast: 0.25, lunch: 0.3, dinner: 0.35 };
+
+/**
+ * How the day's calories are split across sections. Snack sections share 10% each (up to
+ * 20% in total); the main meals keep their 25/30/35 balance in what is left.
+ */
+export function slotShares(slots: readonly MealSlot[]): Record<MealSlot, number> {
+  const snacks = slots.filter((s) => !CORE_MEALS.includes(s));
+  const snackTotal = snacks.length ? Math.min(0.1 * snacks.length, 0.2) : 0;
+  const mains = slots.filter((s) => CORE_MEALS.includes(s));
+  const mainSum = mains.reduce((t, s) => t + (MAIN_SHARE[s] ?? 0), 0) || 1;
+  const out: Record<MealSlot, number> = {};
+  for (const s of slots) out[s] = CORE_MEALS.includes(s) ? ((MAIN_SHARE[s] ?? 0) / mainSum) * (1 - snackTotal) : snackTotal / snacks.length;
+  return out;
+}
 
 /* ───────────────────────── Plans ───────────────────────── */
 
-export const emptyDay = (): PlanDay => ({ breakfast: [], lunch: [], dinner: [], snacks: [] });
+export const emptyDay = (): PlanDay => ({});
 
 export function weekDates(weekStart: string): string[] {
   return Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
@@ -68,6 +88,8 @@ export interface FillOptions {
   targets: { kcal: number; proteinG: number };
   /** 'empty' fills only empty slots; 'replace' also replaces anything not locked. */
   mode: 'empty' | 'replace';
+  /** The user's meal sections in order (defaults to breakfast/lunch/dinner/snacks). */
+  slots?: readonly MealSlot[];
   seed?: number;
   /** Reuse a batch-cook dinner as the next day's lunch. */
   leftovers?: boolean;
@@ -75,32 +97,37 @@ export interface FillOptions {
 }
 
 /**
- * Fill a week: per slot, choose the recipe whose scaled portion best matches that slot's
- * share of the calorie target while meeting its share of protein, with a penalty for
- * repeats and a little seeded randomness for variety. Each day's dinner (or largest
+ * Fill a week: per section, choose the recipe whose scaled portion best matches that
+ * section's share of the calorie target while meeting its share of protein, with a penalty
+ * for repeats and a little seeded randomness for variety. Each day's dinner (or largest
  * unlocked recipe) is then nudged in half portions towards the daily target.
  */
 export function fillWeek(plan: MealPlan, opts: FillOptions): MealPlan {
   const rand = mulberry32(opts.seed ?? hash(plan.id));
+  const slots = opts.slots?.length ? opts.slots : MEAL_SLOTS;
+  const shares = slotShares(slots);
   const uses = new Map<string, number>();
   const days: Record<string, PlanDay> = {};
   const dates = weekDates(plan.weekStart);
 
   // Count recipes already kept in the plan so variety accounts for them.
   for (const d of dates) {
-    for (const s of MEAL_SLOTS) {
-      for (const it of keep(plan.days[d]?.[s] ?? [], opts.mode)) if (it.kind === 'recipe') uses.set(it.recipeId, (uses.get(it.recipeId) ?? 0) + 1);
+    for (const items of Object.values(plan.days[d] ?? {})) {
+      for (const it of keep(items ?? [], opts.mode)) if (it.kind === 'recipe') uses.set(it.recipeId, (uses.get(it.recipeId) ?? 0) + 1);
     }
   }
 
   dates.forEach((date, di) => {
-    const day: PlanDay = emptyDay();
-    for (const slot of MEAL_SLOTS) {
-      day[slot] = keep(plan.days[date]?.[slot] ?? [], opts.mode);
-      if (day[slot].length) continue;
+    const day: PlanDay = {};
+    // Anything planned in sections the user has since removed is kept untouched.
+    for (const [slot, items] of Object.entries(plan.days[date] ?? {})) if (!slots.includes(slot)) day[slot] = items;
+    for (const slot of slots) {
+      const kept = keep(slotItems(plan.days[date], slot), opts.mode);
+      day[slot] = kept;
+      if (kept.length) continue;
 
       if (slot === 'lunch' && opts.leftovers !== false && di > 0) {
-        const prevDinner = days[dates[di - 1]!]?.dinner.find((i) => i.kind === 'recipe' && !i.leftover);
+        const prevDinner = slotItems(days[dates[di - 1]!], 'dinner').find((i) => i.kind === 'recipe' && !i.leftover);
         const recipe = prevDinner?.kind === 'recipe' ? opts.recipes.find((r) => r.id === prevDinner.recipeId) : undefined;
         if (prevDinner?.kind === 'recipe' && recipe?.tags.includes('batch')) {
           day.lunch = [recipeItem(recipe, prevDinner.servings, opts.newId(), { leftover: true })];
@@ -108,10 +135,10 @@ export function fillWeek(plan: MealPlan, opts: FillOptions): MealPlan {
         }
       }
 
-      const candidates = opts.recipes.filter((r) => r.tags.includes(SLOT_TAG[slot]) && r.perServing.kcal > 0);
+      const candidates = opts.recipes.filter((r) => r.tags.includes(slotTag(slot)) && r.perServing.kcal > 0);
       if (!candidates.length) continue;
-      const kcalBudget = opts.targets.kcal * SLOT_SHARE[slot];
-      const proteinBudget = opts.targets.proteinG * SLOT_SHARE[slot];
+      const kcalBudget = opts.targets.kcal * (shares[slot] ?? 0.1);
+      const proteinBudget = opts.targets.proteinG * (shares[slot] ?? 0.1);
       let best: { r: Recipe; s: number; score: number } | null = null;
       for (const r of candidates) {
         const s = roundServings(kcalBudget / r.perServing.kcal);
@@ -140,8 +167,9 @@ function keep(items: readonly PlanItem[], mode: FillOptions['mode']): PlanItem[]
 
 /** Nudge one unlocked recipe portion by ½ steps while it moves the day closer to target. */
 export function balanceDay(day: PlanDay, kcalTarget: number): PlanDay {
-  const adjustable = (['dinner', 'lunch', 'breakfast', 'snacks'] as const)
-    .map((slot) => ({ slot, idx: day[slot].findIndex((i) => i.kind === 'recipe' && !i.locked && !i.leftover) }))
+  const order = ['dinner', 'lunch', 'breakfast', ...Object.keys(day).filter((k) => !CORE_MEALS.includes(k))];
+  const adjustable = order
+    .map((slot) => ({ slot, idx: slotItems(day, slot).findIndex((i) => i.kind === 'recipe' && !i.locked && !i.leftover) }))
     .find((x) => x.idx >= 0);
   if (!adjustable) return day;
   let current = day;
@@ -149,11 +177,12 @@ export function balanceDay(day: PlanDay, kcalTarget: number): PlanDay {
     const total = dayTotals(current).kcal;
     const gap = kcalTarget - total;
     if (Math.abs(gap) <= kcalTarget * 0.07) break;
-    const item = current[adjustable.slot][adjustable.idx];
+    const items = slotItems(current, adjustable.slot);
+    const item = items[adjustable.idx];
     if (!item || item.kind !== 'recipe') break;
     const next = roundServings(item.servings + (gap > 0 ? 0.5 : -0.5));
     if (next === item.servings) break;
-    const candidate = { ...current, [adjustable.slot]: current[adjustable.slot].map((it, j) => (j === adjustable.idx ? { ...item, servings: next } : it)) };
+    const candidate = { ...current, [adjustable.slot]: items.map((it, j) => (j === adjustable.idx ? { ...item, servings: next } : it)) };
     if (Math.abs(kcalTarget - dayTotals(candidate).kcal) >= Math.abs(gap)) break;
     current = candidate;
   }
@@ -292,8 +321,8 @@ export function shoppingList(
     }
   };
   for (const day of Object.values(plan.days)) {
-    for (const slot of MEAL_SLOTS) {
-      for (const it of day[slot] ?? []) {
+    for (const items of Object.values(day)) {
+      for (const it of items ?? []) {
         if (it.kind === 'food') {
           add({ foodId: it.foodId, name: it.name, grams: it.grams, aisle: it.aisle }, it.name);
           continue;

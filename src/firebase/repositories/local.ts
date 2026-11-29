@@ -1,6 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { bodyOf, hasAnyBody } from '../../engines/measurements';
-import type { CycleRecord, DailyLog, FoodItem, MealPlan, ProgressPhoto, Recipe, UserProfile, WorkoutLog } from '../../types';
+import type { CycleRecord, DailyLog, FoodItem, MealPlan, ProgressPhoto, Recipe, SavedMeal, UserProfile, WorkoutLog } from '../../types';
 import type { DataStore, Unsubscribe } from './types';
 
 /**
@@ -18,18 +18,19 @@ interface DemoDB extends DBSchema {
   photoImages: { key: string; value: Blob };
   recipes: { key: string; value: Recipe };
   mealPlans: { key: string; value: MealPlan };
+  savedMeals: { key: string; value: SavedMeal };
 }
 
-type Channel = 'profile' | 'dailyLogs' | 'foods' | 'cycles' | 'workouts' | 'photos' | 'recipes' | 'mealPlans';
-const ALL_STORES = ['profile', 'dailyLogs', 'foods', 'cycles', 'workouts', 'photos', 'photoImages', 'recipes', 'mealPlans'] as const;
-const CHANNELS: readonly Channel[] = ['profile', 'dailyLogs', 'foods', 'cycles', 'workouts', 'photos', 'recipes', 'mealPlans'];
+type Channel = 'profile' | 'dailyLogs' | 'foods' | 'cycles' | 'workouts' | 'photos' | 'recipes' | 'mealPlans' | 'savedMeals';
+const ALL_STORES = ['profile', 'dailyLogs', 'foods', 'cycles', 'workouts', 'photos', 'photoImages', 'recipes', 'mealPlans', 'savedMeals'] as const;
+const CHANNELS: readonly Channel[] = ['profile', 'dailyLogs', 'foods', 'cycles', 'workouts', 'photos', 'recipes', 'mealPlans', 'savedMeals'];
 
 const DB_NAME = 'hybrid-demo';
 export const DEMO_UID = 'demo';
 
 let dbPromise: Promise<IDBPDatabase<DemoDB>> | null = null;
 function getDb() {
-  dbPromise ??= openDB<DemoDB>(DB_NAME, 4, {
+  dbPromise ??= openDB<DemoDB>(DB_NAME, 5, {
     upgrade(db, oldVersion) {
       if (oldVersion < 1) {
         db.createObjectStore('profile');
@@ -46,6 +47,7 @@ function getDb() {
         db.createObjectStore('recipes');
         db.createObjectStore('mealPlans');
       }
+      if (oldVersion < 5) db.createObjectStore('savedMeals');
     },
     // A newer version (another tab, or the app after an update) needs to upgrade: close this
     // connection so it isn't blocked; the next call here reopens at the new version.
@@ -158,6 +160,21 @@ export function createLocalStore(): DataStore {
       remove: async (id) => {
         await (await getDb()).delete('recipes', id);
         emit('recipes');
+      },
+    },
+    savedMeals: {
+      watchAll: (cb) =>
+        subscribe('savedMeals', async () => {
+          const all = await (await getDb()).getAll('savedMeals');
+          cb(all.sort((a, b) => b.lastUsedAt - a.lastUsedAt).map(clone));
+        }),
+      save: async (meal) => {
+        await (await getDb()).put('savedMeals', clone(meal), meal.id);
+        emit('savedMeals');
+      },
+      remove: async (id) => {
+        await (await getDb()).delete('savedMeals', id);
+        emit('savedMeals');
       },
     },
     mealPlans: {

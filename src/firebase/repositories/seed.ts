@@ -159,7 +159,7 @@ export function buildDemoData(now: Date = new Date()) {
     const slots: MealSlot[] = isToday ? ['breakfast'] : ['breakfast', 'lunch', 'dinner', 'snacks'];
     const meals: MealEntry[] = [];
     for (const slot of slots) {
-      for (const [foodKey, grams] of pick(MEAL_TEMPLATES[slot])) {
+      for (const [foodKey, grams] of pick(MEAL_TEMPLATES[slot] ?? [])) {
         const food = foodById.get(foodKey);
         if (!food) continue;
         food.useCount += 1;

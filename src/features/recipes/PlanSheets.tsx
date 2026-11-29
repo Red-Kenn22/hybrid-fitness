@@ -4,14 +4,15 @@ import { BottomSheet } from '../../components/BottomSheet';
 import { Button, Chip, cx, EmptyState } from '../../components/ui';
 import { formatFriendly } from '../../engines/dates';
 import { scaleMacros } from '../../engines/macros';
-import { itemMacros, recipeItem, roundServings, SLOT_TAG, SLOT_SHARE, type GapSuggestion } from '../../engines/mealPlanner';
+import { itemMacros, recipeItem, roundServings, slotShares, slotTag, type GapSuggestion } from '../../engines/mealPlanner';
+import { useMealSlots } from '../../lib/mealSlots';
 import { useProfile } from '../../app/StoreProvider';
 import { newId } from '../../lib/ids';
-import { MEAL_SLOT_LABELS, type MealSlot, type PlanItem, type Recipe } from '../../types';
+import type { MealSlot, PlanItem, Recipe } from '../../types';
 import { MacroLine } from '../nutrition/MacroLine';
 
 const PORTIONS = [0.5, 1, 1.5, 2, 2.5, 3];
-const label = (p: number) => (p === 0.5 ? '½' : Number.isInteger(p) ? `${p}` : `${Math.floor(p)}½`);
+const portionLabel = (p: number) => (p === 0.5 ? '½' : Number.isInteger(p) ? `${p}` : `${Math.floor(p)}½`);
 
 /** Choose a recipe (filtered to the slot by default) and a portion size. */
 export function PickRecipeSheet({
@@ -30,21 +31,23 @@ export function PickRecipeSheet({
   onClose: () => void;
 }) {
   const { profile } = useProfile();
+  const { ids, label } = useMealSlots();
+  const share = slotShares(ids)[slot] ?? 0.1;
   const [showAll, setShowAll] = useState(false);
   const [chosen, setChosen] = useState<Recipe | null>(null);
-  const suggestedPortion = (r: Recipe) => roundServings((profile.targets.kcal * SLOT_SHARE[slot]) / Math.max(r.perServing.kcal, 1));
+  const suggestedPortion = (r: Recipe) => roundServings((profile.targets.kcal * share) / Math.max(r.perServing.kcal, 1));
   const [servings, setServings] = useState(1);
-  const list = recipes.filter((r) => showAll || r.tags.includes(SLOT_TAG[slot]));
+  const list = recipes.filter((r) => showAll || r.tags.includes(slotTag(slot)));
 
   return (
     <BottomSheet
       open
       onClose={onClose}
-      title={`${replacing ? 'Swap' : 'Add to'} ${MEAL_SLOT_LABELS[slot]} · ${formatFriendly(date)}`}
+      title={`${replacing ? 'Swap' : 'Add to'} ${label(slot)} · ${formatFriendly(date)}`}
       footer={
         chosen && (
           <Button block onClick={() => onPick(recipeItem(chosen, servings, newId()))}>
-            {replacing ? 'Swap in' : 'Add'} {chosen.name} × {label(servings)}
+            {replacing ? 'Swap in' : 'Add'} {chosen.name} × {portionLabel(servings)}
           </Button>
         )
       }
@@ -58,7 +61,7 @@ export function PickRecipeSheet({
           <div className="grid grid-cols-6 gap-1.5" role="group" aria-label="Portions">
             {PORTIONS.map((p) => (
               <Chip key={p} selected={servings === p} className="px-0" onClick={() => setServings(p)}>
-                {label(p)}
+                {portionLabel(p)}
               </Chip>
             ))}
           </div>
@@ -71,7 +74,7 @@ export function PickRecipeSheet({
         <div className="flex flex-col gap-2 pb-2">
           <div className="flex gap-2">
             <Chip selected={!showAll} onClick={() => setShowAll(false)} className="min-h-9">
-              {MEAL_SLOT_LABELS[slot]} recipes
+              {label(slot)} recipes
             </Chip>
             <Chip selected={showAll} onClick={() => setShowAll(true)} className="min-h-9">
               All recipes
@@ -133,11 +136,12 @@ export function ItemSheet({
   onClose: () => void;
 }) {
   const m = itemMacros(item);
+  const { label } = useMealSlots();
   return (
     <BottomSheet open onClose={onClose} title={item.name}>
       <div className="flex flex-col gap-4 pb-2">
         <p className="text-sm text-muted">
-          {MEAL_SLOT_LABELS[slot]} · {formatFriendly(date)}
+          {label(slot)} · {formatFriendly(date)}
           {item.kind === 'recipe' && item.leftover ? ' · leftovers from the night before' : ''}
         </p>
         <div className="rounded-2xl bg-surface-2/60 p-3">
@@ -148,7 +152,7 @@ export function ItemSheet({
           <div className="grid grid-cols-6 gap-1.5" role="group" aria-label="Portions">
             {PORTIONS.map((p) => (
               <Chip key={p} selected={item.servings === p} className="px-0" onClick={() => onChange({ ...item, servings: p })}>
-                {label(p)}
+                {portionLabel(p)}
               </Chip>
             ))}
           </div>
@@ -210,7 +214,7 @@ export function GapSheet({
               <Plus className="size-5 shrink-0 text-accent" aria-hidden="true" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{s.name}</span>
-                <span className="block text-xs text-muted">{s.kind === 'food' ? `${s.grams} g` : `${label(s.servings ?? 1)} portion${s.servings === 1 ? '' : 's'}`}</span>
+                <span className="block text-xs text-muted">{s.kind === 'food' ? `${s.grams} g` : `${portionLabel(s.servings ?? 1)} portion${s.servings === 1 ? '' : 's'}`}</span>
               </span>
               <span className="shrink-0 text-right text-sm tabular-nums">
                 +{s.macros.kcal} kcal

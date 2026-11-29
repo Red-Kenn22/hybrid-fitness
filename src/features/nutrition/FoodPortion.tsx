@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { NumInput } from '../../components/NumInput';
 import { Button, Chip, Segmented } from '../../components/ui';
 import { macrosForGrams } from '../../engines/macros';
-import { MEAL_SLOT_LABELS, MEAL_SLOTS, type FoodItem, type MealSlot } from '../../types';
+import { SlotChips } from '../../components/SlotChips';
+import { useMealSlots } from '../../lib/mealSlots';
+import type { FoodItem, MealSlot } from '../../types';
 import { MacroLine } from './MacroLine';
 
 /** Gram / serving adjuster with live macros. */
@@ -27,6 +29,7 @@ export function FoodPortion({
   const [unit, setUnit] = useState<'g' | 'serving'>(hasServing ? 'serving' : 'g');
   const [amount, setAmount] = useState<number | undefined>(hasServing ? 1 : 100);
   const [slot, setSlot] = useState<MealSlot>(initialSlot);
+  const { label } = useMealSlots();
 
   const grams = amount === undefined ? 0 : unit === 'g' ? amount : amount * (food.servingSizeG ?? 0);
   const macros = macrosForGrams(food.per100g, grams);
@@ -84,17 +87,11 @@ export function FoodPortion({
       </div>
 
       {!hideSlot && (
-        <div className="flex flex-wrap gap-2">
-          {MEAL_SLOTS.map((s) => (
-            <Chip key={s} selected={slot === s} onClick={() => setSlot(s)}>
-              {MEAL_SLOT_LABELS[s]}
-            </Chip>
-          ))}
-        </div>
+        <SlotChips value={slot} onChange={setSlot} />
       )}
 
       <Button block disabled={grams <= 0} onClick={() => onAdd(grams, slot)}>
-        {addLabel ?? `Add to ${MEAL_SLOT_LABELS[slot]}`}
+        {addLabel ?? `Add to ${label(slot)}`}
       </Button>
     </div>
   );

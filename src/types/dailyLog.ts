@@ -1,10 +1,20 @@
 import type { BodyMeasurements } from './body';
 
-export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'snacks';
+/**
+ * Diary section id. The defaults are breakfast / lunch / dinner / snacks; users can add
+ * more snack sections (ids like "snack-am") — see src/lib/mealSlots.ts.
+ */
+export type MealSlot = string;
 
+export interface MealSlotConfig {
+  id: MealSlot;
+  label: string;
+}
+
+/** Default sections (used when the profile has no custom layout). */
 export const MEAL_SLOTS: readonly MealSlot[] = ['breakfast', 'lunch', 'dinner', 'snacks'];
 
-export const MEAL_SLOT_LABELS: Record<MealSlot, string> = {
+export const MEAL_SLOT_LABELS: Partial<Record<MealSlot, string>> = {
   breakfast: 'Breakfast',
   lunch: 'Lunch',
   dinner: 'Dinner',
@@ -47,6 +57,20 @@ export interface DailyMetrics {
   waistCm?: number;
   /** @deprecated Phase 1 field — migrated into `body.hips`. */
   hipCm?: number;
+}
+
+/** One remembered item of a saved meal (diary entry minus its id/slot/time). */
+export type SavedMealItem = Omit<MealEntry, 'id' | 'slot' | 'loggedAt'>;
+
+/** users/{uid}/savedMeals/{id}: a group of foods logged together, re-addable in one tap. */
+export interface SavedMeal {
+  id: string;
+  name: string;
+  items: SavedMealItem[];
+  totals: Macros;
+  useCount: number;
+  lastUsedAt: number;
+  createdAt: number;
 }
 
 export type FlowIntensity = 'spotting' | 'light' | 'medium' | 'heavy';

@@ -1,9 +1,9 @@
-import { Trash2 } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { useSelectedDate } from '../../app/DateProvider';
 import { useProfile, useStore } from '../../app/StoreProvider';
 import { ScreenHeader } from '../../components/AppShell';
-import { Button, Card, IconButton, SectionTitle, Spinner, TextField } from '../../components/ui';
+import { Button, Card, SectionTitle, Spinner, TextField } from '../../components/ui';
 import {
   estimateCycleLength,
   estimatePeriodLength,
@@ -16,7 +16,8 @@ import {
 import { diffDays, formatUK } from '../../engines/dates';
 import { useCycles } from '../../hooks/data';
 import { CycleCalendar } from './CycleCalendar';
-import { deleteCycle, endPeriod, openPeriod, startPeriod } from './cycleActions';
+import { endPeriod, openPeriod, startPeriod } from './cycleActions';
+import { EditPeriodSheet } from './EditPeriodSheet';
 import { DayCheckInSheet } from './DayCheckInSheet';
 import { PHASE_COLOR } from './phaseStyle';
 
@@ -28,7 +29,7 @@ export default function CycleScreen() {
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [pickDate, setPickDate] = useState(today);
   const [error, setError] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   if (!cycles) return <Spinner />;
 
@@ -138,30 +139,25 @@ export default function CycleScreen() {
           </div>
           <ul className="divide-y divide-border/60">
             {history.map((c) => (
-              <li key={c.id} className="flex min-h-14 items-center justify-between gap-2 pr-1 pl-4">
-                <div>
-                  <p className="font-medium">{formatUK(c.startDate)}</p>
-                  <p className="text-xs text-muted">
-                    {c.endDate ? `Period ${diffDays(c.startDate, c.endDate) + 1} days` : 'Period end not logged'}
-                    {' · '}
-                    {c.lengthDays ? `${c.lengthDays}-day cycle` : 'Current cycle'}
-                  </p>
-                </div>
-                {confirmDelete === c.id ? (
-                  <Button
-                    variant="danger"
-                    onClick={() => {
-                      deleteCycle(store, cycles, c.id);
-                      setConfirmDelete(null);
-                    }}
-                  >
-                    Confirm delete
-                  </Button>
-                ) : (
-                  <IconButton label={`Delete cycle starting ${formatUK(c.startDate)}`} onClick={() => setConfirmDelete(c.id)}>
-                    <Trash2 className="size-4 text-muted" />
-                  </IconButton>
-                )}
+              <li key={c.id}>
+                <button
+                  type="button"
+                  onClick={() => setEditingId(c.id)}
+                  className="flex min-h-14 w-full items-center justify-between gap-2 px-4 py-2 text-left hover:bg-surface-2/50"
+                  aria-label={`Edit period starting ${formatUK(c.startDate)}`}
+                >
+                  <span>
+                    <span className="block font-medium">{formatUK(c.startDate)}</span>
+                    <span className="block text-xs text-muted">
+                      {c.endDate ? `Period ${diffDays(c.startDate, c.endDate) + 1} days` : 'Period end not logged'}
+                      {' · '}
+                      {c.lengthDays ? `${c.lengthDays}-day cycle` : 'Current cycle'}
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-1 text-xs text-muted">
+                    Edit <ChevronRight className="size-4" aria-hidden="true" />
+                  </span>
+                </button>
               </li>
             ))}
           </ul>
@@ -172,6 +168,9 @@ export default function CycleScreen() {
         Predictions are estimates for training context only — not medical advice or contraception.
       </p>
 
+      {editingId && cycles.find((c) => c.id === editingId) && (
+        <EditPeriodSheet cycle={cycles.find((c) => c.id === editingId)!} cycles={cycles} today={today} onClose={() => setEditingId(null)} />
+      )}
       <DayCheckInSheet date={selectedDay} cycles={cycles} today={today} onClose={() => setSelectedDay(null)} />
     </div>
   );

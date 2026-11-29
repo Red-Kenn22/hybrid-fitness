@@ -36,7 +36,8 @@ export type PlanItem =
   | { id: string; kind: 'recipe'; recipeId: string; name: string; servings: number; perServing: Macros; locked?: boolean; leftover?: boolean }
   | { id: string; kind: 'food'; foodId: string; name: string; grams: number; per100g: NutrientsPer100g; aisle?: Aisle; locked?: boolean };
 
-export type PlanDay = Record<MealSlot, PlanItem[]>;
+/** Keyed by meal-section id; a missing key means nothing planned there. */
+export type PlanDay = Partial<Record<MealSlot, PlanItem[]>>;
 
 export interface ShoppingExtra {
   id: string;
