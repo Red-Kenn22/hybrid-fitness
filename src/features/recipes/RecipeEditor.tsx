@@ -1,6 +1,6 @@
 import { Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useStore } from '../../app/StoreProvider';
 import { SubScreenHeader } from '../../components/AppShell';
 import { NumInput } from '../../components/NumInput';
@@ -24,19 +24,21 @@ export default function RecipeEditor() {
   const [params] = useSearchParams();
   const recipes = useRecipes();
   const fromId = params.get('from');
+  const location = useLocation();
+  const imported = (location.state as { draft?: Recipe; source?: string } | null) ?? null;
 
   if (recipes === null) return <Spinner />;
   const existing = id ? recipes.find((r) => r.id === id) : undefined;
-  const source = existing ?? (fromId ? (getStarter(fromId) ?? recipes.find((r) => r.id === fromId)) : undefined);
+  const source = existing ?? (fromId ? (getStarter(fromId) ?? recipes.find((r) => r.id === fromId)) : imported?.draft);
   if (id && !existing) return <p className="p-6 text-center text-muted">Recipe not found.</p>;
-  return <Editor key={id ?? fromId ?? 'new'} initial={source} editingId={existing?.id} />;
+  return <Editor key={id ?? fromId ?? (imported?.draft ? 'import' : 'new')} initial={source} editingId={existing?.id} importedFrom={!id && !fromId ? imported?.source : undefined} />;
 }
 
-function Editor({ initial, editingId }: { initial?: Recipe; editingId?: string }) {
+function Editor({ initial, editingId, importedFrom }: { initial?: Recipe; editingId?: string; importedFrom?: string }) {
   const store = useStore();
   const navigate = useNavigate();
   const foods = useFoods() ?? [];
-  const [name, setName] = useState(initial ? (editingId ? initial.name : `${initial.name}${initial.source === 'starter' ? '' : ' (copy)'}`) : '');
+  const [name, setName] = useState(initial ? (editingId || importedFrom ? initial.name : `${initial.name}${initial.source === 'starter' ? '' : ' (copy)'}`) : '');
   const [servings, setServings] = useState<number | undefined>(initial?.servings ?? 1);
   const [tags, setTags] = useState<RecipeTag[]>(initial?.tags ?? []);
   const [ingredients, setIngredients] = useState<RecipeIngredient[]>(initial?.ingredients ?? []);
@@ -76,6 +78,11 @@ function Editor({ initial, editingId }: { initial?: Recipe; editingId?: string }
     <div className="flex flex-col gap-4 pb-4">
       <SubScreenHeader title={editingId ? 'Edit recipe' : 'New recipe'} fallback="/food?view=recipes" />
 
+      {importedFrom && (
+        <p className="rounded-xl bg-accent/10 p-3 text-sm">
+          Imported with AI from <span className="break-all font-medium">{importedFrom}</span>. Check the ingredients, grams and tags, then save. Ingredients without a match in your foods use estimated nutrition.
+        </p>
+      )}
       <TextField label="Name" value={name} onChange={setName} placeholder="e.g. Chicken fajita bowls" />
       <div className="grid grid-cols-2 gap-3">
         <NumInput label="Servings" value={servings} onValue={setServings} decimal={false} hint="Portions it makes" />

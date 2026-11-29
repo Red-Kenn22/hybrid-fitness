@@ -1,4 +1,4 @@
-import type { CycleRecord, DailyLog, FoodItem, MealPlan, ProgressPhoto, Recipe, SavedMeal, UserProfile, WorkoutLog } from '../../types';
+import type { BackupData, CycleRecord, DailyLog, FoodItem, MealPlan, ProgressPhoto, Recipe, SavedMeal, UserProfile, WorkoutLog } from '../../types';
 
 export type AppMode = 'firebase' | 'demo';
 export type Unsubscribe = () => void;
@@ -47,6 +47,12 @@ export interface DataStore {
   mealPlans: {
     watch(weekId: string, cb: (plan: MealPlan | null) => void): Unsubscribe;
     save(plan: MealPlan): Promise<void>;
+  };
+  backup: {
+    /** Read every collection (one-off reads). Full-size photos only when asked. */
+    dump(opts: { photos: boolean }): Promise<BackupData>;
+    /** Write a backup into this account: same ids are replaced, nothing is deleted. */
+    restore(data: BackupData, opts: { profile: boolean }): Promise<number>;
   };
   cycles: {
     watchAll(cb: (cycles: CycleRecord[]) => void): Unsubscribe;

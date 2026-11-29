@@ -14,7 +14,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // Prompt rather than auto-reload, so an update never interrupts a live run or workout.
+      registerType: 'prompt',
       includeAssets: ['favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
         name: 'Hybrid — Fitness, Food & Cycle',
@@ -27,6 +28,11 @@ export default defineConfig({
         orientation: 'portrait',
         background_color: '#09090b',
         theme_color: '#09090b',
+        shortcuts: [
+          { name: 'Log food', short_name: 'Log food', url: './#/food?add=1', icons: [{ src: 'pwa-192x192.png', sizes: '192x192' }] },
+          { name: 'Scan a barcode', short_name: 'Scan', url: './#/food?add=scan', icons: [{ src: 'pwa-192x192.png', sizes: '192x192' }] },
+          { name: 'Start a run', short_name: 'Run', url: './#/train?tab=run', icons: [{ src: 'pwa-192x192.png', sizes: '192x192' }] },
+        ],
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },

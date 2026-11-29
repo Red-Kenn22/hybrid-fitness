@@ -6,3 +6,4 @@ export * from './training';
 export * from './body';
 export * from './running';
 export * from './recipe';
+export * from './backup';

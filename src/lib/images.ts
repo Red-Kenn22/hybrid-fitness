@@ -145,3 +145,18 @@ export function forgetImage(id: string) {
   if (url) URL.revokeObjectURL(url);
   imageUrls.delete(id);
 }
+
+/** Shrink a photo for an AI request (JPEG, long edge ≤ 1280 px) and return base64. */
+export async function imageForAi(file: Blob, longEdge = 1280): Promise<{ data: string; mimeType: string }> {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  try {
+    const { w, h } = fitLongEdge(bmp.width, bmp.height, longEdge);
+    const [c, ctx] = canvas(w, h);
+    ctx.drawImage(bmp, 0, 0, w, h);
+    const blob = await toBlob(c, 'image/jpeg', 0.85);
+    const { blobToBase64 } = await import('./backup');
+    return { data: await blobToBase64(blob), mimeType: 'image/jpeg' };
+  } finally {
+    bmp.close();
+  }
+}

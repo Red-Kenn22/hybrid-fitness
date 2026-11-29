@@ -1,3 +1,5 @@
+import { BookOpen } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useProfile } from '../../app/StoreProvider';
 import { useSelectedDate } from '../../app/DateProvider';
 import { ScreenHeader } from '../../components/AppShell';
@@ -28,6 +30,11 @@ export function TodayScreen() {
       <ScreenHeader
         title={relativeDayLabel(date, today)}
         subtitle={date === today ? `${greeting()}, ${profile.displayName.split(' ')[0]}` : formatUK(date)}
+        actions={
+          <Link to="/learn" aria-label="Learn: guides" className="inline-flex size-11 items-center justify-center rounded-full hover:bg-surface-2">
+            <BookOpen className="size-5" aria-hidden="true" />
+          </Link>
+        }
       />
       <DateStrip selected={date} onSelect={setDate} />
       <InstallBanner />

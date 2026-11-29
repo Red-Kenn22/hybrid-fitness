@@ -14,7 +14,7 @@ import type { DailyLog, MealEntry, MealSlot } from '../../types';
 import { SwipeRow } from '../../components/SwipeRow';
 import { useMealSlots } from '../../lib/mealSlots';
 import { CopyToSheet, MealSlotsSheet, SaveMealSheet } from './DiarySheets';
-import { AddFoodSheet } from './AddFoodSheet';
+import { AddFoodSheet, type Tab as AddTab } from './AddFoodSheet';
 import { EditEntrySheet } from './EditEntrySheet';
 import { copyEntries, entryFromFood, recordFoodUse } from './foodActions';
 import { MacroLine } from './MacroLine';
@@ -65,6 +65,18 @@ function DiaryView({ tabs }: { tabs: ReactNode }) {
   const [copying, setCopying] = useState<{ entries: MealEntry[]; title: string } | null>(null);
   const [saving, setSaving] = useState<MealSlot | null>(null);
   const [slotsOpen, setSlotsOpen] = useState(false);
+  const [addTab, setAddTab] = useState<AddTab | undefined>(undefined);
+  const [params, setParams] = useSearchParams();
+
+  // Home-screen shortcuts: #/food?add=1 or ?add=scan opens Add food for the meal around now.
+  useEffect(() => {
+    const add = params.get('add');
+    if (!add) return;
+    setAddTab(add === 'scan' ? 'scan' : 'search');
+    setAddSlot(slotForNow(slots.map((s) => s.id)));
+    setParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params]);
 
   useEffect(() => {
     if (!toast) return;
@@ -199,7 +211,11 @@ function DiaryView({ tabs }: { tabs: ReactNode }) {
         open={addSlot !== null}
         slot={addSlot ?? lastSlot}
         foods={foods}
-        onClose={() => setAddSlot(null)}
+        initialTab={addTab}
+        onClose={() => {
+          setAddSlot(null);
+          setAddTab(undefined);
+        }}
         onAddFood={(food, grams, slot) => {
           addEntries([entryFromFood(food, grams, slot)]);
           recordFoodUse(store, food);
@@ -319,4 +335,14 @@ function DiaryView({ tabs }: { tabs: ReactNode }) {
       )}
     </div>
   );
+}
+
+/** The section that fits the time of day (breakfast before 10:30, lunch until 14:30, etc.). */
+function slotForNow(ids: readonly string[], now = new Date()): string {
+  const h = now.getHours() + now.getMinutes() / 60;
+  const core = h < 10.5 ? 'breakfast' : h < 14.5 ? 'lunch' : h >= 17 && h < 21 ? 'dinner' : null;
+  if (core) return core;
+  const idx = ids.indexOf(h < 17 ? 'lunch' : 'dinner');
+  const after = ids.slice(idx + 1).find((id) => !['breakfast', 'lunch', 'dinner'].includes(id));
+  return after ?? ids.find((id) => !['breakfast', 'lunch', 'dinner'].includes(id)) ?? 'snacks';
 }

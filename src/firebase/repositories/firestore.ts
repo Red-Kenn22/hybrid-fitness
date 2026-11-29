@@ -19,7 +19,8 @@ import {
   type Query,
 } from 'firebase/firestore';
 import { bodyOf, withBody } from '../../engines/measurements';
-import type { CycleRecord, DailyLog, FoodItem, MealPlan, ProgressPhoto, Recipe, SavedMeal, UserProfile, WorkoutLog } from '../../types';
+import { photoFromBackup } from '../../lib/backup';
+import type { BackupData, BackupPhoto, CycleRecord, DailyLog, FoodItem, MealPlan, ProgressPhoto, Recipe, SavedMeal, UserProfile, WorkoutLog } from '../../types';
 import type { DataStore } from './types';
 
 const warn = (what: string) => (err: unknown) => console.warn(`[firestore] ${what} listener error`, err);
@@ -160,6 +161,66 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
         ),
       save: (meal) => setDoc(doc(savedMealsCol, meal.id), meal),
       remove: (id) => deleteDoc(doc(savedMealsCol, id)),
+    },
+    backup: {
+      dump: async ({ photos }) => {
+        const all = async <T,>(col: typeof foodsCol) => (await getDocs(col)).docs.map((d) => d.data() as T);
+        const photoDocs = await all<PhotoDoc>(photosCol);
+        const images = photos ? new Map((await all<PhotoDataDoc>(photoDataCol)).map((d) => [d.id, d])) : new Map<string, PhotoDataDoc>();
+        const b64 = (bytes: Bytes) => bytes.toBase64();
+        const photoBackups: BackupPhoto[] = photoDocs.map(({ thumb, thumbType, ...rest }) => {
+          const img = images.get(rest.id);
+          const out: BackupPhoto = { meta: { ...rest, thumb: b64(thumb), thumbType } };
+          if (img) out.image = { data: b64(img.image), type: img.type };
+          return out;
+        });
+        const profileSnap = await getDoc(userRef);
+        return {
+          app: 'hybrid',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          profile: profileSnap.exists() ? (profileSnap.data() as UserProfile) : null,
+          dailyLogs: await all<DailyLog>(dailyLogsCol),
+          foods: await all<FoodItem>(foodsCol),
+          recipes: await all<Recipe>(recipesCol),
+          savedMeals: await all<SavedMeal>(savedMealsCol),
+          mealPlans: await all<MealPlan>(mealPlansCol),
+          workouts: await all<WorkoutLog>(workoutsCol),
+          cycles: await all<CycleRecord>(cyclesCol),
+          photos: photoBackups,
+        } satisfies BackupData;
+      },
+      restore: async (data, { profile }) => {
+        // Batches of up to 400 small documents; photos are written one at a time (they're large).
+        const writes: [DocumentReference, object][] = [];
+        if (profile && data.profile) writes.push([userRef, { ...data.profile, uid }]);
+        data.dailyLogs.forEach((x) => writes.push([doc(dailyLogsCol, x.date), x]));
+        data.foods.forEach((x) => writes.push([doc(foodsCol, x.id), x]));
+        data.recipes.forEach((x) => writes.push([doc(recipesCol, x.id), x]));
+        data.savedMeals.forEach((x) => writes.push([doc(savedMealsCol, x.id), x]));
+        data.mealPlans.forEach((x) => writes.push([doc(mealPlansCol, x.id), x]));
+        data.workouts.forEach((x) => writes.push([doc(workoutsCol, x.id), x]));
+        data.cycles.forEach((x) => writes.push([doc(cyclesCol, x.id), x]));
+        const commits: Promise<void>[] = [];
+        for (let i = 0; i < writes.length; i += 400) {
+          const batch = writeBatch(db);
+          writes.slice(i, i + 400).forEach(([ref, value]) => batch.set(ref, value));
+          commits.push(batch.commit());
+        }
+        for (const p of data.photos) {
+          const { photo, image } = photoFromBackup(p);
+          const { thumb, ...rest } = photo;
+          const meta: PhotoDoc = { ...rest, thumb: await toBytes(thumb), thumbType: thumb.type };
+          commits.push(setDoc(doc(photosCol, photo.id), meta));
+          if (image) {
+            const dataDoc: PhotoDataDoc = { id: photo.id, image: await toBytes(image), type: image.type, bytes: image.size };
+            commits.push(setDoc(doc(photoDataCol, photo.id), dataDoc));
+          }
+        }
+        // Offline, commits only resolve once synced; the local cache already has the data.
+        void Promise.all(commits).catch((e: unknown) => console.error('[restore] write failed', e));
+        return writes.length + data.photos.length;
+      },
     },
     mealPlans: {
       watch: (weekId, cb) => onSnapshot(doc(mealPlansCol, weekId), (s) => cb(s.exists() ? (s.data() as MealPlan) : null), warn('meal plan')),

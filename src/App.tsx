@@ -4,6 +4,7 @@ import { DateProvider } from './app/DateProvider';
 import { StoreProvider, useStoreContext } from './app/StoreProvider';
 import { AppShell } from './components/AppShell';
 import { Spinner } from './components/ui';
+import { UpdateBanner } from './components/UpdateBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthProvider, useAuth } from './features/auth/AuthProvider';
 import { OnboardingWizard } from './features/auth/onboarding/OnboardingWizard';
@@ -20,6 +21,7 @@ const WorkoutScreen = lazy(() => import('./features/training/WorkoutScreen'));
 const RunScreen = lazy(() => import('./features/training/running/RunScreen'));
 const RecipeEditor = lazy(() => import('./features/recipes/RecipeEditor'));
 const ShoppingScreen = lazy(() => import('./features/recipes/ShoppingScreen'));
+const LearnScreen = lazy(() => import('./features/learn/LearnScreen'));
 const MeasurementsScreen = lazy(() => import('./features/progress/body/MeasurementsScreen'));
 const PhotosScreen = lazy(() => import('./features/progress/photos/PhotosScreen'));
 const CompareScreen = lazy(() => import('./features/progress/photos/CompareScreen'));
@@ -58,6 +60,8 @@ function ProfileGate() {
             <Route path="food/recipes/new" element={<RecipeEditor />} />
             <Route path="food/recipes/:id" element={<RecipeEditor />} />
             <Route path="food/shopping" element={<ShoppingScreen />} />
+            <Route path="learn" element={<LearnScreen />} />
+            <Route path="learn/:slug" element={<LearnScreen />} />
             <Route path="train" element={<TrainScreen />} />
             <Route path="cycle" element={profile.cycleSettings.enabled ? <CycleScreen /> : <Navigate to="/" replace />} />
             <Route path="progress" element={<ProgressScreen />} />
@@ -88,6 +92,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <HashRouter>
+        <UpdateBanner />
         <AuthProvider>
           <AuthGate />
         </AuthProvider>

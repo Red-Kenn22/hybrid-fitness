@@ -9,25 +9,28 @@ import type { FoodItem } from '../../types';
 export function CustomFoodForm({
   initialBarcode,
   initialName,
+  initial,
   editing,
   onCreate,
   onCancel,
 }: {
   initialBarcode?: string;
   initialName?: string;
+  /** Prefill (e.g. from an AI label read). */
+  initial?: Partial<Pick<FoodItem, 'name' | 'brand' | 'per100g' | 'servingSizeG'>>;
   editing?: FoodItem;
   onCreate: (food: FoodItem) => void;
   onCancel?: () => void;
 }) {
-  const [name, setName] = useState(editing?.name ?? initialName ?? '');
-  const [brand, setBrand] = useState(editing?.brand ?? '');
+  const [name, setName] = useState(editing?.name ?? initial?.name ?? initialName ?? '');
+  const [brand, setBrand] = useState(editing?.brand ?? initial?.brand ?? '');
   const [barcode, setBarcode] = useState(editing?.barcode ?? initialBarcode ?? '');
-  const [kcal, setKcal] = useState<number | undefined>(editing?.per100g.kcal);
-  const [protein, setProtein] = useState<number | undefined>(editing?.per100g.proteinG);
-  const [carbs, setCarbs] = useState<number | undefined>(editing?.per100g.carbsG);
-  const [fat, setFat] = useState<number | undefined>(editing?.per100g.fatG);
-  const [fibre, setFibre] = useState<number | undefined>(editing?.per100g.fibreG);
-  const [serving, setServing] = useState<number | undefined>(editing?.servingSizeG);
+  const [kcal, setKcal] = useState<number | undefined>(editing?.per100g.kcal ?? initial?.per100g?.kcal);
+  const [protein, setProtein] = useState<number | undefined>(editing?.per100g.proteinG ?? initial?.per100g?.proteinG);
+  const [carbs, setCarbs] = useState<number | undefined>(editing?.per100g.carbsG ?? initial?.per100g?.carbsG);
+  const [fat, setFat] = useState<number | undefined>(editing?.per100g.fatG ?? initial?.per100g?.fatG);
+  const [fibre, setFibre] = useState<number | undefined>(editing?.per100g.fibreG ?? initial?.per100g?.fibreG);
+  const [serving, setServing] = useState<number | undefined>(editing?.servingSizeG ?? initial?.servingSizeG);
   const [error, setError] = useState<string | null>(null);
 
   const submit = (e: FormEvent) => {

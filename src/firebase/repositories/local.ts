@@ -1,6 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { bodyOf, hasAnyBody } from '../../engines/measurements';
-import type { CycleRecord, DailyLog, FoodItem, MealPlan, ProgressPhoto, Recipe, SavedMeal, UserProfile, WorkoutLog } from '../../types';
+import { photoFromBackup, photoToBackup } from '../../lib/backup';
+import type { BackupData, CycleRecord, DailyLog, FoodItem, MealPlan, ProgressPhoto, Recipe, SavedMeal, UserProfile, WorkoutLog } from '../../types';
 import type { DataStore, Unsubscribe } from './types';
 
 /**
@@ -175,6 +176,47 @@ export function createLocalStore(): DataStore {
       remove: async (id) => {
         await (await getDb()).delete('savedMeals', id);
         emit('savedMeals');
+      },
+    },
+    backup: {
+      dump: async ({ photos }) => {
+        const db = await getDb();
+        const photoMeta = await db.getAll('photos');
+        return {
+          app: 'hybrid',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          profile: (await db.get('profile', DEMO_UID)) ?? null,
+          dailyLogs: await db.getAll('dailyLogs'),
+          foods: await db.getAll('foods'),
+          recipes: await db.getAll('recipes'),
+          savedMeals: await db.getAll('savedMeals'),
+          mealPlans: await db.getAll('mealPlans'),
+          workouts: await db.getAll('workouts'),
+          cycles: await db.getAll('cycles'),
+          photos: await Promise.all(photoMeta.map(async (p) => photoToBackup(p, photos ? await db.get('photoImages', p.id) : null))),
+        } satisfies BackupData;
+      },
+      restore: async (data, { profile }) => {
+        const db = await getDb();
+        const tx = db.transaction([...ALL_STORES], 'readwrite');
+        const w: Promise<unknown>[] = [];
+        if (profile && data.profile) w.push(tx.objectStore('profile').put({ ...data.profile, uid: DEMO_UID }, DEMO_UID));
+        data.dailyLogs.forEach((x) => w.push(tx.objectStore('dailyLogs').put(x, x.date)));
+        data.foods.forEach((x) => w.push(tx.objectStore('foods').put(x, x.id)));
+        data.recipes.forEach((x) => w.push(tx.objectStore('recipes').put(x, x.id)));
+        data.savedMeals.forEach((x) => w.push(tx.objectStore('savedMeals').put(x, x.id)));
+        data.mealPlans.forEach((x) => w.push(tx.objectStore('mealPlans').put(x, x.id)));
+        data.workouts.forEach((x) => w.push(tx.objectStore('workouts').put(x, x.id)));
+        data.cycles.forEach((x) => w.push(tx.objectStore('cycles').put(x, x.id)));
+        for (const p of data.photos) {
+          const { photo, image } = photoFromBackup(p);
+          w.push(tx.objectStore('photos').put(photo, photo.id));
+          if (image) w.push(tx.objectStore('photoImages').put(image, photo.id));
+        }
+        await Promise.all([...w, tx.done]);
+        CHANNELS.forEach(emit);
+        return w.length;
       },
     },
     mealPlans: {

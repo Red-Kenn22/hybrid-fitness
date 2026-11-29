@@ -1,10 +1,10 @@
-import { Calculator, Database, Download, LogOut, RefreshCw } from 'lucide-react';
+import { BookOpen, Calculator, ChevronRight, Database, Download, LogOut, RefreshCw } from 'lucide-react';
 import { NumInput } from '../../components/NumInput';
 import { trainingSettings } from '../../data/training';
 import { useInstallPrompt } from '../../hooks/useInstallPrompt';
 import type { TrainingSettings } from '../../types';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useProfile } from '../../app/StoreProvider';
 import { ScreenHeader } from '../../components/AppShell';
 import { Button, Card, SectionTitle, Segmented } from '../../components/ui';
@@ -13,6 +13,8 @@ import { bodySettings } from '../../engines/measurements';
 import { useAuth } from '../auth/AuthProvider';
 import { CycleSettingsFields, HabitsEditor } from '../auth/onboarding/forms';
 import { MealSlotsSheet } from '../nutrition/DiarySheets';
+import { BackupCard } from './BackupCard';
+import { AiSettingsCard } from './AiSettingsCard';
 import { mealSlots } from '../../lib/mealSlots';
 
 export default function SettingsScreen() {
@@ -118,6 +120,13 @@ export default function SettingsScreen() {
       </Card>
       {slotsOpen && <MealSlotsSheet onClose={() => setSlotsOpen(false)} />}
 
+      <Link to="/learn" className="flex min-h-14 items-center justify-between rounded-2xl border border-border/60 bg-surface px-4 font-semibold">
+        <span className="flex items-center gap-2">
+          <BookOpen className="size-5 text-accent" aria-hidden="true" /> Learn: guides on nutrition, training and recovery
+        </span>
+        <ChevronRight className="size-5 text-muted" aria-hidden="true" />
+      </Link>
+
       <Card className="flex flex-col gap-3">
         <SectionTitle>Progress photos</SectionTitle>
         <Segmented
@@ -133,6 +142,9 @@ export default function SettingsScreen() {
           privately in your account{auth.mode === 'demo' ? ' (in this browser while in Demo Mode)' : ''}.
         </p>
       </Card>
+
+      <AiSettingsCard />
+      <BackupCard />
 
       <Card className="flex flex-col gap-3">
         <SectionTitle>Account &amp; data</SectionTitle>

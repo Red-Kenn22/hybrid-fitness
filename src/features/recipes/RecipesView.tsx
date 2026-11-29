@@ -1,10 +1,11 @@
-import { ChefHat, Plus, Search } from 'lucide-react';
+import { ChefHat, Link2, Plus, Search } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Chip, cx, EmptyState, Spinner } from '../../components/ui';
 import { TAG_LABELS } from '../../data/recipes';
 import { useAllRecipes } from '../../hooks/recipes';
 import type { Recipe, RecipeTag } from '../../types';
+import { ImportRecipeSheet } from './ImportRecipeSheet';
 import { RecipeSheet } from './RecipeSheet';
 
 const FILTERS: RecipeTag[] = ['breakfast', 'lunch', 'dinner', 'snack', 'high-protein', 'batch', 'veggie'];
@@ -15,6 +16,7 @@ export function RecipesView() {
   const [query, setQuery] = useState('');
   const [tag, setTag] = useState<RecipeTag | null>(null);
   const [open, setOpen] = useState<Recipe | null>(null);
+  const [importing, setImporting] = useState(false);
 
   const match = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -27,9 +29,14 @@ export function RecipesView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Button block onClick={() => navigate('/food/recipes/new')}>
-        <Plus className="size-5" aria-hidden="true" /> New recipe
-      </Button>
+      <div className="grid grid-cols-[1fr_auto] gap-2">
+        <Button onClick={() => navigate('/food/recipes/new')}>
+          <Plus className="size-5" aria-hidden="true" /> New recipe
+        </Button>
+        <Button variant="secondary" onClick={() => setImporting(true)} aria-label="Import a recipe from a web link">
+          <Link2 className="size-4" aria-hidden="true" /> From link
+        </Button>
+      </div>
 
       <label className="flex min-h-12 items-center gap-2 rounded-xl border border-border bg-surface-2/60 px-3 focus-within:border-accent">
         <Search className="size-4 text-muted" aria-hidden="true" />
@@ -77,6 +84,7 @@ export function RecipesView() {
       )}
 
       {open && <RecipeSheet recipe={open} onClose={() => setOpen(null)} />}
+      {importing && <ImportRecipeSheet onClose={() => setImporting(false)} />}
     </div>
   );
 }

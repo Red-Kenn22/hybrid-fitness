@@ -16,7 +16,7 @@ Build a mobile-first, offline-capable Progressive Web App (PWA) that replaces pa
 - **Framework:** React 19 + TypeScript (strict mode) + Vite
 - **Styling:** Tailwind CSS v4 (clean utility classes, mobile-first layout)
 - **Routing:** `react-router-dom` using `HashRouter` (prevents GitHub Pages 404 refresh issues on nested routes)
-- **PWA:** `vite-plugin-pwa` (`registerType: 'autoUpdate'`, standalone display, icons, maskable manifest)
+- **PWA:** `vite-plugin-pwa` (`registerType: 'prompt'` with an in-app "Update" banner so a deploy never reloads the app mid-run/workout; standalone display, icons, maskable manifest, home-screen shortcuts)
 - **Database & Auth:** Firebase Modular JS SDK (`firebase/auth`, `firebase/firestore` with `initializeFirestore` + `persistentLocalCache({ tabManager: persistentMultipleTabManager() })`)
 - **Barcode Scanning:** `barcode-detector/ponyfill` (`zxing-wasm` fallback for iOS Safari, native `BarcodeDetector` on Android Chrome)
 - **Charts:** `recharts` (responsive containers, 7-day rolling averages, lift e1RM curves)
@@ -47,6 +47,8 @@ users/{uid}                         # UserProfile (biometrics, targets, habitsCo
 - **Body measurements live on `dailyLogs`:** `metrics.body` (cm per site) plus a top-level `hasBody: true` flag so the measurements screen queries only measured days.
 - **Progress photos without Cloud Storage:** images are resized/compressed on-device (WebP, JPEG fallback) and stored as Firestore `Bytes`, with the thumbnail and the full image in separate collections so galleries never download full photos.
 - **Meal sections are per user:** `MealSlot` is a string id. Breakfast/lunch/dinner always exist; extra snack sections live on `profile.mealSlots` (read via `mealSlots()` / `useMealSlots()` in `src/lib/mealSlots.ts`). Diary entries and plan days keyed by a removed section are kept and still shown.
+- **Optional AI (BYOK Gemini):** the user's own key lives only in localStorage (`hybrid:gemini`), requests go straight from the browser to `generativelanguage.googleapis.com` with the `x-goog-api-key` header; the model is auto-picked from the key's model list. Replies are validated in `src/engines/aiParse.ts`; plate-photo matching never uses raw/dry foods (`asServed`).
+- **Backup:** `store.backup.dump/restore` writes one JSON file (`BackupData`); restore merges by id/date and never deletes.
 - **Recipes and meal plans:** recipe ingredients carry a copy of their per-100 g nutrition, plan items snapshot `perServing`, and recipe diary entries snapshot macros (with `servings`). Bundled starter recipes (`src/data/recipes.ts`, ids `starter-*`) are never stored. Shopping-list aisle overrides live on the profile (`aisles`).
 - **Top-level `exerciseIds: string[]` on `workoutLogs`:** Required to query previous performance ("Last time: 65kg x 8") using a single Firestore `array-contains` query ordered by `startedAt desc`.
 - **Single-user Security Rules:**

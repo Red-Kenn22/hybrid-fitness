@@ -82,6 +82,18 @@ Deploy the training composite index in [`firestore.indexes.json`](firestore.inde
 - **Timers.** Rest timer, EMOM, AMRAP and countdown. Time is worked out from timestamps, so timers stay accurate when the screen locks. Beeps use the Web Audio API so music keeps playing, and Wake Lock keeps the screen on.
 - **PR tracking.** PRs compare against `liftBests` on the profile, so there are no extra reads. The "last time" lookup is one `array-contains` query per exercise and needs the composite index in `firestore.indexes.json`; deploy it with `npx firebase deploy --only firestore:indexes`.
 
+## Learn, backup, AI and app updates (Phase 3b)
+
+- **Learn** (`/learn`, from the Today header or Settings): 12 searchable guides written as Markdown in `src/data/learn/`, bundled and readable offline. They're rendered by a small built-in Markdown subset (`src/lib/markdown.ts`), never as raw HTML.
+- **Backup & restore** (Settings): download everything as one JSON file, with photo previews or full-size photos. Restore merges into the current account: same ids and dates are replaced, nothing is deleted. This is also how to move Demo Mode data into a real account.
+- **AI helpers** (optional, Settings → AI helpers): paste a free Google AI Studio key. It's stored on the device only, and the app chooses the newest stable Gemini Flash model the key can use.
+  - **Label scanner:** Add food → Custom → Photograph the nutrition label fills the per-100 g form (kJ is converted).
+  - **Plate photo:** Add food → Photo returns an itemised estimate you can edit. Items are matched to your saved foods (never raw/dry ones, since photos show cooked food), with one-tap oil/butter extras.
+  - **Recipe from a link:** Recipes → From link. Gemini reads the page (URL context tool), converts ingredients to grams, and opens the recipe editor to check before saving.
+  - Photos and links are sent to Google; on the free tier Google may use them to improve its products.
+- **Updates:** a banner offers "Update" when a new version has downloaded, rather than reloading on its own, so a live run is never interrupted. Installed apps check hourly.
+- **Home-screen shortcuts** (long-press the app icon): Log food, Scan a barcode, Start a run.
+
 ## Diary extras
 
 - **Custom meal sections:** add, rename, reorder or remove snack sections (Breakfast, Lunch and Dinner always stay), or use the "Snack between each meal" preset. The diary, planner and meal pickers all follow the layout (`profile.mealSlots`).

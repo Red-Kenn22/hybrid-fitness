@@ -1,5 +1,5 @@
-import { ArrowLeft, Barcode, ChefHat, ChevronRight, Globe, History, PenLine, Search, Zap } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { ArrowLeft, Barcode, Camera, ChefHat, ChevronRight, Globe, History, PenLine, Search, Zap } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useStore } from '../../app/StoreProvider';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button, EmptyState, IconButton, Segmented, Spinner, TextField, cx } from '../../components/ui';
@@ -12,16 +12,20 @@ import { BarcodeScanner } from './BarcodeScanner';
 import { CustomFoodForm } from './CustomFoodForm';
 import { FoodPortion } from './FoodPortion';
 import { MealsTab } from './MealsTab';
+import { AiLabelButton } from './ai/AiLabelButton';
+import { PlateTab } from './ai/PlateTab';
+import type { LabelResult } from '../../engines/aiParse';
 import { frequentFoods, lookupBarcode, searchLocalFoods } from './foodActions';
 import { QuickAddForm } from './QuickAddForm';
 
-type Tab = 'search' | 'frequent' | 'meals' | 'scan' | 'quick' | 'custom';
+export type Tab = 'search' | 'frequent' | 'meals' | 'scan' | 'photo' | 'quick' | 'custom';
 
 const TABS: { value: Tab; label: string; icon: typeof Search }[] = [
   { value: 'search', label: 'Search', icon: Search },
   { value: 'frequent', label: 'Frequent', icon: History },
   { value: 'meals', label: 'Meals', icon: ChefHat },
   { value: 'scan', label: 'Scan', icon: Barcode },
+  { value: 'photo', label: 'Photo', icon: Camera },
   { value: 'quick', label: 'Quick', icon: Zap },
   { value: 'custom', label: 'Custom', icon: PenLine },
 ];
@@ -36,6 +40,7 @@ export function AddFoodSheet({
   onAddFood,
   onAddEntry,
   onAddEntries,
+  initialTab,
   mode = 'diary',
 }: {
   open: boolean;
@@ -46,6 +51,8 @@ export function AddFoodSheet({
   onAddEntry?: (entry: MealEntry) => void;
   /** Saved meals / recipes (diary only). */
   onAddEntries?: (entries: MealEntry[], label: string) => void;
+  /** Tab to show when opened (e.g. 'scan' from the home-screen shortcut). */
+  initialTab?: Tab;
   /** 'ingredient' (recipe builder): no Quick tab, no meal slot. */
   mode?: 'diary' | 'ingredient';
 }) {
@@ -53,6 +60,9 @@ export function AddFoodSheet({
   const online = useOnline();
   const { label } = useMealSlots();
   const [tab, setTab] = useState<Tab>('search');
+  useEffect(() => {
+    if (open && initialTab) setTab(initialTab);
+  }, [open, initialTab]);
   const [selected, setSelected] = useState<FoodItem | null>(null);
   const [editingFood, setEditingFood] = useState<FoodItem | null>(null);
   const [query, setQuery] = useState('');
@@ -62,7 +72,8 @@ export function AddFoodSheet({
   const [scanKey, setScanKey] = useState(0);
   const [manualCode, setManualCode] = useState('');
   const [lookupBusy, setLookupBusy] = useState(false);
-  const [customPrefill, setCustomPrefill] = useState<{ barcode?: string; name?: string }>({});
+  const [customPrefill, setCustomPrefill] = useState<{ barcode?: string; name?: string; label?: LabelResult }>({});
+  const [labelVersion, setLabelVersion] = useState(0);
 
   const close = () => {
     setSelected(null);
@@ -181,7 +192,7 @@ export function AddFoodSheet({
               setTab(t);
               setMessage(null);
             }}
-            options={TABS.filter((t) => mode === 'diary' || (t.value !== 'quick' && t.value !== 'meals')).map(({ value, label, icon: Icon }) => ({
+            options={TABS.filter((t) => mode === 'diary' || (t.value !== 'quick' && t.value !== 'meals' && t.value !== 'photo')).map(({ value, label, icon: Icon }) => ({
               value,
               label: (
                 <span className="flex flex-col items-center text-[11px]">
@@ -243,6 +254,17 @@ export function AddFoodSheet({
             </>
           )}
 
+          {tab === 'photo' && (
+            <PlateTab
+              slot={slot}
+              foods={foods}
+              onAdd={(entries, label) => {
+                onAddEntries?.(entries, label);
+                close();
+              }}
+            />
+          )}
+
           {tab === 'frequent' && (
             <FoodList foods={frequent} onPick={setSelected} empty="Foods you log most often will appear here." />
           )}
@@ -286,10 +308,19 @@ export function AddFoodSheet({
           )}
 
           {tab === 'custom' && (
+            <>
+            <AiLabelButton
+              onResult={(label) => {
+                setCustomPrefill((p) => ({ ...p, label }));
+                setLabelVersion((v) => v + 1);
+                setMessage('Label read. Check the values against the pack before saving.');
+              }}
+            />
             <CustomFoodForm
-              key={customPrefill.barcode ?? 'blank'}
+              key={`${customPrefill.barcode ?? 'blank'}-${labelVersion}`}
               initialBarcode={customPrefill.barcode}
               initialName={customPrefill.name}
+              initial={customPrefill.label ? { name: customPrefill.label.name || customPrefill.name, brand: customPrefill.label.brand, per100g: customPrefill.label.per100g, servingSizeG: customPrefill.label.servingSizeG } : undefined}
               onCreate={(food) => {
                 persist(store.foods.save(food));
                 setCustomPrefill({});
@@ -297,6 +328,7 @@ export function AddFoodSheet({
                 setSelected(food);
               }}
             />
+            </>
           )}
         </div>
       )}
