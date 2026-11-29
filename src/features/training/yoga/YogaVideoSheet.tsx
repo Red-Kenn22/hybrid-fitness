@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useProfile, useStore } from '../../../app/StoreProvider';
 import { BottomSheet } from '../../../components/BottomSheet';
 import { Button, NumberField, parseNum } from '../../../components/ui';
+import { VideoEmbed } from '../../../components/VideoEmbed';
 import { YOGA_PROGRAMME } from '../../../data/running';
 import { todayKey } from '../../../engines/dates';
 import { persist } from '../../../firebase/repositories';
@@ -58,16 +59,7 @@ export function YogaVideoSheet({ session, onClose }: { session: YogaSession; onC
     >
       <div className="flex flex-col gap-3">
         {online ? (
-          <div className="relative aspect-video overflow-hidden rounded-2xl bg-black">
-            <iframe
-              className="absolute inset-0 size-full"
-              src={`https://www.youtube-nocookie.com/embed/${session.youtube}?rel=0&playsinline=1&modestbranding=1`}
-              title={`${session.name} video`}
-              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-              allowFullScreen
-              referrerPolicy="strict-origin-when-cross-origin"
-            />
-          </div>
+          <VideoEmbed youtubeId={session.youtube} title={`${session.name} video`} />
         ) : (
           <div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-2xl bg-surface-2 p-4 text-center text-sm text-muted">
             <WifiOff className="size-6" aria-hidden="true" /> Yoga videos need a connection. You can still log the session.

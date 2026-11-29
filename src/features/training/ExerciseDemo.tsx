@@ -1,6 +1,7 @@
 import { CirclePlay, ImageOff, WifiOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, Chip, cx } from '../../components/ui';
+import { VideoEmbed } from '../../components/VideoEmbed';
 import { mediaUrl } from '../../data/training';
 import { useOnline } from '../../hooks/data';
 import type { Exercise } from '../../types';
@@ -35,16 +36,7 @@ export function ExerciseDemo({ exercise }: { exercise: Exercise }) {
     <div className="flex flex-col gap-3">
       {video && exercise.youtube ? (
         online ? (
-          <div className="relative aspect-video overflow-hidden rounded-2xl bg-black">
-            <iframe
-              className="absolute inset-0 size-full"
-              src={`https://www.youtube-nocookie.com/embed/${exercise.youtube}?rel=0&playsinline=1&modestbranding=1&autoplay=1`}
-              title={`${exercise.name} demo video`}
-              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-              allowFullScreen
-              referrerPolicy="strict-origin-when-cross-origin"
-            />
-          </div>
+          <VideoEmbed youtubeId={exercise.youtube} title={`${exercise.name} demo video`} autoplay />
         ) : (
           <div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-2xl bg-surface-2 text-sm text-muted">
             <WifiOff className="size-6" aria-hidden="true" /> Videos need a connection — the photos work offline.
