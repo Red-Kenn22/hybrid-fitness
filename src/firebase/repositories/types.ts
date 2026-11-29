@@ -52,6 +52,8 @@ export interface DataStore {
     lastWithExercise(exerciseId: string, excludeId?: string): Promise<WorkoutLog | null>;
     /** All completed sessions containing an exercise (single-field array-contains index). */
     allWithExercise(exerciseId: string, excludeId?: string): Promise<WorkoutLog[]>;
+    /** Every session started at or after `fromMs`, oldest first (charts). */
+    watchSince(fromMs: number, cb: (logs: WorkoutLog[]) => void): Unsubscribe;
   };
   photos: {
     /** Metadata + thumbnails, newest first. Full images are fetched one at a time. */

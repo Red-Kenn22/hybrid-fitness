@@ -129,7 +129,8 @@ src/
 ### Phase 2: Hybrid Training Engine
 - Bundled static `exercises.json` (with gym & home swap alternatives) and starter programmes: 3/4/5-day Progressive Strength, 20-min Time-Crunch, 8-week HYROX, 5k/10k/Half Marathon Running, and 4-week YouTube Yoga (`youtube-nocookie.com` embeds).
 - Active workout logger showing previous session sets/weights, Epley e1RM & PR indicators, exercise swap picker, and Wake Lock + Web Audio rest/EMOM/AMRAP timers.
-- HYROX station/split timer and running distance/pace logger.
+- Running: Zero to 5k / 5k / 10k / Half Marathon plans (timed segments, `src/data/running.ts`), live GPS run screen (pace, distance, km splits, pocket mode) with Web Speech voice coaching (block changes, countdown beeps, pace nudges against targets derived from a recent race via Riegel), treadmill mode and manual run logging. Runs and yoga are `workoutLogs` with `kind: 'run' | 'yoga'`.
+- HYROX: deferred at the user's request (not built).
 - Progress charts for per-exercise e1RM, weekly training volume, and cycle-phase overlay on RPE.
 
 ### Phase 3: Recipes, 7-Day Meal Planner & Polish

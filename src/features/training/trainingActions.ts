@@ -6,7 +6,7 @@ import { persist, type DataStore } from '../../firebase/repositories';
 import { newSession, sessionFromDay } from '../../lib/workouts';
 import type { CycleRecord, LiftBest, TrainingLocation, UserProfile, WorkoutLog } from '../../types';
 
-function cycleSnapshot(profile: UserProfile, cycles: readonly CycleRecord[] | null) {
+export function cycleSnapshot(profile: UserProfile, cycles: readonly CycleRecord[] | null) {
   if (!profile.cycleSettings.enabled || !cycles?.length) return null;
   const s = getCycleStatus(todayKey(), cycles, profile.cycleSettings);
   return s ? { phase: s.phase, day: s.cycleDay } : null;

@@ -1,4 +1,5 @@
 import type { CyclePhase } from './cycle';
+import type { RunData, YogaData } from './running';
 
 export type MovementPattern =
   | 'squat'
@@ -134,10 +135,15 @@ export interface LoggedFinisher {
   completedAt: number;
 }
 
-/** users/{uid}/workoutLogs/{id} */
+export type WorkoutKind = 'strength' | 'run' | 'yoga';
+
+/**
+ * users/{uid}/workoutLogs/{id}. Runs and yoga reuse the same collection: their strength
+ * fields are empty and the details live in `run` / `yoga`.
+ */
 export interface WorkoutLog {
   id: string;
-  kind: 'strength';
+  kind: WorkoutKind;
   name: string;
   programmeId?: string;
   dayId?: string;
@@ -152,6 +158,8 @@ export interface WorkoutLog {
   totalVolumeKg: number;
   prs: SessionPR[];
   finisher?: LoggedFinisher;
+  run?: RunData;
+  yoga?: YogaData;
   /** Snapshot for Phase 2b RPE-vs-cycle charts. */
   cyclePhase?: CyclePhase;
   cycleDay?: number;

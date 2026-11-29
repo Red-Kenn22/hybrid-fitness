@@ -82,7 +82,24 @@ Deploy the training composite index in [`firestore.indexes.json`](firestore.inde
 - **Timers.** Rest timer, EMOM, AMRAP and countdown. Time is worked out from timestamps, so timers stay accurate when the screen locks. Beeps use the Web Audio API so music keeps playing, and Wake Lock keeps the screen on.
 - **PR tracking.** PRs compare against `liftBests` on the profile, so there are no extra reads. The "last time" lookup is one `array-contains` query per exercise and needs the composite index in `firestore.indexes.json`; deploy it with `npx firebase deploy --only firestore:indexes`.
 
+## Running & yoga (Phase 2b)
+
+- **Running plans:** Zero to 5k (9 weeks), 5k improver (6), 10k (8) and Half marathon (10). Every session is a list of timed blocks, so it works outdoors with GPS or on a treadmill.
+- **Pace targets:** enter a recent race time and the app predicts your 5k equivalent (Riegel), then derives easy/steady/tempo/interval ranges. Without one, the coach describes effort instead.
+- **Live run screen** (`/train/run`):
+  - Shows current block countdown, target, next block, session progress, moving time, distance, live and average pace.
+  - Pause/resume, skip a block, and pocket mode (near-black screen; tap twice to return).
+- **Voice coaching** (Web Speech API, en-GB, with a Web Audio beep before each line):
+  - Block starts, halfway, "one minute left" and "thirty seconds", plus 3-2-1 beeps before effort changes.
+  - Km splits, and pace nudges when you're out of range for 20 s (at most every 75 s, or 45 s on Chatty).
+  - Quiet / Normal / Chatty levels.
+- **Limitation:** a web app pauses when the phone locks, so the run screen keeps the screen awake. If the screen does go off, it warns that distance may be short and re-orients you when you return.
+- **Storage:** runs and yoga are `workoutLogs` with `kind: 'run' | 'yoga'`. A live run is saved every 15 s (and when the app is hidden), so a reload resumes it. Routes are stored as a simplified flat `[lat, lng, …]` list and drawn as an outline, with no map tiles.
+- **Yoga:** a 4-week follow-along plan (12 sessions), plus pre-/post-run extras, played with privacy-enhanced YouTube embeds.
+- **Progress → Training:** weekly sessions/volume/km, estimated 1RM per lift, and average RPE by cycle phase.
+
 ### Exercise media credits
 
 - **Photos.** Start and finish photos come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain / Unlicense). They are imported with `node scripts/import-exercise-media.mjs <download-dir>`, stored as WebP in `public/exercises/`, and precached for offline use.
+- **Yoga videos.** Follow-along sessions are by [Yoga With Adriene](https://www.youtube.com/@yogawithadriene), embedded via `youtube-nocookie.com`; each ID was checked with YouTube's oEmbed endpoint as existing and embeddable.
 - **Videos.** Optional demo videos are embedded from YouTube via `youtube-nocookie.com` (privacy-enhanced mode). Each ID was checked with YouTube's oEmbed endpoint as existing and embeddable. Videos belong to their creators, whose channels may show adverts.

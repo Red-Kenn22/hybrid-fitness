@@ -27,9 +27,10 @@ export default function WorkoutScreen() {
 
   useEffect(() => {
     if (active === null) navigate('/train', { replace: true });
+    else if (active && active.kind === 'run') navigate('/train/run', { replace: true });
   }, [active, navigate]);
 
-  if (!active) {
+  if (!active || active.kind !== 'strength') {
     return (
       <div className="flex min-h-dvh items-center justify-center">
         <Spinner />

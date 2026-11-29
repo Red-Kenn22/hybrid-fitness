@@ -3,7 +3,10 @@ import { Link } from 'react-router-dom';
 import { useProfile } from '../../app/StoreProvider';
 import { Card } from '../../components/ui';
 import { getProgramme } from '../../data/training';
+import { formatKm } from '../../engines/running';
 import { useActiveWorkout, useRecentWorkouts } from '../../hooks/training';
+import { activeRoute } from '../../lib/runs';
+import type { WorkoutLog } from '../../types';
 
 export function NextWorkoutCard({ date }: { date: string }) {
   const { profile } = useProfile();
@@ -16,11 +19,11 @@ export function NextWorkoutCard({ date }: { date: string }) {
 
   if (active) {
     return (
-      <Link to="/train/session" className="block">
+      <Link to={activeRoute(active)} className="block">
         <Card className="flex items-center gap-3 border-accent/60">
           <Play className="size-6 shrink-0 text-accent" aria-hidden="true" />
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold tracking-wide text-accent uppercase">Workout in progress</p>
+            <p className="text-xs font-semibold tracking-wide text-accent uppercase">{active.kind === 'run' ? 'Run in progress' : 'Workout in progress'}</p>
             <p className="truncate font-bold">{active.name}</p>
           </div>
           <ChevronRight className="size-5 text-muted" aria-hidden="true" />
@@ -38,7 +41,7 @@ export function NextWorkoutCard({ date }: { date: string }) {
             <>
               <p className="text-xs font-semibold tracking-wide text-muted uppercase">Trained</p>
               <p className="truncate font-bold">
-                {doneOnDate.map((w) => w.name).join(' + ')} · {doneOnDate.reduce((t, w) => t + w.totalVolumeKg, 0).toLocaleString('en-GB')} kg
+                {doneOnDate.map(sessionSummary).join(' + ')}
               </p>
             </>
           ) : next && programme ? (
@@ -59,4 +62,11 @@ export function NextWorkoutCard({ date }: { date: string }) {
       </Card>
     </Link>
   );
+}
+
+/** "Upper A · 4,250 kg", "Easy run · 5.12 km", "Bedtime yoga · 15 min" */
+function sessionSummary(w: WorkoutLog): string {
+  if (w.kind === 'run' && w.run) return `${w.name}${w.run.distanceM > 0 ? ` · ${formatKm(w.run.distanceM)}` : ''}`;
+  if (w.kind === 'yoga' && w.yoga) return `${w.name} · ${w.yoga.minutes} min`;
+  return `${w.name} · ${w.totalVolumeKg.toLocaleString('en-GB')} kg`;
 }

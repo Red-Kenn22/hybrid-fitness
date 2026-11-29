@@ -8,6 +8,7 @@ import { SUGGESTED_HABITS, targetsFor } from '../../lib/profileDefaults';
 import { finishSession, sessionFromDay } from '../../lib/workouts';
 import type { BodyMeasurements, CycleRecord, DailyLog, FoodItem, LiftBest, LoggedSet, MealEntry, MealSlot, UserProfile, WorkoutLog } from '../../types';
 import { DEMO_UID } from './local';
+import { buildDemoRuns } from './seedRuns';
 
 /** Small deterministic PRNG so demo data looks the same on every reset. */
 function mulberry32(seed: number) {
@@ -263,6 +264,11 @@ export function buildDemoData(now: Date = new Date()) {
     profile.training = { ...DEFAULT_TRAINING };
     profile.liftBests = bests;
   }
+
+  const cardio = buildDemoRuns({ today, profile, cycles, rand });
+  workouts.push(...cardio.workouts);
+  profile.running = cardio.running;
+  profile.yoga = { plan: { programmeId: 'yoga-4wk', startedOn: addDays(today, -22), nextIndex: cardio.yogaNext } };
 
   return { profile, dailyLogs, foods, cycles, workouts };
 }

@@ -184,6 +184,11 @@ export function createLocalStore(): DataStore {
           .filter((w) => w.status === 'completed' && w.id !== excludeId && w.exerciseIds.includes(exerciseId))
           .map(clone);
       },
+      watchSince: (fromMs, cb) =>
+        subscribe('workouts', async () => {
+          const all = await (await getDb()).getAll('workouts');
+          cb(all.filter((w) => w.startedAt >= fromMs).sort((a, b) => a.startedAt - b.startedAt).map(clone));
+        }),
     },
     photos: {
       watchAll: (cb) =>

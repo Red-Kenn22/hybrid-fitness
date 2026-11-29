@@ -58,3 +58,11 @@ export function useNow(enabled: boolean, ms = 250): number {
   }, [enabled, ms]);
   return now;
 }
+
+/** Every session since `fromMs` (one range query; used by Progress charts). */
+export function useWorkoutsSince(fromMs: number) {
+  const store = useStore();
+  const [logs, setLogs] = useState<WorkoutLog[] | null>(null);
+  useEffect(() => store.workouts.watchSince(fromMs, setLogs), [store, fromMs]);
+  return logs;
+}

@@ -1,4 +1,5 @@
 import type { BodySettings } from './body';
+import type { ActivePlan, RunningSettings } from './running';
 import type { ActiveProgramme, LiftBest, TrainingSettings } from './training';
 
 export type Sex = 'male' | 'female';
@@ -58,6 +59,9 @@ export interface UserProfile {
   liftBests?: Record<string, LiftBest>;
   /** Measurement sites + photo privacy — read via bodySettings(). */
   body?: BodySettings;
+  /** Pace targets, voice coaching and the active running plan — read via runningSettings(). */
+  running?: RunningSettings;
+  yoga?: { plan?: ActivePlan };
   createdAt: number;
   updatedAt: number;
 }

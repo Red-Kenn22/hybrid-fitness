@@ -174,6 +174,12 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
         const logs = await readQuery<WorkoutLog>(query(workoutsCol, where('exerciseIds', 'array-contains', exerciseId)));
         return logs.filter((l) => l.status === 'completed' && l.id !== excludeId);
       },
+      watchSince: (fromMs, cb) =>
+        onSnapshot(
+          query(workoutsCol, where('startedAt', '>=', fromMs), orderBy('startedAt')),
+          (s) => cb(s.docs.map((d) => d.data() as WorkoutLog)),
+          warn('workouts since'),
+        ),
     },
     photos: {
       watchAll: (cb) =>

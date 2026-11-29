@@ -17,6 +17,7 @@ const ProgressScreen = lazy(() => import('./features/progress/ProgressScreen'));
 const SettingsScreen = lazy(() => import('./features/settings/SettingsScreen'));
 const TrainScreen = lazy(() => import('./features/training/TrainScreen'));
 const WorkoutScreen = lazy(() => import('./features/training/WorkoutScreen'));
+const RunScreen = lazy(() => import('./features/training/running/RunScreen'));
 const MeasurementsScreen = lazy(() => import('./features/progress/body/MeasurementsScreen'));
 const PhotosScreen = lazy(() => import('./features/progress/photos/PhotosScreen'));
 const CompareScreen = lazy(() => import('./features/progress/photos/CompareScreen'));
@@ -47,6 +48,7 @@ function ProfileGate() {
           <Route path="/onboarding" element={<EditOnboarding />} />
           {/* Full-screen logger (no bottom nav). */}
           <Route path="/train/session" element={<WorkoutScreen />} />
+          <Route path="/train/run" element={<RunScreen />} />
           <Route path="/progress/photos/camera" element={<CameraScreen />} />
           <Route element={<AppShell />}>
             <Route index element={<TodayScreen />} />
