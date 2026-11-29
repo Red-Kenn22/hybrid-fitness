@@ -1,6 +1,6 @@
-import { CloudOff, Settings } from 'lucide-react';
+import { ChevronLeft, CloudOff, Settings } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Link, Outlet } from 'react-router-dom';
+import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { useProfile } from '../app/StoreProvider';
 import { useAuth } from '../features/auth/AuthProvider';
 import { useOnline } from '../hooks/data';
@@ -43,6 +43,25 @@ export function ScreenHeader({ title, subtitle, actions }: { title: ReactNode; s
           <Settings className="size-5" aria-hidden="true" />
         </Link>
       </div>
+    </header>
+  );
+}
+
+/** Header for a sub-screen: back arrow (history back, or `fallback` on a fresh load) + title. */
+export function SubScreenHeader({ title, fallback, actions }: { title: ReactNode; fallback: string; actions?: ReactNode }) {
+  const navigate = useNavigate();
+  return (
+    <header className="pt-safe flex items-center gap-1 pb-2">
+      <button
+        type="button"
+        aria-label="Back"
+        onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate(fallback, { replace: true }))}
+        className="mt-3 -ml-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-surface-2"
+      >
+        <ChevronLeft className="size-6" aria-hidden="true" />
+      </button>
+      <h1 className="min-w-0 flex-1 truncate pt-3 text-2xl font-extrabold tracking-tight">{title}</h1>
+      {actions && <div className="flex items-center pt-3">{actions}</div>}
     </header>
   );
 }

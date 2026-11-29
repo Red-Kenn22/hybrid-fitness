@@ -65,6 +65,16 @@ Deploy the training composite index in [`firestore.indexes.json`](firestore.inde
   - **Units:** values are normalised to per 100 g, using kJ × 0.239006 when kcal is missing.
 - **Dates.** Day keys use the local calendar day (never `toISOString()`) and display as DD/MM/YYYY.
 
+## Body measurements & progress photos
+
+- **Body measurements** (Progress → Body measurements): waist, hips, chest, arms, thighs, plus optional neck, shoulders and calves. View 7/30/90/365-day windows with average, change and all-time change, a chart with a least-squares trend line, and an editable history.
+  - Stored on that day's `dailyLogs` document (`metrics.body`), with a `hasBody` flag so only measured days are read. Phase 1 `waistCm`/`hipCm` values are migrated automatically.
+- **Progress photos**: front, side and back.
+  - **Camera:** shows a faint "ghost" of your last photo in the same pose to help you line up, with a 3 s/10 s self-timer. You can also add photos from your gallery.
+  - **Compare:** any two dates side by side or with a wipe slider, along with the weight and tape changes between them.
+  - **Storage:** no Cloud Storage. Each photo is compressed on the phone and saved as Firestore `Bytes`: a ~10 KB thumbnail in `progressPhotos/{id}` and the full image (<850 KB) in `progressPhotoData/{id}`.
+  - **Cost:** about 200 KB per photo, so thousands fit in the free 1 GiB.
+
 ## Training (Phase 2a)
 
 - **Train tab.** Choose a programme: 3/4/5-day Progressive Strength or the 20-min Time-Crunch. Pick gym or home; home mode swaps each exercise for the nearest home-friendly alternative automatically.

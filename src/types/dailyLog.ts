@@ -1,3 +1,5 @@
+import type { BodyMeasurements } from './body';
+
 export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'snacks';
 
 export const MEAL_SLOTS: readonly MealSlot[] = ['breakfast', 'lunch', 'dinner', 'snacks'];
@@ -36,7 +38,11 @@ export interface DailyMetrics {
   weightKg?: number;
   steps?: number;
   waterMl?: number;
+  /** Body circumferences in cm (read via bodyOf(), which also folds in the legacy fields). */
+  body?: BodyMeasurements;
+  /** @deprecated Phase 1 field — migrated into `body.waist`. */
   waistCm?: number;
+  /** @deprecated Phase 1 field — migrated into `body.hips`. */
   hipCm?: number;
 }
 
@@ -57,5 +63,7 @@ export interface DailyLog {
   metrics: DailyMetrics;
   habits: Record<string, boolean>;
   cycle?: CycleCheckIn;
+  /** True when `metrics.body` has at least one value — lets Firestore fetch only measured days. */
+  hasBody?: boolean;
   updatedAt: number;
 }

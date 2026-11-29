@@ -84,3 +84,9 @@ export function relativeDayLabel(key: string, today: string = todayKey()): strin
   if (diff === 1) return 'Tomorrow';
   return formatFriendly(key);
 }
+
+/** "Nov 26" — month axis label for long chart ranges. */
+export function formatMonthYearShort(key: string): string {
+  const d = parseDateKey(key);
+  return `${MONTHS[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`;
+}

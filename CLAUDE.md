@@ -35,12 +35,16 @@ users/{uid}                         # UserProfile (biometrics, targets, habitsCo
 ├── mealPlans/{YYYY-Www}            # MealPlan (7-day slots + aisle-grouped shoppingList)
 ├── programmes/{progId}             # Custom/active overrides of bundled training programmes
 ├── workoutLogs/{logId}             # Completed strength/HYROX/running/yoga session
-└── cycles/{cycleId}                # Period startDate, endDate, lengthDays
+├── cycles/{cycleId}                # Period startDate, endDate, lengthDays
+├── progressPhotos/{photoId}        # Photo metadata (date, pose) + ~10 KB thumbnail as Firestore Bytes
+└── progressPhotoData/{photoId}     # Full-size compressed image as Bytes (<850 KB, read one at a time)
 ```
 
 ### Key Schema Rules
 - **Snapshot macros on log entries:** When adding a food or recipe to `dailyLogs/{YYYY-MM-DD}.meals`, copy its computed `kcal`, `proteinG`, `carbsG`, `fatG`, `fibreG` onto the entry so historical days never mutate if a food item is edited later.
 - **Keep `totals` denormalized on `dailyLogs`:** Recompute `totals` client-side on every meal add/edit/delete before writing the document.
+- **Body measurements live on `dailyLogs`:** `metrics.body` (cm per site) plus a top-level `hasBody: true` flag so the measurements screen queries only measured days.
+- **Progress photos without Cloud Storage:** images are resized/compressed on-device (WebP, JPEG fallback) and stored as Firestore `Bytes`, with the thumbnail and the full image in separate collections so galleries never download full photos.
 - **Top-level `exerciseIds: string[]` on `workoutLogs`:** Required to query previous performance ("Last time: 65kg x 8") using a single Firestore `array-contains` query ordered by `startedAt desc`.
 - **Single-user Security Rules:**
 ```javascript

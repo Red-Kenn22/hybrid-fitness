@@ -9,6 +9,7 @@ import { useProfile } from '../../app/StoreProvider';
 import { ScreenHeader } from '../../components/AppShell';
 import { Button, Card, SectionTitle, Segmented } from '../../components/ui';
 import { ageOn, ACTIVITY_LABELS, GOAL_LABELS } from '../../engines/macros';
+import { bodySettings } from '../../engines/measurements';
 import { useAuth } from '../auth/AuthProvider';
 import { CycleSettingsFields, HabitsEditor } from '../auth/onboarding/forms';
 
@@ -23,6 +24,7 @@ export default function SettingsScreen() {
   const training = trainingSettings(profile);
   const setTraining = (patch: Partial<TrainingSettings>) => saveProfile({ ...profile, training: { ...training, ...patch } });
   const { canInstall, install } = useInstallPrompt();
+  const body = bodySettings(profile);
 
   return (
     <div className="flex flex-col gap-4">
@@ -102,6 +104,22 @@ export default function SettingsScreen() {
             <Download className="size-4" aria-hidden="true" /> Install app on this phone
           </Button>
         )}
+      </Card>
+
+      <Card className="flex flex-col gap-3">
+        <SectionTitle>Progress photos</SectionTitle>
+        <Segmented
+          value={body.blurPhotos ? 'blur' : 'show'}
+          onChange={(v) => saveProfile({ ...profile, body: { ...body, blurPhotos: v === 'blur' } })}
+          options={[
+            { value: 'show', label: 'Show thumbnails' },
+            { value: 'blur', label: 'Blur thumbnails' },
+          ]}
+        />
+        <p className="text-xs text-muted">
+          Blurring hides photo previews in lists, which helps when you open the app in public. Tap a photo to see it. Photos are stored
+          privately in your account{auth.mode === 'demo' ? ' (in this browser while in Demo Mode)' : ''}.
+        </p>
       </Card>
 
       <Card className="flex flex-col gap-3">

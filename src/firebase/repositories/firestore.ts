@@ -1,4 +1,5 @@
 import {
+  Bytes,
   collection,
   deleteDoc,
   doc,
@@ -12,11 +13,13 @@ import {
   query,
   setDoc,
   where,
+  writeBatch,
   type DocumentReference,
   type Firestore,
   type Query,
 } from 'firebase/firestore';
-import type { CycleRecord, DailyLog, FoodItem, UserProfile, WorkoutLog } from '../../types';
+import { bodyOf, withBody } from '../../engines/measurements';
+import type { CycleRecord, DailyLog, FoodItem, ProgressPhoto, UserProfile, WorkoutLog } from '../../types';
 import type { DataStore } from './types';
 
 const warn = (what: string) => (err: unknown) => console.warn(`[firestore] ${what} listener error`, err);
@@ -49,12 +52,43 @@ async function readQuery<T>(q: Query): Promise<T[]> {
   }
 }
 
+/** Firestore stores binary as `Bytes`; the app works with Blobs. */
+async function toBytes(blob: Blob): Promise<Bytes> {
+  return Bytes.fromUint8Array(new Uint8Array(await blob.arrayBuffer()));
+}
+function toBlob(bytes: Bytes, type: string): Blob {
+  return new Blob([bytes.toUint8Array() as Uint8Array<ArrayBuffer>], { type });
+}
+
+type PhotoDoc = Omit<ProgressPhoto, 'thumb'> & { thumb: Bytes; thumbType: string };
+interface PhotoDataDoc {
+  id: string;
+  image: Bytes;
+  type: string;
+  bytes: number;
+}
+
 export function createFirestoreStore(db: Firestore, uid: string): DataStore {
   const userRef = doc(db, 'users', uid);
   const dailyLogsCol = collection(userRef, 'dailyLogs');
   const foodsCol = collection(userRef, 'foods');
   const cyclesCol = collection(userRef, 'cycles');
   const workoutsCol = collection(userRef, 'workoutLogs');
+  const photosCol = collection(userRef, 'progressPhotos');
+  const photoDataCol = collection(userRef, 'progressPhotoData');
+
+  // Phase 1 stored waist/hips as metrics.waistCm / hipCm without the hasBody flag. Rewrite
+  // those days once per session so the `hasBody == true` query finds them.
+  let migrated = false;
+  const migrateLegacyBody = async () => {
+    if (migrated) return;
+    migrated = true;
+    const found = new Map<string, DailyLog>();
+    for (const field of ['metrics.waistCm', 'metrics.hipCm']) {
+      (await readQuery<DailyLog>(query(dailyLogsCol, where(field, '>', 0)))).forEach((l) => found.set(l.date, l));
+    }
+    found.forEach((l) => void setDoc(doc(dailyLogsCol, l.date), withBody(l, bodyOf(l.metrics))).catch(() => undefined));
+  };
 
   return {
     mode: 'firebase',
@@ -84,6 +118,14 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
         ),
       get: (date) => readDoc<DailyLog>(doc(dailyLogsCol, date)),
       save: (log) => setDoc(doc(dailyLogsCol, log.date), log),
+      watchMeasured: (cb) => {
+        void migrateLegacyBody();
+        return onSnapshot(
+          query(dailyLogsCol, where('hasBody', '==', true)),
+          (s) => cb(s.docs.map((d) => d.data() as DailyLog).sort((a, b) => a.date.localeCompare(b.date))),
+          warn('measured days'),
+        );
+      },
     },
     foods: {
       watchAll: (cb) =>
@@ -131,6 +173,45 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
       allWithExercise: async (exerciseId, excludeId) => {
         const logs = await readQuery<WorkoutLog>(query(workoutsCol, where('exerciseIds', 'array-contains', exerciseId)));
         return logs.filter((l) => l.status === 'completed' && l.id !== excludeId);
+      },
+    },
+    photos: {
+      watchAll: (cb) =>
+        onSnapshot(
+          query(photosCol, orderBy('takenAt', 'desc')),
+          (s) =>
+            cb(
+              s.docs.map((d) => {
+                const { thumb, thumbType, ...rest } = d.data() as PhotoDoc;
+                return { ...rest, thumb: toBlob(thumb, thumbType) };
+              }),
+            ),
+          warn('photos'),
+        ),
+      getImage: async (id) => {
+        const d = await readDoc<PhotoDataDoc>(doc(photoDataCol, id));
+        return d ? toBlob(d.image, d.type) : null;
+      },
+      save: async (photo, image) => {
+        const { thumb, ...rest } = photo;
+        const [thumbBytes, imageBytes] = await Promise.all([toBytes(thumb), toBytes(image)]);
+        const batch = writeBatch(db);
+        const meta: PhotoDoc = { ...rest, thumb: thumbBytes, thumbType: thumb.type };
+        const data: PhotoDataDoc = { id: photo.id, image: imageBytes, type: image.type, bytes: image.size };
+        batch.set(doc(photosCol, photo.id), meta);
+        batch.set(doc(photoDataCol, photo.id), data);
+        await batch.commit();
+      },
+      update: async (photo) => {
+        const { thumb, ...rest } = photo;
+        const meta: PhotoDoc = { ...rest, thumb: await toBytes(thumb), thumbType: thumb.type };
+        await setDoc(doc(photosCol, photo.id), meta);
+      },
+      remove: async (id) => {
+        const batch = writeBatch(db);
+        batch.delete(doc(photosCol, id));
+        batch.delete(doc(photoDataCol, id));
+        await batch.commit();
       },
     },
   };

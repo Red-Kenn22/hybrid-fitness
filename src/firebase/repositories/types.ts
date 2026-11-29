@@ -1,4 +1,4 @@
-import type { CycleRecord, DailyLog, FoodItem, UserProfile, WorkoutLog } from '../../types';
+import type { CycleRecord, DailyLog, FoodItem, ProgressPhoto, UserProfile, WorkoutLog } from '../../types';
 
 export type AppMode = 'firebase' | 'demo';
 export type Unsubscribe = () => void;
@@ -22,6 +22,8 @@ export interface DataStore {
     watchRange(from: string, to: string, cb: (logs: DailyLog[]) => void): Unsubscribe;
     get(date: string): Promise<DailyLog | null>;
     save(log: DailyLog): Promise<void>;
+    /** Every day with body measurements (`hasBody == true`), sorted ascending. */
+    watchMeasured(cb: (logs: DailyLog[]) => void): Unsubscribe;
   };
   foods: {
     /** Personal food cache, most recently used first. */
@@ -50,6 +52,16 @@ export interface DataStore {
     lastWithExercise(exerciseId: string, excludeId?: string): Promise<WorkoutLog | null>;
     /** All completed sessions containing an exercise (single-field array-contains index). */
     allWithExercise(exerciseId: string, excludeId?: string): Promise<WorkoutLog[]>;
+  };
+  photos: {
+    /** Metadata + thumbnails, newest first. Full images are fetched one at a time. */
+    watchAll(cb: (photos: ProgressPhoto[]) => void): Unsubscribe;
+    getImage(id: string): Promise<Blob | null>;
+    /** Saves metadata and the full image (separate documents, one batch). */
+    save(photo: ProgressPhoto, image: Blob): Promise<void>;
+    /** Metadata-only update (date / pose). */
+    update(photo: ProgressPhoto): Promise<void>;
+    remove(id: string): Promise<void>;
   };
 }
 

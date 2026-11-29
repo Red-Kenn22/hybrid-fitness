@@ -1,5 +1,5 @@
 import { isFirebaseConfigured } from '../config';
-import { bulkLoadLocalStore, clearLocalStore, createLocalStore } from './local';
+import { bulkLoadLocalPhotos, bulkLoadLocalStore, clearLocalStore, createLocalStore } from './local';
 import type { AppMode, DataStore } from './types';
 
 export type { AppMode, DataStore, Unsubscribe } from './types';
@@ -22,6 +22,13 @@ export async function seedDemoData(): Promise<void> {
   const { buildDemoData } = await import('./seed');
   await clearLocalStore();
   await bulkLoadLocalStore(buildDemoData());
+  // Drawn placeholder photos need a canvas; skip quietly if that fails.
+  try {
+    const { buildDemoPhotos } = await import('./seedPhotos');
+    await bulkLoadLocalPhotos(await buildDemoPhotos());
+  } catch (err) {
+    console.warn('[seed] demo photos skipped', err);
+  }
 }
 
 export { clearLocalStore, hasLocalProfile } from './local';

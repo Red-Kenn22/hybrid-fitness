@@ -1,11 +1,12 @@
 import { addDays, diffDays, todayKey } from '../../engines/dates';
 import { macrosForGrams, sumMacros } from '../../engines/macros';
 import { getCycleStatus, SYMPTOM_OPTIONS } from '../../engines/cycle';
+import { withBody } from '../../engines/measurements';
 import { incrementFor, suggestNext } from '../../engines/overload';
 import { DEFAULT_TRAINING, getExercise, getProgramme } from '../../data/training';
 import { SUGGESTED_HABITS, targetsFor } from '../../lib/profileDefaults';
 import { finishSession, sessionFromDay } from '../../lib/workouts';
-import type { CycleRecord, DailyLog, FoodItem, LiftBest, LoggedSet, MealEntry, MealSlot, UserProfile, WorkoutLog } from '../../types';
+import type { BodyMeasurements, CycleRecord, DailyLog, FoodItem, LiftBest, LoggedSet, MealEntry, MealSlot, UserProfile, WorkoutLog } from '../../types';
 import { DEMO_UID } from './local';
 
 /** Small deterministic PRNG so demo data looks the same on every reset. */
@@ -124,8 +125,30 @@ export function buildDemoData(now: Date = new Date()) {
     endDate: addDays(startDate, i % 2 ? 4 : 5),
   }));
 
+  // Tape measurements: slow recomposition over ~6 months (waist down, arms slightly up) + noise.
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const noise = (amp: number) => (rand() - 0.5) * amp;
+  const bodyAt = (daysAgo: number): BodyMeasurements => {
+    const thigh = 55.8 + daysAgo * 0.01 + noise(0.5);
+    const bicep = 27.6 - daysAgo * 0.002 + noise(0.3);
+    return {
+      waist: r1(76.3 + daysAgo * 0.028 + noise(1.2)),
+      hips: r1(98.8 + daysAgo * 0.012 + noise(0.8)),
+      chest: r1(90.5 + daysAgo * 0.008 + noise(0.6)),
+      thighL: r1(thigh),
+      thighR: r1(thigh - 0.4 + noise(0.2)),
+      bicepL: r1(bicep),
+      bicepR: r1(bicep + 0.2 + noise(0.2)),
+    };
+  };
+
   const dailyLogs: DailyLog[] = [];
   const DAYS = 42;
+  // Older measurement-only days (fortnightly) before the detailed 6 weeks.
+  for (let d = 182; d >= DAYS + 7; d -= 14) {
+    const date = addDays(today, -d);
+    dailyLogs.push(withBody({ date, meals: [], totals: sumMacros([]), metrics: {}, habits: {}, updatedAt: ts - d * 86_400_000 }, bodyAt(d)));
+  }
   for (let i = DAYS - 1; i >= 0; i--) {
     const date = addDays(today, -i);
     const isToday = i === 0;
@@ -161,17 +184,14 @@ export function buildDemoData(now: Date = new Date()) {
       metrics.waterMl = 750;
       metrics.steps = 3120;
     }
-    if (i % 7 === 0) {
-      metrics.waistCm = Math.round((76.5 - (DAYS - i) * 0.04 + (rand() - 0.5) * 0.4) * 10) / 10;
-      metrics.hipCm = Math.round((99.5 - (DAYS - i) * 0.02 + (rand() - 0.5) * 0.4) * 10) / 10;
-    }
 
     const habits: Record<string, boolean> = {};
     habitsConfig.forEach((h) => {
       habits[h.id] = isToday ? rand() > 0.6 : rand() > 0.3;
     });
 
-    const log: DailyLog = { date, meals, totals: sumMacros(meals), metrics, habits, updatedAt: ts - i * 86_400_000 };
+    let log: DailyLog = { date, meals, totals: sumMacros(meals), metrics, habits, updatedAt: ts - i * 86_400_000 };
+    if (i % 7 === 1) log = withBody(log, bodyAt(i));
 
     // Cycle check-ins on period days of logged cycles.
     const cycle = cycles.find((c) => date >= c.startDate && c.endDate !== undefined && date <= c.endDate);

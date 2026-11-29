@@ -1,3 +1,4 @@
+import type { BodySettings } from './body';
 import type { ActiveProgramme, LiftBest, TrainingSettings } from './training';
 
 export type Sex = 'male' | 'female';
@@ -55,6 +56,8 @@ export interface UserProfile {
   training?: TrainingSettings;
   /** exerciseId → best e1RM so far; updated when a workout is finished. */
   liftBests?: Record<string, LiftBest>;
+  /** Measurement sites + photo privacy — read via bodySettings(). */
+  body?: BodySettings;
   createdAt: number;
   updatedAt: number;
 }

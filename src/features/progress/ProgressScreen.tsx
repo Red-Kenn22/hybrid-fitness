@@ -6,7 +6,7 @@ import { Card, EmptyState, Segmented, SectionTitle, Spinner } from '../../compon
 import { addDays, formatUK } from '../../engines/dates';
 import { rollingAverage, weeklyRateOfChange } from '../../engines/macros';
 import { useLogRange } from '../../hooks/data';
-import { MeasurementsCard } from './MeasurementsCard';
+import { BodySummaryCard, PhotosSummaryCard } from './BodyCards';
 import { WeightTrendChart } from './WeightTrendChart';
 
 type Range = '30' | '90' | '180';
@@ -102,7 +102,8 @@ export default function ProgressScreen() {
             )}
           </Card>
 
-          <MeasurementsCard logs={logs} today={today} />
+          <BodySummaryCard />
+          <PhotosSummaryCard />
         </>
       )}
     </div>

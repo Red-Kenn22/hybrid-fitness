@@ -17,6 +17,10 @@ const ProgressScreen = lazy(() => import('./features/progress/ProgressScreen'));
 const SettingsScreen = lazy(() => import('./features/settings/SettingsScreen'));
 const TrainScreen = lazy(() => import('./features/training/TrainScreen'));
 const WorkoutScreen = lazy(() => import('./features/training/WorkoutScreen'));
+const MeasurementsScreen = lazy(() => import('./features/progress/body/MeasurementsScreen'));
+const PhotosScreen = lazy(() => import('./features/progress/photos/PhotosScreen'));
+const CompareScreen = lazy(() => import('./features/progress/photos/CompareScreen'));
+const CameraScreen = lazy(() => import('./features/progress/photos/CameraScreen'));
 
 function FullScreenSpinner() {
   return (
@@ -43,12 +47,16 @@ function ProfileGate() {
           <Route path="/onboarding" element={<EditOnboarding />} />
           {/* Full-screen logger (no bottom nav). */}
           <Route path="/train/session" element={<WorkoutScreen />} />
+          <Route path="/progress/photos/camera" element={<CameraScreen />} />
           <Route element={<AppShell />}>
             <Route index element={<TodayScreen />} />
             <Route path="food" element={<NutritionScreen />} />
             <Route path="train" element={<TrainScreen />} />
             <Route path="cycle" element={profile.cycleSettings.enabled ? <CycleScreen /> : <Navigate to="/" replace />} />
             <Route path="progress" element={<ProgressScreen />} />
+            <Route path="progress/measurements" element={<MeasurementsScreen />} />
+            <Route path="progress/photos" element={<PhotosScreen />} />
+            <Route path="progress/photos/compare" element={<CompareScreen />} />
             <Route path="settings" element={<SettingsScreen />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
