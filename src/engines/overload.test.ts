@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { LoggedExercise, LoggedSet } from '../types';
+import type { LoggedExercise, LoggedSet, WorkoutLog } from '../types';
 import {
   bestSet,
   detectPRs,
   epley1RM,
   formatSets,
   incrementFor,
+  recomputeLiftBest,
   roundToIncrement,
   sessionVolumeKg,
   suggestNext,
@@ -53,7 +54,7 @@ describe('working sets, best set and volume', () => {
   });
 });
 
-describe('detectPRs', () => {
+describe('detectPRs and recomputeLiftBest', () => {
   const session: LoggedExercise[] = [
     { key: 'a', exerciseId: 'bench-press', sets: [s(80, 8)] }, // e1RM 101.3
     { key: 'b', exerciseId: 'barbell-row', sets: [s(60, 8)] }, // 76
@@ -79,6 +80,29 @@ describe('detectPRs', () => {
     ];
     expect(detectPRs(repeated, new Map([['bench-press', 100]]))[0]?.e1rmKg).toBe(102);
   });
+
+  it('recomputes the best e1RM across completed workouts after deletion', () => {
+    const mkLog = (id: string, date: string, weight: number, status: WorkoutLog['status'] = 'completed'): WorkoutLog => ({
+      id,
+      kind: 'strength',
+      name: 'Upper',
+      status,
+      startedAt: 0,
+      date,
+      exerciseIds: ['bench-press'],
+      exercises: [{ key: 'k', exerciseId: 'bench-press', sets: [s(weight, 5)] }],
+      totalVolumeKg: weight * 5,
+      prs: [],
+      updatedAt: 0,
+    });
+    const best = recomputeLiftBest('bench-press', [
+      mkLog('1', '2026-11-01', 60),
+      mkLog('2', '2026-11-08', 65),
+      mkLog('3', '2026-11-10', 100, 'active'), // ignored
+    ]);
+    expect(best).toEqual({ weightKg: 65, reps: 5, e1rmKg: 75.8, date: '2026-11-08' });
+    expect(recomputeLiftBest('bench-press', [])).toBeNull();
+  });
 });
 
 describe('increments and rounding', () => {
@@ -87,7 +111,8 @@ describe('increments and rounding', () => {
   it('maps equipment to increments', () => {
     expect(incrementFor('barbell', settings)).toBe(2.5);
     expect(incrementFor('kettlebell', settings)).toBe(2);
-    expect(incrementFor('cable', settings)).toBe(5);
+    expect(incrementFor('cable', settings)).toBe(2.5);
+    expect(incrementFor('machine', settings)).toBe(5);
     expect(incrementFor('bodyweight', settings)).toBe(0);
   });
 
@@ -110,6 +135,17 @@ describe('suggestNext (double progression)', () => {
     });
   });
 
+  it('holds weight when top reps were ground out above target RPE', () => {
+    const res = suggestNext(rx, [s(60, 8), s(60, 8), s(60, 8, { rpe: 10 })], 2.5, { targetRpe: 8 });
+    expect(res).toMatchObject({ kind: 'repeat', weightKg: 60, targetReps: 8 });
+    expect(res.label).toContain('RPE ≤ 8');
+  });
+
+  it('still increases weight when logged RPE is on target', () => {
+    const res = suggestNext(rx, [s(60, 8), s(60, 8), s(60, 8, { rpe: 8 })], 2.5, { targetRpe: 8 });
+    expect(res).toMatchObject({ kind: 'increase', weightKg: 62.5, targetReps: 6 });
+  });
+
   it('repeats the weight and adds a rep when within range', () => {
     expect(suggestNext(rx, [s(60, 8), s(60, 7), s(60, 6)], 2.5)).toMatchObject({ kind: 'repeat', weightKg: 60, targetReps: 7 });
   });
@@ -122,9 +158,27 @@ describe('suggestNext (double progression)', () => {
     expect(suggestNext(rx, [s(60, 5), s(60, 4)], 2.5)).toMatchObject({ kind: 'decrease', weightKg: 55 });
   });
 
-  it('progresses reps for bodyweight work', () => {
+  it('progresses reps for bodyweight work and load for weighted bodyweight work', () => {
     expect(suggestNext({ repMin: 8, repMax: 12 }, [s(undefined, 10), s(undefined, 9)], 0)).toMatchObject({ kind: 'reps', targetReps: 10 });
     expect(suggestNext({ repMin: 8, repMax: 12 }, [s(undefined, 12), s(undefined, 12)], 0).label).toMatch(/add load/);
+    expect(suggestNext({ repMin: 6, repMax: 10 }, [s(10, 10), s(10, 10)], 0)).toMatchObject({
+      kind: 'increase',
+      weightKg: 12.5,
+      targetReps: 6,
+    });
+  });
+
+  it('uses seconds and 5 s steps for time-mode exercises', () => {
+    expect(suggestNext({ repMin: 30, repMax: 45 }, [], 0, { mode: 'time' })).toMatchObject({
+      kind: 'none',
+      label: 'Aim for 30–45 s',
+    });
+    expect(suggestNext({ repMin: 30, repMax: 45 }, [s(undefined, 35), s(undefined, 30)], 0, { mode: 'time' })).toMatchObject({
+      kind: 'reps',
+      targetReps: 35,
+      label: 'Aim for 35 s per set',
+    });
+    expect(suggestNext({ repMin: 30, repMax: 45 }, [s(undefined, 45), s(undefined, 45)], 0, { mode: 'time' }).label).toContain('45 s+');
   });
 
   it('gives the rep range when there is no history', () => {

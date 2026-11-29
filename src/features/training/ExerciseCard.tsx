@@ -76,6 +76,12 @@ export function ExerciseCard({
   onRemove: () => void;
 }) {
   const [confirmRemove, setConfirmRemove] = useState(false);
+  useEffect(() => {
+    if (!confirmRemove) return;
+    const id = window.setTimeout(() => setConfirmRemove(false), 4000);
+    return () => window.clearTimeout(id);
+  }, [confirmRemove]);
+
   const rx = logged.prescription;
   const isTime = exercise.mode === 'time';
   const prevSets = lastSetsFor(last, logged.exerciseId).filter((s) => !s.warmup);
@@ -124,7 +130,6 @@ export function ExerciseCard({
           <IconButton
             label={confirmRemove ? `Confirm remove ${exercise.name}` : `Remove ${exercise.name}`}
             onClick={() => (confirmRemove ? onRemove() : setConfirmRemove(true))}
-            onBlur={() => setConfirmRemove(false)}
             className={confirmRemove ? 'bg-danger/15' : ''}
           >
             <Trash2 className={cx('size-5', confirmRemove ? 'text-danger' : 'text-muted')} />
@@ -153,7 +158,7 @@ export function ExerciseCard({
       <div className="grid grid-cols-[2.25rem_minmax(0,1fr)_4.5rem_4rem_2.75rem] items-center gap-x-2 gap-y-1.5 px-3 pb-2 text-center">
         <span className="text-[11px] font-semibold text-muted">SET</span>
         <span className="text-[11px] font-semibold text-muted">PREV</span>
-        <span className="text-[11px] font-semibold text-muted">KG</span>
+        <span className="text-[11px] font-semibold text-muted">{exercise.equipment === 'dumbbell' ? 'KG (EA)' : 'KG'}</span>
         <span className="text-[11px] font-semibold text-muted">{isTime ? 'SEC' : 'REPS'}</span>
         <span />
         {logged.sets.map((s, i) => {

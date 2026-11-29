@@ -1,8 +1,8 @@
 import { ArrowLeft, Clock, Dumbbell, Home } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button, IconButton, Segmented, cx } from '../../components/ui';
-import { getExercise, PROGRAMMES, resolveForLocation } from '../../data/training';
+import { getExercise, PROGRAMMES, resolveDayExercises } from '../../data/training';
 import type { Programme, TrainingLocation } from '../../types';
 
 export function ProgrammeSheet({
@@ -20,6 +20,10 @@ export function ProgrammeSheet({
 }) {
   const [selected, setSelected] = useState<Programme | null>(null);
   const [location, setLocation] = useState<TrainingLocation>(initialLocation);
+
+  useEffect(() => {
+    if (open) setLocation(initialLocation);
+  }, [open, initialLocation]);
 
   const close = () => {
     setSelected(null);
@@ -67,32 +71,35 @@ export function ProgrammeSheet({
               { value: 'home', label: 'Home (auto-swaps)' },
             ]}
           />
-          {selected.days.map((d) => (
-            <div key={d.id} className="rounded-2xl bg-surface-2/50 p-3">
-              <p className="font-semibold">{d.name}</p>
-              <p className="mb-2 text-xs text-muted">{d.focus}</p>
-              <ul className="flex flex-col gap-1 text-sm">
-                {d.exercises.map((rx, i) => {
-                  const id = resolveForLocation(rx.exerciseId, location);
-                  const ex = getExercise(id);
-                  return (
-                    <li key={`${rx.exerciseId}${i}`} className="flex justify-between gap-2">
-                      <span className="truncate">
-                        {rx.group && <span className="mr-1 text-xs font-bold text-muted">{rx.group}</span>}
-                        {ex?.name}
-                        {id !== rx.exerciseId && <span className="text-xs text-accent"> · home swap</span>}
-                      </span>
-                      <span className="shrink-0 text-muted tabular-nums">
-                        {rx.sets}×{rx.repMin === rx.repMax ? rx.repMin : `${rx.repMin}–${rx.repMax}`}
-                        {ex?.mode === 'time' ? 's' : ''}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-              {d.finisher && <p className="mt-2 text-xs text-muted">Finisher: {d.finisher.description}</p>}
-            </div>
-          ))}
+          {selected.days.map((d) => {
+            const resolved = resolveDayExercises(d.exercises, location);
+            return (
+              <div key={d.id} className="rounded-2xl bg-surface-2/50 p-3">
+                <p className="font-semibold">{d.name}</p>
+                <p className="mb-2 text-xs text-muted">{d.focus}</p>
+                <ul className="flex flex-col gap-1 text-sm">
+                  {d.exercises.map((rx, i) => {
+                    const id = resolved[i] ?? rx.exerciseId;
+                    const ex = getExercise(id);
+                    return (
+                      <li key={`${rx.exerciseId}${i}`} className="flex justify-between gap-2">
+                        <span className="truncate">
+                          {rx.group && <span className="mr-1 text-xs font-bold text-muted">{rx.group}</span>}
+                          {ex?.name}
+                          {id !== rx.exerciseId && <span className="text-xs text-accent"> · home swap</span>}
+                        </span>
+                        <span className="shrink-0 text-muted tabular-nums">
+                          {rx.sets}×{rx.repMin === rx.repMax ? rx.repMin : `${rx.repMin}–${rx.repMax}`}
+                          {ex?.mode === 'time' ? 's' : ''}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {d.finisher && <p className="mt-2 text-xs text-muted">Finisher: {d.finisher.description}</p>}
+              </div>
+            );
+          })}
         </div>
       ) : (
         <ul className="flex flex-col gap-2">

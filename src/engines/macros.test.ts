@@ -3,11 +3,13 @@ import {
   ageOn,
   bmrMifflinStJeor,
   calculateTargets,
+  calorieBudgetState,
   kcalFromMacros,
   macrosForGrams,
   rollingAverage,
   scaleMacros,
   sumMacros,
+  targetWarnings,
   tdee,
   weeklyRateOfChange,
 } from './macros';
@@ -151,5 +153,38 @@ describe('rollingAverage', () => {
     ]);
     // trend: 80 → 79 over 14 days = −0.5 kg/week
     expect(weeklyRateOfChange(r)).toBe(-0.5);
+  });
+});
+
+describe('targetWarnings and calorieBudgetState', () => {
+  it('flags adolescent deficits, below-BMR targets, low carbs and high-BMI protein', () => {
+    const teenInput = { sex: 'female' as const, weightKg: 52, heightCm: 160, age: 16, activity: 'sedentary' as const, goal: 'fatLossAggressive' as const };
+    const teenRes = calculateTargets(teenInput);
+    const teenW = targetWarnings(teenInput, teenRes);
+    expect(teenW.some((w) => w.includes('adults (18+)'))).toBe(true);
+    expect(teenW.some((w) => w.includes('BMR'))).toBe(true);
+
+    const lowCarbInput = {
+      sex: 'female' as const,
+      weightKg: 75,
+      heightCm: 165,
+      age: 30,
+      activity: 'light' as const,
+      goal: 'fatLossAggressive' as const,
+      proteinPerKg: 2.2,
+    };
+    const lowCarbRes = calculateTargets(lowCarbInput);
+    expect(targetWarnings(lowCarbInput, lowCarbRes).some((w) => w.includes('2 g/kg'))).toBe(true);
+
+    const highBmiInput = { sex: 'male' as const, weightKg: 115, heightCm: 175, age: 35, activity: 'moderate' as const, goal: 'fatLoss' as const, proteinPerKg: 1.8 };
+    const highBmiRes = calculateTargets(highBmiInput);
+    expect(targetWarnings(highBmiInput, highBmiRes).some((w) => w.includes('higher bodyweights'))).toBe(true);
+  });
+
+  it('gives a +5% (min 50 kcal) grace band above target before flagging over', () => {
+    expect(calorieBudgetState(1800, 2000)).toBe('under');
+    expect(calorieBudgetState(2000, 2000)).toBe('under');
+    expect(calorieBudgetState(2080, 2000)).toBe('near'); // +4%
+    expect(calorieBudgetState(2150, 2000)).toBe('over'); // +7.5%
   });
 });

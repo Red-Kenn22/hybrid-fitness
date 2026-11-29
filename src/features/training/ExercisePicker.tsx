@@ -1,5 +1,5 @@
 import { ArrowLeft, ChevronRight } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button, EmptyState, IconButton, Segmented, TextField } from '../../components/ui';
 import { mediaUrl, searchExercises, swapOptions } from '../../data/training';
@@ -29,6 +29,10 @@ export function ExercisePicker({
   const [query, setQuery] = useState('');
   const [location, setLocation] = useState<TrainingLocation>(initialLocation);
   const [preview, setPreview] = useState<Exercise | null>(null);
+
+  useEffect(() => {
+    if (open) setLocation(initialLocation);
+  }, [open, initialLocation]);
 
   const close = () => {
     setPreview(null);

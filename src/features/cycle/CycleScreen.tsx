@@ -7,6 +7,7 @@ import { Button, Card, IconButton, SectionTitle, Spinner, TextField } from '../.
 import {
   estimateCycleLength,
   estimatePeriodLength,
+  extendedLateNote,
   getCycleStatus,
   PHASE_CUES,
   PHASE_LABELS,
@@ -33,6 +34,7 @@ export default function CycleScreen() {
 
   const settings = profile.cycleSettings;
   const status = getCycleStatus(today, cycles, settings, today);
+  const lateNote = status ? extendedLateNote(status) : null;
   const open = openPeriod(cycles);
   const estimate = estimateCycleLength(cycles, settings.defaultCycleLength);
   const periodLen = estimatePeriodLength(cycles, settings.defaultPeriodLength);
@@ -61,6 +63,7 @@ export default function CycleScreen() {
               : `Next period predicted ${formatUK(status.nextPeriodStart)} — in ${status.daysUntilNextPeriod} day${status.daysUntilNextPeriod === 1 ? '' : 's'}.`}
           </p>
           <p className="mt-2 text-sm text-muted">{PHASE_CUES[status.phase].training}</p>
+          {lateNote && <p className="mt-3 rounded-xl bg-fat/15 p-3 text-xs text-fat">{lateNote}</p>}
         </Card>
       ) : (
         <Card>

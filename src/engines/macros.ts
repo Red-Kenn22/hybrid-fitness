@@ -176,3 +176,57 @@ export function weeklyRateOfChange(trend: readonly TrendPoint[]): number | null 
   const days = diffDays(first.date, last.date);
   return Math.round(((last.avg - first.avg) / days) * 7 * 100) / 100;
 }
+
+export const MIN_ADULT_KCAL_FEMALE = 1200;
+export const MIN_ADULT_KCAL_MALE = 1500;
+
+/**
+ * Non-blocking coaching notes for calculated macro targets (adolescent caution, below-BMR /
+ * low energy availability risk, low carbs for active training, high-BMI protein scaling).
+ */
+export function targetWarnings(input: TargetInput, result: TargetResult): string[] {
+  const warnings: string[] = [];
+  const isDeficit = input.goal === 'fatLoss' || input.goal === 'fatLossAggressive';
+
+  if (input.age > 0 && input.age < 18 && isDeficit) {
+    warnings.push(
+      'Mifflin-St Jeor is designed for adults (18+). Calorie deficits aren’t recommended while still growing — consider Maintenance or speaking with a healthcare professional.',
+    );
+  }
+
+  const floor = input.sex === 'male' ? MIN_ADULT_KCAL_MALE : MIN_ADULT_KCAL_FEMALE;
+  if (result.kcal < result.bmr || result.kcal < floor) {
+    warnings.push(
+      `This target (${result.kcal} kcal) sits below your estimated BMR (${result.bmr} kcal) or general adult floor (${floor} kcal). Very low energy intake can impair recovery, hormones and performance.`,
+    );
+  }
+
+  if (input.activity !== 'sedentary' && input.weightKg > 0 && result.carbsG / input.weightKg < 2) {
+    warnings.push(
+      `Carbs are under 2 g/kg (${result.carbsG} g). Hybrid training relies on glycogen — consider a gentler deficit or slightly lower protein.`,
+    );
+  }
+
+  const heightM = input.heightCm / 100;
+  const bmi = heightM > 0 ? input.weightKg / (heightM * heightM) : 0;
+  const proteinPerKg = input.proteinPerKg ?? DEFAULT_PROTEIN_PER_KG;
+  if (bmi >= 30 && proteinPerKg >= 1.8) {
+    warnings.push(
+      `Protein (${result.proteinG} g) is scaled from total bodyweight. At higher bodyweights, 1.4–1.6 g/kg (or scaling from target weight) is often more practical.`,
+    );
+  }
+
+  return warnings;
+}
+
+export type CalorieBudgetState = 'under' | 'near' | 'over';
+
+/**
+ * Classify daily calorie intake with a +5% (min 50 kcal) grace band above target so going
+ * a few calories over doesn't flash red given normal food-label variance.
+ */
+export function calorieBudgetState(consumed: number, target: number): CalorieBudgetState {
+  if (consumed <= target) return 'under';
+  const grace = Math.max(50, Math.round(target * 0.05));
+  return consumed <= target + grace ? 'near' : 'over';
+}

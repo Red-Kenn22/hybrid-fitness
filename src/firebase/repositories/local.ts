@@ -165,6 +165,12 @@ export function createLocalStore(): DataStore {
           .sort((a, b) => b.startedAt - a.startedAt)[0];
         return hit ? clone(hit) : null;
       },
+      allWithExercise: async (exerciseId, excludeId) => {
+        const all = await (await getDb()).getAll('workouts');
+        return all
+          .filter((w) => w.status === 'completed' && w.id !== excludeId && w.exerciseIds.includes(exerciseId))
+          .map(clone);
+      },
     },
   };
 }

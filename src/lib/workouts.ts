@@ -1,4 +1,4 @@
-import { resolveForLocation } from '../data/training';
+import { resolveDayExercises, resolveForLocation } from '../data/training';
 import { toDateKey } from '../engines/dates';
 import { bestSet, detectPRs, sessionVolumeKg } from '../engines/overload';
 import type {
@@ -18,9 +18,9 @@ export function blankSets(n: number): LoggedSet[] {
   return Array.from({ length: n }, () => ({ done: false }));
 }
 
-export function loggedFromPrescription(rx: Prescription, location: TrainingLocation): LoggedExercise {
+export function loggedFromPrescription(rx: Prescription, location: TrainingLocation, resolvedId?: string): LoggedExercise {
   const { exerciseId, ...prescription } = rx;
-  const performed = resolveForLocation(exerciseId, location);
+  const performed = resolvedId ?? resolveForLocation(exerciseId, location);
   const ex: LoggedExercise = { key: newId(), exerciseId: performed, prescription, sets: blankSets(rx.sets) };
   if (performed !== exerciseId) ex.swappedFrom = exerciseId;
   return ex;
@@ -67,9 +67,10 @@ export function sessionFromDay(
   location: TrainingLocation,
   opts: { now?: number; cycle?: { phase: CyclePhase; day: number } | null } = {},
 ): WorkoutLog {
+  const resolved = resolveDayExercises(day.exercises, location);
   return newSession({
     name: day.name,
-    exercises: day.exercises.map((rx) => loggedFromPrescription(rx, location)),
+    exercises: day.exercises.map((rx, i) => loggedFromPrescription(rx, location, resolved[i])),
     programmeId: programme.id,
     dayId: day.id,
     ...opts,

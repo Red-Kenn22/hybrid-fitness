@@ -1,11 +1,12 @@
-import { Pause, Play, RotateCcw } from 'lucide-react';
+import { Check, Pause, Play, RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { BottomSheet } from '../../components/BottomSheet';
 import { NumInput } from '../../components/NumInput';
 import { Button, Segmented } from '../../components/ui';
-import { amrap, beepsCrossed, countdown, emom, formatClock } from '../../engines/timers';
+import { amrap, beepsCrossed, countdown, emom, emomBeeps, formatClock, type EmomState } from '../../engines/timers';
 import { useNow, useWakeLock } from '../../hooks/training';
 import { countdownCue, unlockAudio } from '../../lib/audio';
+import type { LoggedFinisher } from '../../types';
 
 type Mode = 'emom' | 'amrap' | 'countdown';
 
@@ -20,10 +21,12 @@ export function IntervalTimerSheet({
   open,
   onClose,
   preset,
+  onLogFinisher,
 }: {
   open: boolean;
   onClose: () => void;
   preset?: { mode: 'emom' | 'amrap'; minutes: number; description?: string };
+  onLogFinisher?: (finisher: LoggedFinisher) => void;
 }) {
   const [mode, setMode] = useState<Mode>(preset?.mode ?? 'emom');
   const [minutes, setMinutes] = useState<number | undefined>(preset?.minutes ?? 10);
@@ -49,15 +52,16 @@ export function IntervalTimerSheet({
   let big = formatClock(totalSec * 1000);
   let sub = '';
   let cueMs = Infinity;
+  let emomState: EmomState | null = null;
   let finished = false;
   if (running) {
     if (mode === 'emom') {
       const totalRounds = Math.max(1, Math.floor(totalSec / interval));
-      const s = emom(virtualStart, interval, totalRounds, now);
-      big = formatClock(s.roundRemainingMs);
-      sub = `Round ${s.round} of ${s.totalRounds}`;
-      cueMs = s.roundRemainingMs;
-      finished = s.done;
+      emomState = emom(virtualStart, interval, totalRounds, now);
+      big = formatClock(emomState.roundRemainingMs);
+      sub = `Round ${emomState.round} of ${emomState.totalRounds}`;
+      cueMs = emomState.roundRemainingMs;
+      finished = emomState.done;
     } else if (mode === 'amrap') {
       const s = amrap(virtualStart, totalSec, now);
       big = formatClock(s.remainingMs);
@@ -73,24 +77,48 @@ export function IntervalTimerSheet({
   }
 
   const prevCue = useRef(cueMs);
+  const prevEmom = useRef<EmomState | null>(null);
   useEffect(() => {
     if (running && !running.paused) {
-      // EMOM cue resets each round (jumps back up), so only compare decreasing values.
-      if (cueMs < prevCue.current) for (const m of beepsCrossed(prevCue.current, cueMs)) countdownCue(m);
+      if (mode === 'emom' && emomState && prevEmom.current) {
+        for (const m of emomBeeps(prevEmom.current, emomState)) countdownCue(m);
+      } else if (mode !== 'emom' && cueMs < prevCue.current) {
+        for (const m of beepsCrossed(prevCue.current, cueMs)) countdownCue(m);
+      }
     }
     prevCue.current = cueMs;
-  }, [cueMs, running]);
+    prevEmom.current = emomState;
+  }, [mode, cueMs, emomState, running]);
 
   const start = () => {
     unlockAudio();
     setRounds(0);
+    prevEmom.current = null;
     setRunning({ startedAt: Date.now(), bankedMs: 0, paused: false });
   };
   const togglePause = () =>
     setRunning((r) =>
       r ? (r.paused ? { ...r, startedAt: Date.now(), paused: false } : { ...r, bankedMs: r.bankedMs + Date.now() - r.startedAt, paused: true }) : r,
     );
-  const reset = () => setRunning(null);
+  const reset = () => {
+    prevEmom.current = null;
+    setRunning(null);
+  };
+
+  const logFinisher = () => {
+    if (!onLogFinisher) return;
+    const finisher: LoggedFinisher = {
+      kind: mode,
+      minutes: minutes ?? 0,
+      completedAt: Date.now(),
+    };
+    if (preset?.description) finisher.description = preset.description;
+    if (mode === 'amrap') finisher.rounds = rounds;
+    else if (mode === 'emom') finisher.rounds = Math.max(1, Math.floor(totalSec / interval));
+    onLogFinisher(finisher);
+    reset();
+    onClose();
+  };
 
   return (
     <BottomSheet open={open} onClose={onClose} title="Interval timer">
@@ -128,19 +156,26 @@ export function IntervalTimerSheet({
         </div>
 
         {running ? (
-          <div className="flex gap-2">
-            <Button variant="secondary" onClick={reset} aria-label="Reset timer">
-              <RotateCcw className="size-5" aria-hidden="true" />
-            </Button>
-            {mode === 'amrap' && !finished && (
-              <Button variant="secondary" className="flex-1" onClick={() => setRounds((r) => r + 1)}>
-                + Round
+          <div className="flex flex-col gap-2">
+            <div className="flex gap-2">
+              <Button variant="secondary" onClick={reset} aria-label="Reset timer">
+                <RotateCcw className="size-5" aria-hidden="true" />
               </Button>
-            )}
-            {!finished && (
-              <Button className="flex-1" onClick={togglePause}>
-                {running.paused ? <Play className="size-5" aria-hidden="true" /> : <Pause className="size-5" aria-hidden="true" />}
-                {running.paused ? 'Resume' : 'Pause'}
+              {mode === 'amrap' && !finished && (
+                <Button variant="secondary" className="flex-1" onClick={() => setRounds((r) => r + 1)}>
+                  + Round
+                </Button>
+              )}
+              {!finished && (
+                <Button className="flex-1" onClick={togglePause}>
+                  {running.paused ? <Play className="size-5" aria-hidden="true" /> : <Pause className="size-5" aria-hidden="true" />}
+                  {running.paused ? 'Resume' : 'Pause'}
+                </Button>
+              )}
+            </div>
+            {onLogFinisher && (finished || rounds > 0) && (
+              <Button block onClick={logFinisher}>
+                <Check className="size-5" aria-hidden="true" /> Save finisher to workout
               </Button>
             )}
           </div>

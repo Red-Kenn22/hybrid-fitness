@@ -147,7 +147,7 @@ export default function SettingsScreen() {
         </Button>
       </Card>
 
-      <p className="pb-2 text-center text-xs text-muted">Hybrid v0.1 · Phase 1 · Food data © Open Food Facts contributors</p>
+      <p className="pb-2 text-center text-xs text-muted">Hybrid v0.1 · Phase 2a · Food data © Open Food Facts contributors</p>
     </div>
   );
 }

@@ -44,6 +44,7 @@ export function AddFoodSheet({
   const online = useOnline();
   const [tab, setTab] = useState<Tab>('search');
   const [selected, setSelected] = useState<FoodItem | null>(null);
+  const [editingFood, setEditingFood] = useState<FoodItem | null>(null);
   const [query, setQuery] = useState('');
   const [remote, setRemote] = useState<SearchHit[] | null>(null);
   const [remoteBusy, setRemoteBusy] = useState(false);
@@ -55,6 +56,7 @@ export function AddFoodSheet({
 
   const close = () => {
     setSelected(null);
+    setEditingFood(null);
     setMessage(null);
     onClose();
   };
@@ -116,7 +118,14 @@ export function AddFoodSheet({
       open={open}
       onClose={close}
       title={
-        selected ? (
+        editingFood ? (
+          <span className="flex items-center gap-1">
+            <IconButton label="Back to portion" onClick={() => setEditingFood(null)} className="-ml-2">
+              <ArrowLeft className="size-5" />
+            </IconButton>
+            Edit nutrition
+          </span>
+        ) : selected ? (
           <span className="flex items-center gap-1">
             <IconButton label="Back to list" onClick={() => setSelected(null)} className="-ml-2">
               <ArrowLeft className="size-5" />
@@ -128,11 +137,23 @@ export function AddFoodSheet({
         )
       }
     >
-      {selected ? (
+      {editingFood ? (
+        <CustomFoodForm
+          key={`edit_${editingFood.id}`}
+          editing={editingFood}
+          onCancel={() => setEditingFood(null)}
+          onCreate={(updated) => {
+            persist(store.foods.save(updated));
+            setSelected(updated);
+            setEditingFood(null);
+          }}
+        />
+      ) : selected ? (
         <FoodPortion
-          key={selected.id}
+          key={`${selected.id}_${selected.per100g.kcal}_${selected.servingSizeG ?? ''}`}
           food={selected}
           slot={slot}
+          onEdit={() => setEditingFood(selected)}
           onAdd={(grams, s) => {
             onAddFood(selected, grams, s);
             close();

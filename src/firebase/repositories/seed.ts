@@ -197,7 +197,7 @@ export function buildDemoData(now: Date = new Date()) {
       'bench-press': 35, 'barbell-row': 37.5, 'db-shoulder-press': 12, 'lat-pulldown': 35, 'triceps-pushdown': 15,
       'db-curl': 8, 'back-squat': 55, 'romanian-deadlift': 50, 'walking-lunge': 10, 'leg-curl': 25, 'calf-raise': 40,
       'overhead-press': 25, 'incline-db-press': 14, 'seated-cable-row': 35, 'lateral-raise': 5, 'hammer-curl': 8,
-      deadlift: 75, 'front-squat': 40, 'hip-thrust': 70, 'leg-extension': 30,
+      'face-pull': 15, deadlift: 75, 'front-squat': 40, 'hip-thrust': 70, 'leg-extension': 30,
     };
     const lastSets = new Map<string, LoggedSet[]>();
     const sessionDays = [-27, -26, -24, -23, -20, -19, -17, -16, -13, -12, -10, -9, -6, -5, -3, -2];

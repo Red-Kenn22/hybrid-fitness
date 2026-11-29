@@ -4,10 +4,11 @@ import { useStoreContext } from '../../../app/StoreProvider';
 import { Button, IconButton, TextField } from '../../../components/ui';
 import { todayKey } from '../../../engines/dates';
 import { persist } from '../../../firebase/repositories';
+import { useCycles } from '../../../hooks/data';
 import { emptyLog, finaliseLog } from '../../../lib/dailyLog';
-import { newId } from '../../../lib/ids';
 import { blankProfile, targetsFor } from '../../../lib/profileDefaults';
 import type { UserProfile } from '../../../types';
+import { startPeriod } from '../../cycle/cycleActions';
 import {
   ActivityGoalFields,
   BiometricsFields,
@@ -21,6 +22,7 @@ const STEPS = ['About you', 'Activity & goal', 'Your targets', 'Daily habits', '
 
 export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
   const { store, user, profile, saveProfile } = useStoreContext();
+  const cycles = useCycles() ?? [];
   const [draft, setDraft] = useState<UserProfile>(() => profile ?? blankProfile(user.uid, user.displayName));
   const [step, setStep] = useState(0);
   const [lastPeriod, setLastPeriod] = useState('');
@@ -37,6 +39,12 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
         return;
       }
     }
+    if (step === STEPS.length - 1 && draft.cycleSettings.enabled && lastPeriod) {
+      if (lastPeriod > todayKey()) {
+        setError('Last period date can’t be in the future.');
+        return;
+      }
+    }
     setError(null);
     if (step < STEPS.length - 1) {
       setStep(step + 1);
@@ -48,14 +56,16 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
 
   const finish = () => {
     const today = todayKey();
+    const firstTime = !profile?.onboarded;
     saveProfile({ ...draft, displayName: draft.displayName.trim(), onboarded: true });
-    // Log today's weight as the first data point on the trend chart.
+    // Log today's weight on first onboarding (or if today doesn't already have a weigh-in).
     void store.dailyLogs.get(today).then((existing) => {
+      if (!firstTime && existing?.metrics.weightKg !== undefined) return;
       const base = existing ?? emptyLog(today);
       persist(store.dailyLogs.save(finaliseLog({ ...base, metrics: { ...base.metrics, weightKg: draft.biometrics.weightKg } })));
     });
-    if (draft.cycleSettings.enabled && lastPeriod) {
-      persist(store.cycles.save({ id: newId(), startDate: lastPeriod }));
+    if (draft.cycleSettings.enabled && lastPeriod && lastPeriod <= today) {
+      startPeriod(store, cycles, lastPeriod);
     }
     onDone?.();
   };

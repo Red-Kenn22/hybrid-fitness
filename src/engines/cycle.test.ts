@@ -5,6 +5,7 @@ import {
   completedCycleLengths,
   estimateCycleLength,
   estimatePeriodLength,
+  extendedLateNote,
   getCycleStatus,
   median,
   predictNextPeriod,
@@ -152,5 +153,13 @@ describe('getCycleStatus', () => {
     const ongoing: CycleRecord[] = [{ id: 'x', startDate: '2026-11-25' }];
     const s = getCycleStatus('2026-11-27', ongoing, settings, '2026-11-27');
     expect(s).toMatchObject({ cycleDay: 3, phase: 'menstrual', isLoggedPeriod: true, nextPeriodStart: '2026-12-23' });
+  });
+
+  it('shows an extended late-period note only past 14 days late or cycle day 45', () => {
+    const minorLate = getCycleStatus('2026-11-24', cycles, settings, '2026-11-24')!;
+    expect(extendedLateNote(minorLate)).toBeNull();
+
+    const longLate = getCycleStatus('2026-12-06', cycles, settings, '2026-12-06')!;
+    expect(extendedLateNote(longLate)).toContain('low energy availability');
   });
 });

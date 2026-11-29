@@ -58,6 +58,16 @@ export function beepsCrossed(prevMs: number, nextMs: number, marks: readonly num
   return marks.filter((m) => prevMs > m * 1000 && nextMs <= m * 1000);
 }
 
+/**
+ * Countdown beeps due between two consecutive EMOM observations. Handles round rollovers
+ * where `roundRemainingMs` jumps from ~0 back up to the full interval length.
+ */
+export function emomBeeps(prev: EmomState, next: EmomState, marks: readonly number[] = [3, 2, 1, 0]): number[] {
+  if (next.round > prev.round) return beepsCrossed(prev.roundRemainingMs, 0, marks);
+  if (next.roundRemainingMs < prev.roundRemainingMs) return beepsCrossed(prev.roundRemainingMs, next.roundRemainingMs, marks);
+  return [];
+}
+
 /** m:ss (or h:mm:ss for an hour or more). */
 export function formatClock(ms: number): string {
   const total = Math.max(0, Math.round(ms / 1000));

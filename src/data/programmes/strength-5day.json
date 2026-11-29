@@ -46,10 +46,10 @@
     {
       "id": "pull",
       "name": "Pull",
-      "focus": "Deadlift · Back · Biceps",
+      "focus": "Pull-up · Row · Biceps",
       "exercises": [
-        { "exerciseId": "deadlift", "sets": 3, "repMin": 3, "repMax": 5, "restSec": 180, "rpe": 8 },
         { "exerciseId": "pull-up", "sets": 4, "repMin": 6, "repMax": 10, "restSec": 120, "rpe": 8 },
+        { "exerciseId": "seated-cable-row", "sets": 4, "repMin": 8, "repMax": 10, "restSec": 120, "rpe": 8 },
         { "exerciseId": "db-row", "sets": 3, "repMin": 8, "repMax": 12, "restSec": 90, "rpe": 8 },
         { "exerciseId": "rear-delt-fly", "sets": 3, "repMin": 12, "repMax": 15, "restSec": 60, "group": "A" },
         { "exerciseId": "barbell-curl", "sets": 3, "repMin": 8, "repMax": 12, "restSec": 60, "group": "A" }
@@ -58,11 +58,11 @@
     {
       "id": "legs",
       "name": "Legs",
-      "focus": "Front squat · Glutes",
+      "focus": "Deadlift · Front squat · Glutes",
       "exercises": [
-        { "exerciseId": "front-squat", "sets": 3, "repMin": 6, "repMax": 8, "restSec": 150, "rpe": 8 },
-        { "exerciseId": "hip-thrust", "sets": 4, "repMin": 8, "repMax": 10, "restSec": 90, "rpe": 8 },
-        { "exerciseId": "split-squat", "sets": 3, "repMin": 8, "repMax": 10, "restSec": 90, "rpe": 8 },
+        { "exerciseId": "deadlift", "sets": 3, "repMin": 3, "repMax": 5, "restSec": 180, "rpe": 8 },
+        { "exerciseId": "front-squat", "sets": 3, "repMin": 6, "repMax": 8, "restSec": 150, "rpe": 7 },
+        { "exerciseId": "hip-thrust", "sets": 3, "repMin": 8, "repMax": 10, "restSec": 90, "rpe": 8 },
         { "exerciseId": "leg-extension", "sets": 3, "repMin": 12, "repMax": 15, "restSec": 60 },
         { "exerciseId": "hanging-leg-raise", "sets": 3, "repMin": 10, "repMax": 12, "restSec": 60 }
       ]

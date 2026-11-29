@@ -34,9 +34,9 @@
     {
       "id": "c",
       "name": "Full body C",
-      "focus": "Front squat · Incline · Hip thrust",
+      "focus": "Goblet squat · Incline · Hip thrust",
       "exercises": [
-        { "exerciseId": "front-squat", "sets": 3, "repMin": 6, "repMax": 8, "restSec": 150, "rpe": 8 },
+        { "exerciseId": "goblet-squat", "sets": 3, "repMin": 8, "repMax": 10, "restSec": 120, "rpe": 8 },
         { "exerciseId": "incline-db-press", "sets": 3, "repMin": 8, "repMax": 10, "restSec": 120, "rpe": 8 },
         { "exerciseId": "db-row", "sets": 3, "repMin": 8, "repMax": 12, "restSec": 90, "rpe": 8 },
         { "exerciseId": "hip-thrust", "sets": 3, "repMin": 8, "repMax": 12, "restSec": 90, "rpe": 8 },

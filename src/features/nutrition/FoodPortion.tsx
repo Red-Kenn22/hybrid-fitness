@@ -1,3 +1,4 @@
+import { Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { NumInput } from '../../components/NumInput';
 import { Button, Chip, Segmented } from '../../components/ui';
@@ -10,10 +11,12 @@ export function FoodPortion({
   food,
   slot: initialSlot,
   onAdd,
+  onEdit,
 }: {
   food: FoodItem;
   slot: MealSlot;
   onAdd: (grams: number, slot: MealSlot) => void;
+  onEdit?: () => void;
 }) {
   const hasServing = Boolean(food.servingSizeG);
   const [unit, setUnit] = useState<'g' | 'serving'>(hasServing ? 'serving' : 'g');
@@ -26,14 +29,21 @@ export function FoodPortion({
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <p className="text-lg leading-tight font-bold">{food.name}</p>
-        <p className="text-sm text-muted">
-          {[food.brand, food.source === 'off' ? 'Open Food Facts' : 'Custom food'].filter(Boolean).join(' · ')}
-        </p>
-        <p className="mt-1 text-xs text-muted">
-          Per 100 g: {food.per100g.kcal} kcal · P {food.per100g.proteinG} · C {food.per100g.carbsG} · F {food.per100g.fatG}
-        </p>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-lg leading-tight font-bold">{food.name}</p>
+          <p className="text-sm text-muted">
+            {[food.brand, food.source === 'off' ? 'Open Food Facts' : 'Custom food'].filter(Boolean).join(' · ')}
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            Per 100 g: {food.per100g.kcal} kcal · P {food.per100g.proteinG} · C {food.per100g.carbsG} · F {food.per100g.fatG}
+          </p>
+        </div>
+        {onEdit && (
+          <Button variant="ghost" className="min-h-9 shrink-0 px-2.5 text-xs text-muted" onClick={onEdit}>
+            <Pencil className="size-3.5" aria-hidden="true" /> Edit
+          </Button>
+        )}
       </div>
 
       {hasServing && (
