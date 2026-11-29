@@ -1,6 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { bodyOf, hasAnyBody } from '../../engines/measurements';
-import type { CycleRecord, DailyLog, FoodItem, ProgressPhoto, UserProfile, WorkoutLog } from '../../types';
+import type { CycleRecord, DailyLog, FoodItem, MealPlan, ProgressPhoto, Recipe, UserProfile, WorkoutLog } from '../../types';
 import type { DataStore, Unsubscribe } from './types';
 
 /**
@@ -16,18 +16,20 @@ interface DemoDB extends DBSchema {
   workouts: { key: string; value: WorkoutLog };
   photos: { key: string; value: ProgressPhoto };
   photoImages: { key: string; value: Blob };
+  recipes: { key: string; value: Recipe };
+  mealPlans: { key: string; value: MealPlan };
 }
 
-type Channel = 'profile' | 'dailyLogs' | 'foods' | 'cycles' | 'workouts' | 'photos';
-const ALL_STORES = ['profile', 'dailyLogs', 'foods', 'cycles', 'workouts', 'photos', 'photoImages'] as const;
-const CHANNELS: readonly Channel[] = ['profile', 'dailyLogs', 'foods', 'cycles', 'workouts', 'photos'];
+type Channel = 'profile' | 'dailyLogs' | 'foods' | 'cycles' | 'workouts' | 'photos' | 'recipes' | 'mealPlans';
+const ALL_STORES = ['profile', 'dailyLogs', 'foods', 'cycles', 'workouts', 'photos', 'photoImages', 'recipes', 'mealPlans'] as const;
+const CHANNELS: readonly Channel[] = ['profile', 'dailyLogs', 'foods', 'cycles', 'workouts', 'photos', 'recipes', 'mealPlans'];
 
 const DB_NAME = 'hybrid-demo';
 export const DEMO_UID = 'demo';
 
 let dbPromise: Promise<IDBPDatabase<DemoDB>> | null = null;
 function getDb() {
-  dbPromise ??= openDB<DemoDB>(DB_NAME, 3, {
+  dbPromise ??= openDB<DemoDB>(DB_NAME, 4, {
     upgrade(db, oldVersion) {
       if (oldVersion < 1) {
         db.createObjectStore('profile');
@@ -40,6 +42,17 @@ function getDb() {
         db.createObjectStore('photos');
         db.createObjectStore('photoImages');
       }
+      if (oldVersion < 4) {
+        db.createObjectStore('recipes');
+        db.createObjectStore('mealPlans');
+      }
+    },
+    // A newer version (another tab, or the app after an update) needs to upgrade: close this
+    // connection so it isn't blocked; the next call here reopens at the new version.
+    blocking() {
+      const p = dbPromise;
+      dbPromise = null;
+      void p?.then((db) => db.close());
     },
   });
   return dbPromise;
@@ -130,6 +143,32 @@ export function createLocalStore(): DataStore {
       remove: async (id) => {
         await (await getDb()).delete('foods', id);
         emit('foods');
+      },
+    },
+    recipes: {
+      watchAll: (cb) =>
+        subscribe('recipes', async () => {
+          const all = await (await getDb()).getAll('recipes');
+          cb(all.sort((a, b) => b.updatedAt - a.updatedAt).map(clone));
+        }),
+      save: async (recipe) => {
+        await (await getDb()).put('recipes', clone(recipe), recipe.id);
+        emit('recipes');
+      },
+      remove: async (id) => {
+        await (await getDb()).delete('recipes', id);
+        emit('recipes');
+      },
+    },
+    mealPlans: {
+      watch: (weekId, cb) =>
+        subscribe('mealPlans', async () => {
+          const p = await (await getDb()).get('mealPlans', weekId);
+          cb(p ? clone(p) : null);
+        }),
+      save: async (plan) => {
+        await (await getDb()).put('mealPlans', clone(plan), plan.id);
+        emit('mealPlans');
       },
     },
     cycles: {
@@ -232,14 +271,18 @@ export async function bulkLoadLocalStore(data: {
   foods: FoodItem[];
   cycles: CycleRecord[];
   workouts: WorkoutLog[];
+  recipes?: Recipe[];
+  mealPlans?: MealPlan[];
 }): Promise<void> {
   const db = await getDb();
-  const tx = db.transaction(['profile', 'dailyLogs', 'foods', 'cycles', 'workouts'], 'readwrite');
+  const tx = db.transaction(['profile', 'dailyLogs', 'foods', 'cycles', 'workouts', 'recipes', 'mealPlans'], 'readwrite');
   const writes: Promise<unknown>[] = [tx.objectStore('profile').put(data.profile, DEMO_UID)];
   data.dailyLogs.forEach((l) => writes.push(tx.objectStore('dailyLogs').put(l, l.date)));
   data.foods.forEach((f) => writes.push(tx.objectStore('foods').put(f, f.id)));
   data.cycles.forEach((c) => writes.push(tx.objectStore('cycles').put(c, c.id)));
   data.workouts.forEach((w) => writes.push(tx.objectStore('workouts').put(w, w.id)));
+  data.recipes?.forEach((r) => writes.push(tx.objectStore('recipes').put(r, r.id)));
+  data.mealPlans?.forEach((p) => writes.push(tx.objectStore('mealPlans').put(p, p.id)));
   await Promise.all([...writes, tx.done]);
   CHANNELS.forEach(emit);
 }

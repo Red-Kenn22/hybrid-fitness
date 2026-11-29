@@ -1,11 +1,12 @@
 import { Copy, Plus } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useSelectedDate } from '../../app/DateProvider';
 import { useProfile, useStore } from '../../app/StoreProvider';
 import { ScreenHeader } from '../../components/AppShell';
 import { BottomSheet } from '../../components/BottomSheet';
 import { DateStrip } from '../../components/DateStrip';
-import { Button, Card, IconButton } from '../../components/ui';
+import { Button, Card, IconButton, Segmented } from '../../components/ui';
 import { addDays, formatUK, relativeDayLabel } from '../../engines/dates';
 import { calorieBudgetState, sumMacros } from '../../engines/macros';
 import { useDailyLog, useFoods } from '../../hooks/data';
@@ -14,8 +15,37 @@ import { AddFoodSheet } from './AddFoodSheet';
 import { EditEntrySheet } from './EditEntrySheet';
 import { copyEntries, entryFromFood, recordFoodUse } from './foodActions';
 import { MacroLine } from './MacroLine';
+import { PlanView } from '../recipes/PlanView';
+import { RecipesView } from '../recipes/RecipesView';
+
+type View = 'diary' | 'recipes' | 'plan';
 
 export default function NutritionScreen() {
+  const [params, setParams] = useSearchParams();
+  const raw = params.get('view');
+  const view: View = raw === 'recipes' || raw === 'plan' ? raw : 'diary';
+  const tabs = (
+    <Segmented
+      value={view}
+      onChange={(v) => setParams(v === 'diary' ? {} : { view: v }, { replace: true })}
+      options={[
+        { value: 'diary', label: 'Diary' },
+        { value: 'recipes', label: 'Recipes' },
+        { value: 'plan', label: 'Plan' },
+      ]}
+    />
+  );
+  if (view === 'diary') return <DiaryView tabs={tabs} />;
+  return (
+    <div className="flex flex-col gap-4">
+      <ScreenHeader title="Food" subtitle={view === 'recipes' ? 'Recipes' : 'Meal plan'} />
+      {tabs}
+      {view === 'recipes' ? <RecipesView /> : <PlanView />}
+    </div>
+  );
+}
+
+function DiaryView({ tabs }: { tabs: ReactNode }) {
   const { date, setDate, today } = useSelectedDate();
   const { profile } = useProfile();
   const store = useStore();
@@ -64,6 +94,7 @@ export default function NutritionScreen() {
           </IconButton>
         }
       />
+      {tabs}
       <DateStrip selected={date} onSelect={setDate} />
 
       <Card className="sticky top-0 z-20 flex items-center justify-between gap-3 py-3">
@@ -119,7 +150,7 @@ export default function NutritionScreen() {
                       <span className="min-w-0">
                         <span className="block truncate">{e.name}</span>
                         <span className="block truncate text-xs text-muted">
-                          {[e.grams !== undefined ? `${e.grams} g` : e.source === 'quick' ? 'Quick add' : null, e.brand].filter(Boolean).join(' · ')}
+                          {[e.grams !== undefined ? `${e.grams} g` : e.servings !== undefined ? `${e.servings} ${e.servings === 1 ? 'portion' : 'portions'}` : e.source === 'quick' ? 'Quick add' : null, e.brand].filter(Boolean).join(' · ')}
                         </span>
                       </span>
                       <span className="shrink-0 text-right">

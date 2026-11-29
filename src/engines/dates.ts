@@ -90,3 +90,19 @@ export function formatMonthYearShort(key: string): string {
   const d = parseDateKey(key);
   return `${MONTHS[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`;
 }
+
+/** Monday of the week containing `key`. */
+export function mondayOf(key: string): string {
+  const day = parseDateKey(key).getDay(); // 0 = Sunday
+  return addDays(key, -((day + 6) % 7));
+}
+
+/** ISO-8601 week id, e.g. "2026-W49" (weeks start Monday; week 1 contains 4 January). */
+export function isoWeekId(key: string): string {
+  const monday = mondayOf(key);
+  const thursday = addDays(monday, 3);
+  const year = Number(thursday.slice(0, 4));
+  const week1Monday = mondayOf(`${year}-01-04`);
+  const week = diffDays(week1Monday, monday) / 7 + 1;
+  return `${year}-W${String(week).padStart(2, '0')}`;
+}

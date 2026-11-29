@@ -35,9 +35,11 @@ function EditEntryBody({
   onDelete: (id: string) => void;
 }) {
   const [grams, setGrams] = useState<number | undefined>(entry.grams);
+  const [servings, setServings] = useState<number | undefined>(entry.servings);
   const [slot, setSlot] = useState(entry.slot);
   const canScale = entry.grams !== undefined && entry.grams > 0;
-  const factor = canScale && grams ? grams / (entry.grams as number) : 1;
+  const canScaleServings = !canScale && entry.servings !== undefined && entry.servings > 0;
+  const factor = canScale && grams ? grams / (entry.grams as number) : canScaleServings && servings ? servings / (entry.servings as number) : 1;
   // Scale the snapshot proportionally so edits don't depend on the food still existing.
   const scaled = scaleMacros(entry, factor);
 
@@ -48,6 +50,7 @@ function EditEntryBody({
         {entry.brand && <p className="text-sm text-muted">{entry.brand}</p>}
       </div>
       {canScale && <NumInput label="Amount" unit="g" value={grams} onValue={setGrams} />}
+      {canScaleServings && <NumInput label="Portions" value={servings} onValue={setServings} />}
       <div className="rounded-2xl bg-surface-2/60 p-4">
         <p className="text-3xl font-extrabold tabular-nums">
           {scaled.kcal} <span className="text-base font-medium text-muted">kcal</span>
@@ -67,8 +70,16 @@ function EditEntryBody({
         </Button>
         <Button
           className="flex-1"
-          disabled={canScale && !grams}
-          onClick={() => onSave({ ...entry, ...scaled, slot, ...(canScale && grams ? { grams: Math.round(grams * 10) / 10 } : {}) })}
+          disabled={(canScale && !grams) || (canScaleServings && !servings)}
+          onClick={() =>
+            onSave({
+              ...entry,
+              ...scaled,
+              slot,
+              ...(canScale && grams ? { grams: Math.round(grams * 10) / 10 } : {}),
+              ...(canScaleServings && servings ? { servings: Math.round(servings * 100) / 100 } : {}),
+            })
+          }
         >
           Save
         </Button>

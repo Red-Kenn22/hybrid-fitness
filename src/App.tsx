@@ -18,6 +18,8 @@ const SettingsScreen = lazy(() => import('./features/settings/SettingsScreen'));
 const TrainScreen = lazy(() => import('./features/training/TrainScreen'));
 const WorkoutScreen = lazy(() => import('./features/training/WorkoutScreen'));
 const RunScreen = lazy(() => import('./features/training/running/RunScreen'));
+const RecipeEditor = lazy(() => import('./features/recipes/RecipeEditor'));
+const ShoppingScreen = lazy(() => import('./features/recipes/ShoppingScreen'));
 const MeasurementsScreen = lazy(() => import('./features/progress/body/MeasurementsScreen'));
 const PhotosScreen = lazy(() => import('./features/progress/photos/PhotosScreen'));
 const CompareScreen = lazy(() => import('./features/progress/photos/CompareScreen'));
@@ -53,6 +55,9 @@ function ProfileGate() {
           <Route element={<AppShell />}>
             <Route index element={<TodayScreen />} />
             <Route path="food" element={<NutritionScreen />} />
+            <Route path="food/recipes/new" element={<RecipeEditor />} />
+            <Route path="food/recipes/:id" element={<RecipeEditor />} />
+            <Route path="food/shopping" element={<ShoppingScreen />} />
             <Route path="train" element={<TrainScreen />} />
             <Route path="cycle" element={profile.cycleSettings.enabled ? <CycleScreen /> : <Navigate to="/" replace />} />
             <Route path="progress" element={<ProgressScreen />} />

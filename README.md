@@ -82,6 +82,23 @@ Deploy the training composite index in [`firestore.indexes.json`](firestore.inde
 - **Timers.** Rest timer, EMOM, AMRAP and countdown. Time is worked out from timestamps, so timers stay accurate when the screen locks. Beeps use the Web Audio API so music keeps playing, and Wake Lock keeps the screen on.
 - **PR tracking.** PRs compare against `liftBests` on the profile, so there are no extra reads. The "last time" lookup is one `array-contains` query per exercise and needs the composite index in `firestore.indexes.json`; deploy it with `npx firebase deploy --only firestore:indexes`.
 
+## Recipes, meal planner & shopping list (Phase 3a)
+
+The Food tab has **Diary | Recipes | Plan** tabs.
+
+- **Recipes** (`recipes/{id}`):
+  - Build from your saved foods, Open Food Facts search or a barcode scan, with live per-serving macros. Ingredient nutrition is copied in, so later edits to a saved food don't change the recipe.
+  - Log ½–2 portions to any meal (macros copied to the diary), or add to the plan.
+  - 13 bundled starter recipes (`src/data/recipes.ts`, typical UK values) can be used directly or copied and edited.
+- **7-day planner** (`mealPlans/{YYYY-Www}`):
+  - **Fill my week:** `fillWeek` in `src/engines/mealPlanner.ts` picks a recipe per slot by tag, scales portions in half steps towards each slot's share of your calorie target while meeting protein, penalises repeats, and reuses batch-cook dinners as next-day lunches.
+  - **Locking:** locked meals survive Shuffle.
+  - **Gap filler:** suggests snack recipes or frequent foods (in pack servings) to close a short day.
+  - **Logging:** log a meal or a whole day to the diary.
+- **Shopping list:**
+  - Aggregates the week's ingredients by portions and groups them into UK supermarket aisles (keyword guess, overridable and remembered).
+  - Tick items off, add extras, and share as text.
+
 ## Running & yoga (Phase 2b)
 
 - **Running plans:** Zero to 5k (9 weeks), 5k improver (6), 10k (8) and Half marathon (10). Every session is a list of timed blocks, so it works outdoors with GPS or on a treadmill.

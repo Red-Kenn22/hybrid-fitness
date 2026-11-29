@@ -19,7 +19,7 @@ import {
   type Query,
 } from 'firebase/firestore';
 import { bodyOf, withBody } from '../../engines/measurements';
-import type { CycleRecord, DailyLog, FoodItem, ProgressPhoto, UserProfile, WorkoutLog } from '../../types';
+import type { CycleRecord, DailyLog, FoodItem, MealPlan, ProgressPhoto, Recipe, UserProfile, WorkoutLog } from '../../types';
 import type { DataStore } from './types';
 
 const warn = (what: string) => (err: unknown) => console.warn(`[firestore] ${what} listener error`, err);
@@ -75,6 +75,8 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
   const cyclesCol = collection(userRef, 'cycles');
   const workoutsCol = collection(userRef, 'workoutLogs');
   const photosCol = collection(userRef, 'progressPhotos');
+  const recipesCol = collection(userRef, 'recipes');
+  const mealPlansCol = collection(userRef, 'mealPlans');
   const photoDataCol = collection(userRef, 'progressPhotoData');
 
   // Phase 1 stored waist/hips as metrics.waistCm / hipCm without the hasBody flag. Rewrite
@@ -137,6 +139,20 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
       get: (id) => readDoc<FoodItem>(doc(foodsCol, id)),
       save: (food) => setDoc(doc(foodsCol, food.id), food),
       remove: (id) => deleteDoc(doc(foodsCol, id)),
+    },
+    recipes: {
+      watchAll: (cb) =>
+        onSnapshot(
+          query(recipesCol, orderBy('updatedAt', 'desc')),
+          (s) => cb(s.docs.map((d) => d.data() as Recipe)),
+          warn('recipes'),
+        ),
+      save: (recipe) => setDoc(doc(recipesCol, recipe.id), recipe),
+      remove: (id) => deleteDoc(doc(recipesCol, id)),
+    },
+    mealPlans: {
+      watch: (weekId, cb) => onSnapshot(doc(mealPlansCol, weekId), (s) => cb(s.exists() ? (s.data() as MealPlan) : null), warn('meal plan')),
+      save: (plan) => setDoc(doc(mealPlansCol, plan.id), plan),
     },
     cycles: {
       watchAll: (cb) =>

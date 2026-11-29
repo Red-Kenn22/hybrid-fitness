@@ -12,11 +12,16 @@ export function FoodPortion({
   slot: initialSlot,
   onAdd,
   onEdit,
+  hideSlot,
+  addLabel,
 }: {
   food: FoodItem;
   slot: MealSlot;
   onAdd: (grams: number, slot: MealSlot) => void;
   onEdit?: () => void;
+  /** Ingredient picking: no meal slot, custom button text. */
+  hideSlot?: boolean;
+  addLabel?: string;
 }) {
   const hasServing = Boolean(food.servingSizeG);
   const [unit, setUnit] = useState<'g' | 'serving'>(hasServing ? 'serving' : 'g');
@@ -78,16 +83,18 @@ export function FoodPortion({
         {unit === 'serving' && <p className="mt-1 text-xs text-muted">{Math.round(grams)} g total</p>}
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {MEAL_SLOTS.map((s) => (
-          <Chip key={s} selected={slot === s} onClick={() => setSlot(s)}>
-            {MEAL_SLOT_LABELS[s]}
-          </Chip>
-        ))}
-      </div>
+      {!hideSlot && (
+        <div className="flex flex-wrap gap-2">
+          {MEAL_SLOTS.map((s) => (
+            <Chip key={s} selected={slot === s} onClick={() => setSlot(s)}>
+              {MEAL_SLOT_LABELS[s]}
+            </Chip>
+          ))}
+        </div>
+      )}
 
       <Button block disabled={grams <= 0} onClick={() => onAdd(grams, slot)}>
-        Add to {MEAL_SLOT_LABELS[slot]}
+        {addLabel ?? `Add to ${MEAL_SLOT_LABELS[slot]}`}
       </Button>
     </div>
   );

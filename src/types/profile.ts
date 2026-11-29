@@ -1,4 +1,5 @@
 import type { BodySettings } from './body';
+import type { Aisle } from './recipe';
 import type { ActivePlan, RunningSettings } from './running';
 import type { ActiveProgramme, LiftBest, TrainingSettings } from './training';
 
@@ -62,6 +63,8 @@ export interface UserProfile {
   /** Pace targets, voice coaching and the active running plan — read via runningSettings(). */
   running?: RunningSettings;
   yoga?: { plan?: ActivePlan };
+  /** Shopping-list aisle overrides, keyed by lower-case ingredient name. */
+  aisles?: Record<string, Aisle>;
   createdAt: number;
   updatedAt: number;
 }

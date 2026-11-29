@@ -32,13 +32,16 @@ export function AddFoodSheet({
   onClose,
   onAddFood,
   onAddEntry,
+  mode = 'diary',
 }: {
   open: boolean;
   slot: MealSlot;
   foods: FoodItem[];
   onClose: () => void;
   onAddFood: (food: FoodItem, grams: number, slot: MealSlot) => void;
-  onAddEntry: (entry: MealEntry) => void;
+  onAddEntry?: (entry: MealEntry) => void;
+  /** 'ingredient' (recipe builder): no Quick tab, no meal slot. */
+  mode?: 'diary' | 'ingredient';
 }) {
   const store = useStore();
   const online = useOnline();
@@ -132,6 +135,8 @@ export function AddFoodSheet({
             </IconButton>
             Portion
           </span>
+        ) : mode === 'ingredient' ? (
+          'Add ingredient'
         ) : (
           `Add to ${MEAL_SLOT_LABELS[slot]}`
         )
@@ -153,6 +158,8 @@ export function AddFoodSheet({
           key={`${selected.id}_${selected.per100g.kcal}_${selected.servingSizeG ?? ''}`}
           food={selected}
           slot={slot}
+          hideSlot={mode === 'ingredient'}
+          addLabel={mode === 'ingredient' ? 'Add to recipe' : undefined}
           onEdit={() => setEditingFood(selected)}
           onAdd={(grams, s) => {
             onAddFood(selected, grams, s);
@@ -167,7 +174,7 @@ export function AddFoodSheet({
               setTab(t);
               setMessage(null);
             }}
-            options={TABS.map(({ value, label, icon: Icon }) => ({
+            options={TABS.filter((t) => mode === 'diary' || t.value !== 'quick').map(({ value, label, icon: Icon }) => ({
               value,
               label: (
                 <span className="flex flex-col items-center text-[11px]">
@@ -251,7 +258,7 @@ export function AddFoodSheet({
             <QuickAddForm
               slot={slot}
               onAdd={(entry) => {
-                onAddEntry(entry);
+                onAddEntry?.(entry);
                 close();
               }}
             />

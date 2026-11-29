@@ -1,8 +1,9 @@
-import { macrosForGrams } from '../../engines/macros';
+import { macrosForGrams, scaleMacros } from '../../engines/macros';
+import { emptyLog, finaliseLog } from '../../lib/dailyLog';
 import { fetchProductByBarcode, foodIdForBarcode, type LookupResult } from '../../engines/openFoodFacts';
 import { persist, type DataStore } from '../../firebase/repositories';
 import { newId } from '../../lib/ids';
-import type { FoodItem, MealEntry, MealSlot } from '../../types';
+import type { FoodItem, MealEntry, MealSlot, PlanItem, Recipe } from '../../types';
 
 /** Build a diary entry with macros snapshotted from the food at log time. */
 export function entryFromFood(food: FoodItem, grams: number, slot: MealSlot): MealEntry {
@@ -60,4 +61,39 @@ export function frequentFoods(foods: readonly FoodItem[], max = 20): FoodItem[] 
 export function copyEntries(entries: readonly MealEntry[]): MealEntry[] {
   const now = Date.now();
   return entries.map((e) => ({ ...e, id: newId(), loggedAt: now }));
+}
+
+/** Diary entry for recipe portions (macros snapshotted from the recipe's per-serving values). */
+export function entryFromRecipe(recipe: Pick<Recipe, 'id' | 'name' | 'perServing'>, servings: number, slot: MealSlot): MealEntry {
+  return {
+    id: newId(),
+    slot,
+    source: 'recipe',
+    recipeId: recipe.id,
+    name: recipe.name,
+    servings,
+    loggedAt: Date.now(),
+    ...scaleMacros(recipe.perServing, servings),
+  };
+}
+
+/** Diary entry for a meal-plan item. */
+export function entryFromPlanItem(item: PlanItem, slot: MealSlot): MealEntry {
+  if (item.kind === 'recipe') return entryFromRecipe({ id: item.recipeId, name: item.name, perServing: item.perServing }, item.servings, slot);
+  return {
+    id: newId(),
+    slot,
+    source: 'food',
+    foodId: item.foodId,
+    name: item.name,
+    grams: item.grams,
+    loggedAt: Date.now(),
+    ...macrosForGrams(item.per100g, item.grams),
+  };
+}
+
+/** Append entries to any day's log (reads it first so nothing logged there is lost). */
+export async function appendToDay(store: DataStore, date: string, entries: MealEntry[]): Promise<void> {
+  const current = (await store.dailyLogs.get(date)) ?? emptyLog(date);
+  persist(store.dailyLogs.save(finaliseLog({ ...current, meals: [...current.meals, ...entries] })));
 }

@@ -1,12 +1,9 @@
 import type { CyclePhase, WorkoutLog } from '../types';
-import { addDays, parseDateKey } from './dates';
+import { addDays, mondayOf } from './dates';
 import { bestSet } from './overload';
 
 /** Monday of the week containing `date` (YYYY-MM-DD). */
-export function weekStart(date: string): string {
-  const day = parseDateKey(date).getDay(); // 0 = Sunday
-  return addDays(date, -((day + 6) % 7));
-}
+export const weekStart = mondayOf;
 
 export interface WeekTotals {
   week: string;

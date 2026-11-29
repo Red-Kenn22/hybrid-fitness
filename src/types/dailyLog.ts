@@ -29,8 +29,11 @@ export interface MealEntry extends Macros {
   source: 'food' | 'quick' | 'recipe';
   name: string;
   foodId?: string;
+  recipeId?: string;
   brand?: string;
   grams?: number;
+  /** Recipe portions (recipe entries). */
+  servings?: number;
   loggedAt: number;
 }
 

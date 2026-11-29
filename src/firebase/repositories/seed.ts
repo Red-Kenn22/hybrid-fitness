@@ -6,9 +6,12 @@ import { incrementFor, suggestNext } from '../../engines/overload';
 import { DEFAULT_TRAINING, getExercise, getProgramme } from '../../data/training';
 import { SUGGESTED_HABITS, targetsFor } from '../../lib/profileDefaults';
 import { finishSession, sessionFromDay } from '../../lib/workouts';
-import type { BodyMeasurements, CycleRecord, DailyLog, FoodItem, LiftBest, LoggedSet, MealEntry, MealSlot, UserProfile, WorkoutLog } from '../../types';
+import type { BodyMeasurements, CycleRecord, DailyLog, Recipe, RecipeIngredient, FoodItem, LiftBest, LoggedSet, MealEntry, MealSlot, UserProfile, WorkoutLog } from '../../types';
 import { DEMO_UID } from './local';
 import { buildDemoRuns } from './seedRuns';
+import { STARTER_RECIPES } from '../../data/recipes';
+import { mondayOf } from '../../engines/dates';
+import { emptyPlan, fillWeek, perServing } from '../../engines/mealPlanner';
 
 /** Small deterministic PRNG so demo data looks the same on every reset. */
 function mulberry32(seed: number) {
@@ -270,5 +273,32 @@ export function buildDemoData(now: Date = new Date()) {
   profile.running = cardio.running;
   profile.yoga = { plan: { programmeId: 'yoga-4wk', startedOn: addDays(today, -22), nextIndex: cardio.yogaNext } };
 
-  return { profile, dailyLogs, foods, cycles, workouts };
+  // Two of "your" recipes built from the sample foods, and this week's plan filled in.
+  const ingFrom = (key: string, grams: number): RecipeIngredient => {
+    const f = foodById.get(key)!;
+    return { foodId: f.id, name: f.name, grams, per100g: f.per100g };
+  };
+  const mk = (id: string, name: string, servings: number, tags: Recipe['tags'], ingredients: RecipeIngredient[], steps: string[]): Recipe => ({
+    id, name, servings, tags, ingredients, steps, perServing: perServing(ingredients, servings), source: 'custom', createdAt: ts - 20 * 86_400_000, updatedAt: ts - 20 * 86_400_000,
+  });
+  const recipes: Recipe[] = [
+    mk('seed_recipe_mealprep', 'Sunday chicken meal prep', 4, ['lunch', 'dinner', 'high-protein', 'batch'],
+      [ingFrom('chicken', 600), ingFrom('rice', 280), ingFrom('broccoli', 320)],
+      ['Cook the rice.', 'Season and roast the chicken at 200 °C for 25 minutes.', 'Steam the broccoli and portion into 4 tubs.']),
+    mk('seed_recipe_brekkie', 'Berry protein porridge', 1, ['breakfast', 'high-protein', 'veggie'],
+      [ingFrom('oats', 50), ingFrom('milk', 200), ingFrom('whey', 25), ingFrom('berries', 80)],
+      ['Microwave the oats and milk for 2 minutes, stir in the whey, top with berries.']),
+  ];
+  let planId = 0;
+  const mealPlans = [
+    fillWeek(emptyPlan(mondayOf(today), ts), {
+      recipes: [...recipes, ...STARTER_RECIPES],
+      targets: profile.targets,
+      mode: 'empty',
+      seed: 7,
+      newId: () => `seed_plan_${planId++}`,
+    }),
+  ];
+
+  return { profile, dailyLogs, foods, cycles, workouts, recipes, mealPlans };
 }

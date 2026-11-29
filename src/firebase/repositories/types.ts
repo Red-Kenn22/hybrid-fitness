@@ -1,4 +1,4 @@
-import type { CycleRecord, DailyLog, FoodItem, ProgressPhoto, UserProfile, WorkoutLog } from '../../types';
+import type { CycleRecord, DailyLog, FoodItem, MealPlan, ProgressPhoto, Recipe, UserProfile, WorkoutLog } from '../../types';
 
 export type AppMode = 'firebase' | 'demo';
 export type Unsubscribe = () => void;
@@ -31,6 +31,16 @@ export interface DataStore {
     get(id: string): Promise<FoodItem | null>;
     save(food: FoodItem): Promise<void>;
     remove(id: string): Promise<void>;
+  };
+  recipes: {
+    /** Your recipes, most recently updated first. */
+    watchAll(cb: (recipes: Recipe[]) => void): Unsubscribe;
+    save(recipe: Recipe): Promise<void>;
+    remove(id: string): Promise<void>;
+  };
+  mealPlans: {
+    watch(weekId: string, cb: (plan: MealPlan | null) => void): Unsubscribe;
+    save(plan: MealPlan): Promise<void>;
   };
   cycles: {
     watchAll(cb: (cycles: CycleRecord[]) => void): Unsubscribe;
