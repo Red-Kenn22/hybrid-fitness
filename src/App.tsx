@@ -4,6 +4,7 @@ import { DateProvider } from './app/DateProvider';
 import { StoreProvider, useStoreContext } from './app/StoreProvider';
 import { AppShell } from './components/AppShell';
 import { Spinner } from './components/ui';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthProvider, useAuth } from './features/auth/AuthProvider';
 import { OnboardingWizard } from './features/auth/onboarding/OnboardingWizard';
 import { SignInScreen } from './features/auth/SignInScreen';
@@ -70,10 +71,12 @@ function AuthGate() {
 
 export default function App() {
   return (
-    <HashRouter>
-      <AuthProvider>
-        <AuthGate />
-      </AuthProvider>
-    </HashRouter>
+    <ErrorBoundary>
+      <HashRouter>
+        <AuthProvider>
+          <AuthGate />
+        </AuthProvider>
+      </HashRouter>
+    </ErrorBoundary>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amrap, beepsCrossed, countdown, emom, formatClock, secondsLeft } from './timers';
+import { amrap, beepsCrossed, countdown, emom, emomBeeps, formatClock, secondsLeft } from './timers';
 
 describe('countdown', () => {
   it('derives remaining time from timestamps', () => {
@@ -22,6 +22,21 @@ describe('emom', () => {
 
   it('supports non-60 s intervals', () => {
     expect(emom(0, 30, 4, 95_000)).toMatchObject({ round: 4, roundRemainingMs: 25_000 });
+  });
+
+  it('fires the 0 cue on EMOM round rollovers and final completion', () => {
+    const nearEndR1 = emom(0, 60, 3, 59_850); // 150 ms left in round 1
+    const startR2 = emom(0, 60, 3, 60_050); // 59,950 ms left in round 2
+    expect(emomBeeps(nearEndR1, startR2)).toEqual([0]);
+
+    // Delayed tick crossing both 1 s and 0 s into the next round
+    const delayedPrev = emom(0, 60, 3, 58_800); // 1,200 ms left in round 1
+    expect(emomBeeps(delayedPrev, startR2)).toEqual([1, 0]);
+
+    // Final round completion
+    const nearFinal = emom(0, 60, 3, 179_850);
+    const done = emom(0, 60, 3, 180_050);
+    expect(emomBeeps(nearFinal, done)).toEqual([0]);
   });
 });
 

@@ -252,6 +252,18 @@ export const PHASE_CUES: Record<CyclePhase, PhaseCue> = {
   },
 };
 
+export const EXTENDED_LATE_DAYS = 14;
+export const EXTENDED_CYCLE_DAYS = 45;
+
+/** Calm, non-medical prompt when a period is noticeably delayed (e.g. stress or low energy availability). */
+export function extendedLateNote(status: Pick<CycleStatus, 'isLate' | 'daysUntilNextPeriod' | 'cycleDay'>): string | null {
+  if (!status.isLate) return null;
+  if (-status.daysUntilNextPeriod >= EXTENDED_LATE_DAYS || status.cycleDay > EXTENDED_CYCLE_DAYS) {
+    return 'Your cycle is noticeably longer than usual. Stress, heavy training or under-fuelling (low energy availability) can delay periods — if this persists, consider checking in with your GP.';
+  }
+  return null;
+}
+
 export const SYMPTOM_OPTIONS = [
   'Cramps',
   'Headache',

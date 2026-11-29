@@ -128,6 +128,10 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
         );
         return logs.find((l) => l.status === 'completed' && l.id !== excludeId) ?? null;
       },
+      allWithExercise: async (exerciseId, excludeId) => {
+        const logs = await readQuery<WorkoutLog>(query(workoutsCol, where('exerciseIds', 'array-contains', exerciseId)));
+        return logs.filter((l) => l.status === 'completed' && l.id !== excludeId);
+      },
     },
   };
 }

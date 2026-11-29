@@ -112,7 +112,11 @@ function Logger({ initial }: { initial: WorkoutLog }) {
     const last = lastByExercise[ex.exerciseId];
     if (last === undefined) return null;
     const rx = ex.prescription ?? { repMin: 8, repMax: 12 };
-    return suggestNext(rx, lastSetsFor(last, ex.exerciseId), incrementFor(def.equipment, settings));
+    return suggestNext(rx, lastSetsFor(last, ex.exerciseId), incrementFor(def.equipment, settings), {
+      mode: def.mode,
+      targetRpe: ex.prescription?.rpe,
+      weightedBodyweightIncrement: settings.barbellIncrementKg,
+    });
   };
 
   const setExercise = (key: string, next: LoggedExercise) =>
@@ -131,6 +135,7 @@ function Logger({ initial }: { initial: WorkoutLog }) {
 
   const preview = useMemo(() => finishSession(log, bests), [log, bests]);
   const setsDone = log.exercises.reduce((t, e) => t + e.sets.filter((s) => s.done && !s.warmup).length, 0);
+  const canSave = setsDone > 0 || log.finisher !== undefined;
 
   const finish = () => {
     window.clearTimeout(saveTimer.current);
@@ -208,13 +213,20 @@ function Logger({ initial }: { initial: WorkoutLog }) {
           );
         })}
 
-        {programmeDay?.finisher && (
+        {(programmeDay?.finisher || log.finisher) && (
           <Card className="flex items-center justify-between gap-3">
             <div>
               <p className="text-xs font-semibold tracking-wide text-accent uppercase">
-                Finisher · {programmeDay.finisher.kind.toUpperCase()} {programmeDay.finisher.minutes} min
+                Finisher · {(log.finisher?.kind ?? programmeDay?.finisher?.kind ?? 'emom').toUpperCase()}{' '}
+                {log.finisher?.minutes ?? programmeDay?.finisher?.minutes} min
+                {log.finisher ? ' · logged' : ''}
               </p>
-              <p className="text-sm">{programmeDay.finisher.description}</p>
+              <p className="text-sm">{log.finisher?.description ?? programmeDay?.finisher?.description}</p>
+              {log.finisher?.rounds !== undefined && (
+                <p className="mt-1 text-xs font-semibold text-accent">
+                  Completed: {log.finisher.rounds} round{log.finisher.rounds === 1 ? '' : 's'}
+                </p>
+              )}
             </div>
             <Button variant="secondary" onClick={() => setTimerOpen(true)}>
               <Timer className="size-4" aria-hidden="true" /> Timer
@@ -276,6 +288,7 @@ function Logger({ initial }: { initial: WorkoutLog }) {
         open={timerOpen}
         onClose={() => setTimerOpen(false)}
         preset={programmeDay?.finisher ? { mode: programmeDay.finisher.kind, minutes: programmeDay.finisher.minutes, description: programmeDay.finisher.description } : undefined}
+        onLogFinisher={(finisher) => update((l) => ({ ...l, finisher }))}
       />
 
       <BottomSheet
@@ -287,7 +300,7 @@ function Logger({ initial }: { initial: WorkoutLog }) {
         title="Finish workout"
         footer={
           <div className="flex flex-col gap-2">
-            <Button block disabled={setsDone === 0} onClick={finish}>
+            <Button block disabled={!canSave} onClick={finish}>
               Save workout
             </Button>
             {confirmDiscard ? (
@@ -308,6 +321,15 @@ function Logger({ initial }: { initial: WorkoutLog }) {
             <Stat label="Sets" value={String(setsDone)} />
             <Stat label="Volume" value={`${preview.log.totalVolumeKg.toLocaleString('en-GB')} kg`} />
           </div>
+          {log.finisher && (
+            <div className="rounded-2xl bg-accent/10 p-3 text-sm">
+              <p className="font-semibold text-accent">
+                Finisher · {log.finisher.kind.toUpperCase()} {log.finisher.minutes} min
+                {log.finisher.rounds !== undefined ? ` · ${log.finisher.rounds} rounds` : ''}
+              </p>
+              {log.finisher.description && <p className="mt-0.5 text-xs text-muted">{log.finisher.description}</p>}
+            </div>
+          )}
           {preview.log.prs.length > 0 && (
             <div className="rounded-2xl bg-fat/15 p-3">
               <p className="mb-1 flex items-center gap-1.5 font-semibold text-fat">
@@ -322,7 +344,7 @@ function Logger({ initial }: { initial: WorkoutLog }) {
               </ul>
             </div>
           )}
-          {setsDone === 0 && <p className="text-sm text-muted">Tick off at least one set to save this workout.</p>}
+          {!canSave && <p className="text-sm text-muted">Tick off at least one set or log a finisher to save this workout.</p>}
           <TextField label="Notes (optional)" value={note} onChange={setNote} placeholder="How did it feel?" maxLength={280} />
         </div>
       </BottomSheet>

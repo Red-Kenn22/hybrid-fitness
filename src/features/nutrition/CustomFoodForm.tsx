@@ -5,48 +5,62 @@ import { foodIdForBarcode, isValidBarcode } from '../../engines/openFoodFacts';
 import { newId } from '../../lib/ids';
 import type { FoodItem } from '../../types';
 
-/** Manual food creation — always per 100 g so it never mixes denominators. */
+/** Manual food creation & cached-food editing — always per 100 g so it never mixes denominators. */
 export function CustomFoodForm({
   initialBarcode,
   initialName,
+  editing,
   onCreate,
+  onCancel,
 }: {
   initialBarcode?: string;
   initialName?: string;
+  editing?: FoodItem;
   onCreate: (food: FoodItem) => void;
+  onCancel?: () => void;
 }) {
-  const [name, setName] = useState(initialName ?? '');
-  const [brand, setBrand] = useState('');
-  const [barcode, setBarcode] = useState(initialBarcode ?? '');
-  const [kcal, setKcal] = useState<number | undefined>();
-  const [protein, setProtein] = useState<number | undefined>();
-  const [carbs, setCarbs] = useState<number | undefined>();
-  const [fat, setFat] = useState<number | undefined>();
-  const [fibre, setFibre] = useState<number | undefined>();
-  const [serving, setServing] = useState<number | undefined>();
+  const [name, setName] = useState(editing?.name ?? initialName ?? '');
+  const [brand, setBrand] = useState(editing?.brand ?? '');
+  const [barcode, setBarcode] = useState(editing?.barcode ?? initialBarcode ?? '');
+  const [kcal, setKcal] = useState<number | undefined>(editing?.per100g.kcal);
+  const [protein, setProtein] = useState<number | undefined>(editing?.per100g.proteinG);
+  const [carbs, setCarbs] = useState<number | undefined>(editing?.per100g.carbsG);
+  const [fat, setFat] = useState<number | undefined>(editing?.per100g.fatG);
+  const [fibre, setFibre] = useState<number | undefined>(editing?.per100g.fibreG);
+  const [serving, setServing] = useState<number | undefined>(editing?.servingSizeG);
   const [error, setError] = useState<string | null>(null);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const code = barcode.trim();
     if (!name.trim()) return setError('Give the food a name.');
-    if (kcal === undefined) return setError('Enter calories per 100 g.');
+    if (kcal === undefined || kcal < 0) return setError('Enter calories per 100 g (0 or more).');
+    if ((protein ?? 0) < 0 || (carbs ?? 0) < 0 || (fat ?? 0) < 0 || (fibre ?? 0) < 0) {
+      return setError('Macros can’t be negative.');
+    }
     if (code && !isValidBarcode(code)) return setError('Barcodes are 8–14 digits.');
     const now = Date.now();
     const food: FoodItem = {
-      id: code ? foodIdForBarcode(code) : `custom_${newId()}`,
+      id: editing ? editing.id : code ? foodIdForBarcode(code) : `custom_${newId()}`,
       name: name.trim(),
-      source: 'custom',
-      per100g: { kcal: Math.round(kcal), proteinG: protein ?? 0, carbsG: carbs ?? 0, fatG: fat ?? 0, fibreG: fibre ?? 0 },
-      useCount: 0,
-      lastUsedAt: now,
-      createdAt: now,
+      source: editing ? editing.source : 'custom',
+      per100g: {
+        ...(editing?.per100g ?? {}),
+        kcal: Math.round(kcal),
+        proteinG: protein ?? 0,
+        carbsG: carbs ?? 0,
+        fatG: fat ?? 0,
+        fibreG: fibre ?? 0,
+      },
+      useCount: editing?.useCount ?? 0,
+      lastUsedAt: editing?.lastUsedAt ?? now,
+      createdAt: editing?.createdAt ?? now,
     };
     if (brand.trim()) food.brand = brand.trim();
     if (code) food.barcode = code;
     if (serving && serving > 0) {
       food.servingSizeG = serving;
-      food.servingLabel = `${serving} g`;
+      food.servingLabel = editing && editing.servingSizeG === serving && editing.servingLabel ? editing.servingLabel : `${serving} g`;
     }
     onCreate(food);
   };
@@ -56,7 +70,14 @@ export function CustomFoodForm({
       <TextField label="Name" value={name} onChange={setName} placeholder="e.g. Homemade granola" maxLength={80} />
       <div className="grid grid-cols-2 gap-3">
         <TextField label="Brand (optional)" value={brand} onChange={setBrand} maxLength={40} />
-        <TextField label="Barcode (optional)" value={barcode} onChange={setBarcode} inputMode="numeric" maxLength={14} />
+        <TextField
+          label="Barcode (optional)"
+          value={barcode}
+          onChange={setBarcode}
+          inputMode="numeric"
+          maxLength={14}
+          disabled={Boolean(editing?.barcode)}
+        />
       </div>
       <p className="mt-1 text-sm font-semibold">Nutrition per 100 g</p>
       <div className="grid grid-cols-2 gap-3">
@@ -73,9 +94,16 @@ export function CustomFoodForm({
           {error}
         </p>
       )}
-      <Button type="submit" block>
-        Save food
-      </Button>
+      <div className="flex gap-2">
+        {onCancel && (
+          <Button variant="secondary" onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
+        <Button type="submit" className="flex-1">
+          {editing ? 'Save changes' : 'Save food'}
+        </Button>
+      </div>
     </form>
   );
 }

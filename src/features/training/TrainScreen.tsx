@@ -5,11 +5,10 @@ import { useProfile, useStore } from '../../app/StoreProvider';
 import { ScreenHeader } from '../../components/AppShell';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button, Card, Chip, EmptyState, SectionTitle, Spinner, cx } from '../../components/ui';
-import { getExercise, getProgramme, resolveForLocation, trainingSettings } from '../../data/training';
+import { getExercise, getProgramme, resolveDayExercises, trainingSettings } from '../../data/training';
 import { formatUK, relativeDayLabel, todayKey } from '../../engines/dates';
 import { formatSets } from '../../engines/overload';
 import { formatClock } from '../../engines/timers';
-import { persist } from '../../firebase/repositories';
 import { useCycles } from '../../hooks/data';
 import { useActiveWorkout, useRecentWorkouts } from '../../hooks/training';
 import { unlockAudio } from '../../lib/audio';
@@ -17,7 +16,7 @@ import type { TrainingLocation, WorkoutLog } from '../../types';
 import { ExercisePicker } from './ExercisePicker';
 import { IntervalTimerSheet } from './IntervalTimerSheet';
 import { ProgrammeSheet } from './ProgrammeSheet';
-import { startEmptyWorkout, startProgrammeDay } from './trainingActions';
+import { deleteWorkoutAndRecomputeBests, startEmptyWorkout, startProgrammeDay } from './trainingActions';
 
 export default function TrainScreen() {
   const store = useStore();
@@ -126,18 +125,21 @@ export default function TrainScreen() {
             ))}
           </div>
           <ul className="mt-3 flex flex-col gap-1 text-sm">
-            {nextDay.exercises.map((rx, i) => {
-              const ex = getExercise(resolveForLocation(rx.exerciseId, location));
-              return (
-                <li key={`${rx.exerciseId}${i}`} className="flex justify-between gap-2">
-                  <span className="truncate">{ex?.name}</span>
-                  <span className="shrink-0 text-muted tabular-nums">
-                    {rx.sets}×{rx.repMin === rx.repMax ? rx.repMin : `${rx.repMin}–${rx.repMax}`}
-                    {ex?.mode === 'time' ? 's' : ''}
-                  </span>
-                </li>
-              );
-            })}
+            {(() => {
+              const resolved = resolveDayExercises(nextDay.exercises, location);
+              return nextDay.exercises.map((rx, i) => {
+                const ex = getExercise(resolved[i] ?? rx.exerciseId);
+                return (
+                  <li key={`${rx.exerciseId}${i}`} className="flex justify-between gap-2">
+                    <span className="truncate">{ex?.name}</span>
+                    <span className="shrink-0 text-muted tabular-nums">
+                      {rx.sets}×{rx.repMin === rx.repMax ? rx.repMin : `${rx.repMin}–${rx.repMax}`}
+                      {ex?.mode === 'time' ? 's' : ''}
+                    </span>
+                  </li>
+                );
+              });
+            })()}
           </ul>
           <div className="mt-3 flex gap-2">
             {(['gym', 'home'] as const).map((loc) => (
@@ -238,7 +240,7 @@ export default function TrainScreen() {
               variant="danger"
               block
               onClick={() => {
-                persist(store.workouts.remove(viewing.id));
+                void deleteWorkoutAndRecomputeBests(store, profile, saveProfile, viewing);
                 setViewing(null);
                 setConfirmDelete(false);
               }}
@@ -273,6 +275,15 @@ export default function TrainScreen() {
                 );
               })}
             </ul>
+            {viewing.finisher && (
+              <div className="rounded-xl bg-accent/10 p-3 text-sm">
+                <p className="font-semibold text-accent">
+                  Finisher · {viewing.finisher.kind.toUpperCase()} {viewing.finisher.minutes} min
+                  {viewing.finisher.rounds !== undefined ? ` · ${viewing.finisher.rounds} rounds` : ''}
+                </p>
+                {viewing.finisher.description && <p className="mt-0.5 text-xs text-muted">{viewing.finisher.description}</p>}
+              </div>
+            )}
             {viewing.note && <p className="rounded-xl bg-surface-2/50 p-3 text-sm">{viewing.note}</p>}
           </div>
         )}

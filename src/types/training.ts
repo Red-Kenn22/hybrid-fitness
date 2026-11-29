@@ -126,6 +126,14 @@ export interface SessionPR {
   reps: number;
 }
 
+export interface LoggedFinisher {
+  kind: 'emom' | 'amrap' | 'countdown';
+  minutes: number;
+  description?: string;
+  rounds?: number;
+  completedAt: number;
+}
+
 /** users/{uid}/workoutLogs/{id} */
 export interface WorkoutLog {
   id: string;
@@ -143,6 +151,7 @@ export interface WorkoutLog {
   exercises: LoggedExercise[];
   totalVolumeKg: number;
   prs: SessionPR[];
+  finisher?: LoggedFinisher;
   /** Snapshot for Phase 2b RPE-vs-cycle charts. */
   cyclePhase?: CyclePhase;
   cycleDay?: number;

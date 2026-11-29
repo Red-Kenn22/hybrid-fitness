@@ -5,7 +5,7 @@
   "daysPerWeek": 3,
   "level": "beginner",
   "equipment": "either",
-  "sessionMinutes": 20,
+  "sessionMinutes": 25,
   "days": [
     {
       "id": "tc-a",
@@ -29,7 +29,7 @@
         { "exerciseId": "glute-bridge", "sets": 3, "repMin": 12, "repMax": 15, "restSec": 20, "group": "B" },
         { "exerciseId": "renegade-row", "sets": 3, "repMin": 6, "repMax": 8, "restSec": 60, "group": "B" }
       ],
-      "finisher": { "kind": "amrap", "minutes": 5, "description": "As many rounds as possible: 10 kettlebell swings + 10 jump squats" }
+      "finisher": { "kind": "amrap", "minutes": 5, "description": "As many rounds as possible: 10 kettlebell swings + 10 bodyweight squats (or jump squats)" }
     },
     {
       "id": "tc-c",

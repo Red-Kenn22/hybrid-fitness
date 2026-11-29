@@ -48,6 +48,8 @@ export interface DataStore {
      * `exerciseIds` ordered by `startedAt desc` (composite index in firestore.indexes.json).
      */
     lastWithExercise(exerciseId: string, excludeId?: string): Promise<WorkoutLog | null>;
+    /** All completed sessions containing an exercise (single-field array-contains index). */
+    allWithExercise(exerciseId: string, excludeId?: string): Promise<WorkoutLog[]>;
   };
 }
 

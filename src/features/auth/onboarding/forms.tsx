@@ -9,6 +9,7 @@ import {
   calculateTargets,
   GOAL_LABELS,
   kcalFromMacros,
+  targetWarnings,
 } from '../../../engines/macros';
 import { newId } from '../../../lib/ids';
 import { SUGGESTED_HABITS } from '../../../lib/profileDefaults';
@@ -115,7 +116,7 @@ export function TargetsFields({
   overridden: boolean;
   onChange: (t: MacroTargets, overridden: boolean) => void;
 }) {
-  const calc = calculateTargets({
+  const targetInput = {
     sex: biometrics.sex,
     weightKg: biometrics.weightKg,
     heightCm: biometrics.heightCm,
@@ -123,7 +124,9 @@ export function TargetsFields({
     activity: biometrics.activity,
     goal: biometrics.goal,
     proteinPerKg: biometrics.proteinPerKg,
-  });
+  };
+  const calc = calculateTargets(targetInput);
+  const warnings = targetWarnings(targetInput, { ...calc, ...targets });
   const set = (patch: Partial<MacroTargets>) => onChange({ ...targets, ...patch }, true);
   const macroKcal = kcalFromMacros(targets);
   const mismatch = Math.abs(macroKcal - targets.kcal) > 50;
@@ -171,6 +174,16 @@ export function TargetsFields({
         <p className="rounded-xl bg-fat/15 p-3 text-sm text-fat">
           Your macros add up to {macroKcal} kcal, which differs from your {targets.kcal} kcal target.
         </p>
+      )}
+
+      {warnings.length > 0 && (
+        <ul className="flex flex-col gap-2">
+          {warnings.map((w) => (
+            <li key={w} className="rounded-xl bg-fat/15 p-3 text-xs text-fat">
+              {w}
+            </li>
+          ))}
+        </ul>
       )}
 
       {overridden && (

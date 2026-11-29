@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useProfile } from '../../app/StoreProvider';
 import { useSelectedDate } from '../../app/DateProvider';
 import { Card } from '../../components/ui';
-import { getCycleStatus, PHASE_CUES, PHASE_LABELS } from '../../engines/cycle';
+import { extendedLateNote, getCycleStatus, PHASE_CUES, PHASE_LABELS } from '../../engines/cycle';
 import { formatUK } from '../../engines/dates';
 import { useCycles } from '../../hooks/data';
 import { PHASE_COLOR } from '../cycle/phaseStyle';
@@ -31,6 +31,7 @@ export function CycleCard({ date }: { date: string }) {
   }
 
   const cue = PHASE_CUES[status.phase];
+  const lateNote = extendedLateNote(status);
   const color = PHASE_COLOR[status.phase];
   const nextLabel = status.isLate
     ? `Period ${-status.daysUntilNextPeriod} day${status.daysUntilNextPeriod === -1 ? '' : 's'} later than predicted`
@@ -54,6 +55,7 @@ export function CycleCard({ date }: { date: string }) {
         </div>
         <p className="mt-3 pl-1 text-sm">{cue.training}</p>
         <p className="mt-1 pl-1 text-sm text-muted">{cue.body}</p>
+        {lateNote && <p className="mt-2 ml-1 rounded-xl bg-fat/15 p-2.5 text-xs text-fat">{lateNote}</p>}
       </Card>
     </Link>
   );

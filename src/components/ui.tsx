@@ -122,12 +122,14 @@ export function NumberField(props: FieldProps & { decimal?: boolean }) {
   return <TextField type="text" inputMode={decimal ? 'decimal' : 'numeric'} autoComplete="off" {...rest} />;
 }
 
-/** Parse a user-typed number ("72,5" works too). Returns undefined for blanks/invalid. */
-export function parseNum(v: string): number | undefined {
+/** Parse a user-typed number ("72,5" works too). Returns undefined for blanks, invalid or negative values by default. */
+export function parseNum(v: string, opts?: { allowNegative?: boolean }): number | undefined {
   const t = v.trim().replace(',', '.');
   if (t === '') return undefined;
   const n = Number(t);
-  return Number.isFinite(n) ? n : undefined;
+  if (!Number.isFinite(n)) return undefined;
+  if (!opts?.allowNegative && n < 0) return undefined;
+  return n;
 }
 
 export function Segmented<T extends string>({

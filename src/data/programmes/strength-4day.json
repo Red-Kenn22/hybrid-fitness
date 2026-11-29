@@ -43,7 +43,8 @@
         { "exerciseId": "incline-db-press", "sets": 3, "repMin": 8, "repMax": 12, "restSec": 90, "rpe": 8 },
         { "exerciseId": "seated-cable-row", "sets": 3, "repMin": 10, "repMax": 12, "restSec": 90, "rpe": 8 },
         { "exerciseId": "lateral-raise", "sets": 3, "repMin": 12, "repMax": 15, "restSec": 60, "group": "A" },
-        { "exerciseId": "hammer-curl", "sets": 2, "repMin": 10, "repMax": 12, "restSec": 60, "group": "A" }
+        { "exerciseId": "hammer-curl", "sets": 2, "repMin": 10, "repMax": 12, "restSec": 60, "group": "A" },
+        { "exerciseId": "face-pull", "sets": 2, "repMin": 12, "repMax": 15, "restSec": 60 }
       ]
     },
     {

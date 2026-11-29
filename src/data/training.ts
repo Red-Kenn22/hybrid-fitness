@@ -50,22 +50,45 @@ export function swapOptions(exerciseId: string, location: TrainingLocation): Exe
 /**
  * The exercise to actually perform at a location. Gym keeps the prescription; home walks
  * the alternatives graph (breadth-first) to the nearest home-friendly option.
+ * Optional `exclude` prevents two prescriptions in the same session resolving to the same exercise.
  */
-export function resolveForLocation(exerciseId: string, location: TrainingLocation): string {
+export function resolveForLocation(
+  exerciseId: string,
+  location: TrainingLocation,
+  exclude?: ReadonlySet<string>,
+): string {
   const start = getExercise(exerciseId);
-  if (!start || location === 'gym' || isHomeFriendly(start)) return exerciseId;
+  if (!start || location === 'gym') return exerciseId;
+  if (isHomeFriendly(start) && !exclude?.has(exerciseId)) return exerciseId;
   const seen = new Set([exerciseId]);
   const queue = [...start.alts];
+  let fallback: string | null = isHomeFriendly(start) ? exerciseId : null;
   while (queue.length) {
     const id = queue.shift() as string;
     if (seen.has(id)) continue;
     seen.add(id);
     const ex = getExercise(id);
     if (!ex) continue;
-    if (isHomeFriendly(ex)) return id;
+    if (isHomeFriendly(ex)) {
+      if (!exclude?.has(id)) return id;
+      fallback ??= id;
+    }
     queue.push(...ex.alts);
   }
-  return exerciseId;
+  return fallback ?? exerciseId;
+}
+
+/** Resolve all prescriptions in a programme day while avoiding duplicate home swaps. */
+export function resolveDayExercises(
+  prescriptions: readonly { exerciseId: string }[],
+  location: TrainingLocation,
+): string[] {
+  const used = new Set<string>();
+  return prescriptions.map((rx) => {
+    const id = resolveForLocation(rx.exerciseId, location, used);
+    used.add(id);
+    return id;
+  });
 }
 
 export function mediaUrl(media: string, frame: 0 | 1): string {

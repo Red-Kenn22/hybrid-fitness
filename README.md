@@ -38,7 +38,7 @@ You can reset either one from **Settings → Account & data**.
 6. **Publish the security rules.** Open **Firestore → Rules**, paste the contents of [`firestore.rules`](firestore.rules), and click **Publish**.
 7. **Restart and sign in.** Restart `npm run dev` and sign in. Onboarding creates `users/{uid}`.
 
-No composite indexes are needed: every query uses a single field.
+Deploy the training composite index in [`firestore.indexes.json`](firestore.indexes.json) with `npx firebase deploy --only firestore:indexes` so "Last time" lift lookups work online.
 
 ## Deploy to GitHub Pages
 

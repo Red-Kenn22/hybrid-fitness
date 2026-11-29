@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { EXERCISES, getExercise, isHomeFriendly, PROGRAMMES, resolveForLocation, swapOptions } from './training';
+import { EXERCISES, getExercise, isHomeFriendly, PROGRAMMES, resolveDayExercises, resolveForLocation, swapOptions } from './training';
 
 describe('bundled exercise library', () => {
   it('has unique ids and valid alternatives', () => {
@@ -40,12 +40,18 @@ describe('programmes', () => {
     }
   });
 
-  it('can run every programme at home via swaps', () => {
+  it('can run every programme at home via swaps with no duplicate exercises in a day', () => {
     for (const p of PROGRAMMES) {
       for (const d of p.days) {
-        for (const rx of d.exercises) {
-          const home = getExercise(resolveForLocation(rx.exerciseId, 'home'));
-          expect(home && isHomeFriendly(home), `${p.id}/${d.id}/${rx.exerciseId}`).toBe(true);
+        for (const loc of ['gym', 'home'] as const) {
+          const resolved = resolveDayExercises(d.exercises, loc);
+          expect(new Set(resolved).size, `${p.id}/${d.id} (${loc})`).toBe(resolved.length);
+          if (loc === 'home') {
+            for (const id of resolved) {
+              const home = getExercise(id);
+              expect(home && isHomeFriendly(home), `${p.id}/${d.id}/${id}`).toBe(true);
+            }
+          }
         }
       }
     }
@@ -58,6 +64,7 @@ describe('swaps', () => {
     expect(resolveForLocation('back-squat', 'home')).toBe('goblet-squat');
     expect(resolveForLocation('lat-pulldown', 'home')).toBe('pull-up');
     expect(resolveForLocation('push-up', 'home')).toBe('push-up');
+    expect(swapOptions('lateral-raise', 'home').map((e) => e.id)).toEqual(['band-lateral-raise']);
   });
 
   it('filters swap options by location', () => {

@@ -14,6 +14,7 @@ export function QuickAddForm({ slot: initialSlot, onAdd }: { slot: MealSlot; onA
   const [protein, setProtein] = useState<number | undefined>();
   const [carbs, setCarbs] = useState<number | undefined>();
   const [fat, setFat] = useState<number | undefined>();
+  const [fibre, setFibre] = useState<number | undefined>();
   const [slot, setSlot] = useState(initialSlot);
 
   const derived = kcalFromMacros({ proteinG: protein ?? 0, carbsG: carbs ?? 0, fatG: fat ?? 0 });
@@ -31,7 +32,7 @@ export function QuickAddForm({ slot: initialSlot, onAdd }: { slot: MealSlot; onA
       proteinG: r1(protein),
       carbsG: r1(carbs),
       fatG: r1(fat),
-      fibreG: 0,
+      fibreG: r1(fibre),
       loggedAt: Date.now(),
     });
   };
@@ -48,10 +49,11 @@ export function QuickAddForm({ slot: initialSlot, onAdd }: { slot: MealSlot; onA
         placeholder={derived > 0 ? String(derived) : ''}
         hint={kcal === undefined && derived > 0 ? `Calculated from macros: ${derived} kcal` : undefined}
       />
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         <NumInput label="Protein" unit="g" value={protein} onValue={setProtein} />
         <NumInput label="Carbs" unit="g" value={carbs} onValue={setCarbs} />
         <NumInput label="Fat" unit="g" value={fat} onValue={setFat} />
+        <NumInput label="Fibre" unit="g" value={fibre} onValue={setFibre} hint="Optional" />
       </div>
       <div className="flex flex-wrap gap-2">
         {MEAL_SLOTS.map((s) => (

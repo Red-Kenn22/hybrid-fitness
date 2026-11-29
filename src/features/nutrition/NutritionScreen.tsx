@@ -7,7 +7,7 @@ import { BottomSheet } from '../../components/BottomSheet';
 import { DateStrip } from '../../components/DateStrip';
 import { Button, Card, IconButton } from '../../components/ui';
 import { addDays, formatUK, relativeDayLabel } from '../../engines/dates';
-import { sumMacros } from '../../engines/macros';
+import { calorieBudgetState, sumMacros } from '../../engines/macros';
 import { useDailyLog, useFoods } from '../../hooks/data';
 import { MEAL_SLOT_LABELS, MEAL_SLOTS, type DailyLog, type MealEntry, type MealSlot } from '../../types';
 import { AddFoodSheet } from './AddFoodSheet';
@@ -51,6 +51,7 @@ export default function NutritionScreen() {
   };
 
   const remaining = profile.targets.kcal - log.totals.kcal;
+  const budgetState = calorieBudgetState(log.totals.kcal, profile.targets.kcal);
 
   return (
     <div className="flex flex-col gap-4">
@@ -74,7 +75,13 @@ export default function NutritionScreen() {
           <MacroLine m={log.totals} />
         </div>
         <div className="text-right">
-          <p className={`text-lg font-bold tabular-nums ${remaining < 0 ? 'text-danger' : 'text-accent'}`}>{Math.abs(remaining)}</p>
+          <p
+            className={`text-lg font-bold tabular-nums ${
+              budgetState === 'over' ? 'text-danger' : budgetState === 'near' ? 'text-fat' : 'text-accent'
+            }`}
+          >
+            {Math.abs(remaining)}
+          </p>
           <p className="text-xs text-muted">{remaining < 0 ? 'kcal over' : 'kcal left'}</p>
         </div>
       </Card>

@@ -67,6 +67,7 @@
     ],
     "alts": [
       "back-squat",
+      "front-squat",
       "bodyweight-squat",
       "leg-press"
     ]
@@ -435,8 +436,8 @@
       "Lower slowly"
     ],
     "alts": [
-      "db-romanian-deadlift",
-      "glute-bridge"
+      "glute-bridge",
+      "db-romanian-deadlift"
     ]
   },
   {
@@ -745,7 +746,25 @@
       "Lead with the elbows, lower slowly"
     ],
     "alts": [
-      "band-pull-apart"
+      "band-lateral-raise"
+    ]
+  },
+  {
+    "id": "band-lateral-raise",
+    "name": "Band lateral raise",
+    "pattern": "shoulders",
+    "equipment": "band",
+    "muscles": [
+      "Side delts"
+    ],
+    "mode": "reps",
+    "cues": [
+      "Stand on the middle of the band, slight lean forward",
+      "Raise arms out to the sides to shoulder height",
+      "Control the return slowly without shrugging"
+    ],
+    "alts": [
+      "lateral-raise"
     ]
   },
   {

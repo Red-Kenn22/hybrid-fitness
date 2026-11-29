@@ -1,4 +1,4 @@
-import type { Equipment, LoggedExercise, LoggedSet, Prescription, SessionPR, TrainingSettings } from '../types';
+import type { Equipment, LiftBest, LoggedExercise, LoggedSet, Prescription, SessionPR, TrainingSettings, WorkoutLog } from '../types';
 
 /** Epley estimated one-rep max. A single rep returns the weight itself. */
 export function epley1RM(weightKg: number, reps: number): number {
@@ -62,6 +62,22 @@ export function detectPRs(exercises: readonly LoggedExercise[], previousBest: Re
   return prs;
 }
 
+/** Recompute the all-time best e1RM for one exercise across completed workouts. */
+export function recomputeLiftBest(exerciseId: string, logs: readonly WorkoutLog[]): LiftBest | null {
+  let best: LiftBest | null = null;
+  for (const log of logs) {
+    if (log.status !== 'completed') continue;
+    for (const ex of log.exercises) {
+      if (ex.exerciseId !== exerciseId) continue;
+      const b = bestSet(ex.sets);
+      if (b && (!best || b.e1rmKg > best.e1rmKg)) {
+        best = { e1rmKg: b.e1rmKg, weightKg: b.weightKg, reps: b.reps, date: log.date };
+      }
+    }
+  }
+  return best;
+}
+
 /** Load increment for an equipment type, from user settings. */
 export function incrementFor(equipment: Equipment, settings: Pick<TrainingSettings, 'barbellIncrementKg' | 'dumbbellIncrementKg'>): number {
   switch (equipment) {
@@ -70,8 +86,9 @@ export function incrementFor(equipment: Equipment, settings: Pick<TrainingSettin
     case 'dumbbell':
     case 'kettlebell':
       return settings.dumbbellIncrementKg;
-    case 'machine':
     case 'cable':
+      return 2.5;
+    case 'machine':
       return 5;
     default:
       return 0;
@@ -89,52 +106,95 @@ export type SuggestionKind = 'increase' | 'repeat' | 'decrease' | 'reps' | 'none
 export interface Suggestion {
   kind: SuggestionKind;
   weightKg?: number;
-  /** Target reps per working set. */
+  /** Target reps (or seconds for time-mode exercises) per working set. */
   targetReps: number;
   label: string;
 }
 
+export interface SuggestOptions {
+  mode?: 'reps' | 'time';
+  /** Target RPE from the prescription, used to avoid increasing load after an RPE 9–10 grind. */
+  targetRpe?: number;
+  /** Increment used when a bodyweight movement (increment === 0) is logged with external load. */
+  weightedBodyweightIncrement?: number;
+}
+
 /**
  * Double progression from last session's working sets:
- * - every set hit repMax at the same (or higher) weight → add one increment
+ * - every set hit repMax at the same (or higher) weight (and RPE wasn't over target) → add one increment
  * - every set below repMin → drop ~10% (rounded to a loadable weight)
- * - otherwise repeat the weight and aim for one more rep
- * Bodyweight / unweighted work progresses reps (and suggests adding load past repMax).
+ * - otherwise repeat the weight and aim for one more rep (or +5 s for time-based work)
+ * Bodyweight / unweighted work progresses reps/seconds (and suggests adding load past repMax).
  */
 export function suggestNext(
   prescription: Pick<Prescription, 'repMin' | 'repMax'>,
   lastSets: readonly LoggedSet[],
   increment: number,
+  opts: SuggestOptions = {},
 ): Suggestion {
+  const mode = opts.mode ?? 'reps';
+  const isTime = mode === 'time';
+  const unitLabel = isTime ? 's' : 'reps';
+  const step = isTime ? 5 : 1;
+  const fmtTarget = (n: number) => (isTime ? `${n} s` : `${n} reps`);
+
   const sets = workingSets(lastSets);
-  if (sets.length === 0) return { kind: 'none', targetReps: prescription.repMin, label: `Aim for ${prescription.repMin}–${prescription.repMax} reps` };
+  if (sets.length === 0) {
+    const range = prescription.repMin === prescription.repMax ? `${prescription.repMin}` : `${prescription.repMin}–${prescription.repMax}`;
+    return { kind: 'none', targetReps: prescription.repMin, label: `Aim for ${range} ${unitLabel}` };
+  }
 
   const weights = sets.map((s) => s.weightKg ?? 0);
   const reps = sets.map((s) => s.reps ?? 0);
   const topWeight = Math.max(...weights);
   const minReps = Math.min(...reps);
   const maxReps = Math.max(...reps);
-  const weighted = topWeight > 0 && increment > 0;
+  const effectiveInc = increment > 0 ? increment : topWeight > 0 ? (opts.weightedBodyweightIncrement ?? 2.5) : 0;
+  const weighted = topWeight > 0 && effectiveInc > 0;
 
   if (!weighted) {
     if (minReps >= prescription.repMax) {
-      return { kind: 'reps', targetReps: prescription.repMax + 1, label: `Hit ${prescription.repMax}+ on every set — add load or slow the tempo` };
+      return {
+        kind: 'reps',
+        targetReps: prescription.repMax + step,
+        label: isTime
+          ? `Hit ${prescription.repMax} s+ on every set — add load or a harder variation`
+          : `Hit ${prescription.repMax}+ on every set — add load or slow the tempo`,
+      };
     }
-    const target = Math.min(prescription.repMax, minReps + 1);
-    return { kind: 'reps', targetReps: target, label: `Aim for ${target} reps per set` };
+    const target = Math.min(prescription.repMax, minReps + step);
+    return { kind: 'reps', targetReps: target, label: `Aim for ${fmtTarget(target)} per set` };
   }
+
+  const loggedRpes = sets.map((s) => s.rpe).filter((r): r is number => typeof r === 'number');
+  const maxRpe = loggedRpes.length ? Math.max(...loggedRpes) : undefined;
+  const rpeCap = opts.targetRpe ?? 9;
+  const rpeTooHigh = maxRpe !== undefined && maxRpe > rpeCap + 0.5;
 
   const atTop = sets.filter((s) => (s.weightKg ?? 0) >= topWeight);
   if (atTop.length === sets.length && minReps >= prescription.repMax) {
-    const next = roundToIncrement(topWeight + increment, increment);
-    return { kind: 'increase', weightKg: next, targetReps: prescription.repMin, label: `Try ${next} kg × ${prescription.repMin}` };
+    if (rpeTooHigh) {
+      return {
+        kind: 'repeat',
+        weightKg: topWeight,
+        targetReps: prescription.repMax,
+        label: `${topWeight} kg × ${prescription.repMax}${isTime ? ' s' : ''} — repeat until RPE ≤ ${rpeCap}`,
+      };
+    }
+    const next = roundToIncrement(topWeight + effectiveInc, effectiveInc);
+    return {
+      kind: 'increase',
+      weightKg: next,
+      targetReps: prescription.repMin,
+      label: `Try ${next} kg × ${prescription.repMin}${isTime ? ' s' : ''}`,
+    };
   }
   if (maxReps < prescription.repMin) {
-    const next = Math.max(increment, roundToIncrement(topWeight * 0.9, increment));
-    return { kind: 'decrease', weightKg: next, targetReps: prescription.repMin, label: `Drop to ${next} kg and own ${prescription.repMin} reps` };
+    const next = Math.max(effectiveInc, roundToIncrement(topWeight * 0.9, effectiveInc));
+    return { kind: 'decrease', weightKg: next, targetReps: prescription.repMin, label: `Drop to ${next} kg and own ${fmtTarget(prescription.repMin)}` };
   }
-  const target = Math.min(prescription.repMax, minReps + 1);
-  return { kind: 'repeat', weightKg: topWeight, targetReps: target, label: `${topWeight} kg — aim for ${target} reps` };
+  const target = Math.min(prescription.repMax, minReps + step);
+  return { kind: 'repeat', weightKg: topWeight, targetReps: target, label: `${topWeight} kg — aim for ${fmtTarget(target)}` };
 }
 
 /** "65 kg × 8, 8, 7" summary of working sets. */
