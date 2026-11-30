@@ -24,7 +24,7 @@ const I: Record<string, [N, Aisle]> = {
   'Chicken breast (raw)': [[106, 24, 0, 1.1, 0], 'meat'],
   'Basmati rice (dry)': [[353, 8.1, 78, 0.9, 1.8], 'dry'],
   Broccoli: [[35, 3.5, 2.6, 0.6, 2.6], 'produce'],
-  'Olive oil': [[824, 0, 0, 91.6, 0], 'tins'],
+  'Olive oil': [[884, 0, 0, 100, 0], 'tins'],
   'Plain tortilla wrap': [[290, 8.5, 48, 6.5, 2.8], 'bakery'],
   'Tuna chunks in spring water (drained)': [[109, 25, 0, 1, 0], 'tins'],
   'Sweetcorn (drained)': [[79, 2.7, 13.7, 1.2, 2.6], 'tins'],

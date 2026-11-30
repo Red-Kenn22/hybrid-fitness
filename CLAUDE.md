@@ -1,7 +1,7 @@
 # Hybrid Fitness, Nutrition & Cycle-Tracking PWA
 
 ## 1. Mission & Hard Constraints
-Build a mobile-first, offline-capable Progressive Web App (PWA) that replaces paid hybrid coaching apps (strength, HYROX, running, yoga, macro/barcode food tracking, habit tracking, and menstrual cycle tracking) at **£0/month** operating cost.
+Build a mobile-first, offline-capable Progressive Web App (PWA) that replaces paid hybrid coaching apps (strength, running, yoga, macro/barcode food tracking, habit tracking, and menstrual cycle tracking) at **£0/month** operating cost.
 
 ### Non-Negotiable Rules
 1. **Zero Paid Backend:** Must run entirely on **Firebase Spark (Free) Tier** (Auth + Cloud Firestore only) and **GitHub Pages** static hosting. Do NOT use Firebase Cloud Functions, Cloud Storage, or server-side APIs.
@@ -36,7 +36,7 @@ users/{uid}                         # UserProfile (biometrics, targets, habitsCo
 ├── mealPlans/{YYYY-Www}            # MealPlan (7-day slots + aisle-grouped shoppingList)
 ├── savedMeals/{mealId}             # SavedMeal (diary items saved together, macros snapshotted)
 ├── programmes/{progId}             # Custom/active overrides of bundled training programmes
-├── workoutLogs/{logId}             # Completed strength/HYROX/running/yoga session
+├── workoutLogs/{logId}             # Completed strength/running/yoga session
 ├── cycles/{cycleId}                # Period startDate, endDate, lengthDays
 ├── progressPhotos/{photoId}        # Photo metadata (date, pose) + ~10 KB thumbnail as Firestore Bytes
 └── progressPhotoData/{photoId}     # Full-size compressed image as Bytes (<850 KB, read one at a time)
@@ -134,10 +134,9 @@ src/
 - **Basic Progress View:** Daily scale weight vs. 7-day rolling trend line chart + body measurement logger.
 
 ### Phase 2: Hybrid Training Engine
-- Bundled static `exercises.json` (with gym & home swap alternatives) and starter programmes: 3/4/5-day Progressive Strength, 20-min Time-Crunch, 8-week HYROX, 5k/10k/Half Marathon Running, and 4-week YouTube Yoga (`youtube-nocookie.com` embeds).
+- Bundled static `exercises.json` (with gym & home swap alternatives) and starter programmes: 3/4/5-day Progressive Strength, 20-min Time-Crunch, 5k/10k/Half Marathon Running, and 4-week YouTube Yoga (`youtube-nocookie.com` embeds).
 - Active workout logger showing previous session sets/weights, Epley e1RM & PR indicators, exercise swap picker, and Wake Lock + Web Audio rest/EMOM/AMRAP timers.
 - Running: Zero to 5k / 5k / 10k / Half Marathon plans (timed segments, `src/data/running.ts`), live GPS run screen (pace, distance, km splits, pocket mode) with Web Speech voice coaching (block changes, countdown beeps, pace nudges against targets derived from a recent race via Riegel), treadmill mode and manual run logging. Runs and yoga are `workoutLogs` with `kind: 'run' | 'yoga'`.
-- HYROX: deferred at the user's request (not built).
 - Progress charts for per-exercise e1RM, weekly training volume, and cycle-phase overlay on RPE.
 
 ### Phase 3: Recipes, 7-Day Meal Planner & Polish

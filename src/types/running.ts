@@ -1,5 +1,5 @@
 /** Effort levels used by running plans. Pace targets are derived per user. */
-export type RunIntensity = 'walk' | 'jog' | 'easy' | 'steady' | 'tempo' | 'interval';
+export type RunIntensity = 'walk' | 'jog' | 'easy' | 'steady' | 'raceHalf' | 'tempo' | 'race10k' | 'interval';
 
 /** One timed block of a run (plans are time-based so they work on a treadmill too). */
 export interface RunSegment {

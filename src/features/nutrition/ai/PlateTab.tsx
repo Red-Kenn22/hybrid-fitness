@@ -1,13 +1,14 @@
-import { Camera, Check, Plus, Sparkles, X } from 'lucide-react';
+import { Camera, Check, Plus, Sparkles, Unlink, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useStore } from '../../../app/StoreProvider';
 import { Button, Chip, cx, parseNum, TextField } from '../../../components/ui';
 import { matchFood, type EstimatedItem } from '../../../engines/aiParse';
 import { macrosForGrams, sumMacros } from '../../../engines/macros';
 import { useGemini } from '../../../hooks/useGemini';
 import { newId } from '../../../lib/ids';
 import type { FoodItem, MealEntry, MealSlot, NutrientsPer100g } from '../../../types';
-import { entryFromFood } from '../foodActions';
+import { entryFromFood, recordFoodUse } from '../foodActions';
 import { MacroLine } from '../MacroLine';
 import { estimatePlate } from './aiActions';
 
@@ -16,11 +17,14 @@ interface Row {
   name: string;
   grams: number;
   per100g: NutrientsPer100g;
+  aiName: string;
+  aiPer100g: NutrientsPer100g;
   food?: FoodItem;
   confidence: EstimatedItem['confidence'];
 }
 
-const OIL: NutrientsPer100g = { kcal: 824, proteinG: 0, carbsG: 0, fatG: 91.6, fibreG: 0 };
+// Pure oil is ~884 kcal / 100 g fat per 100 g (824 kcal / 91.6 g is per 100 ml).
+const OIL: NutrientsPer100g = { kcal: 884, proteinG: 0, carbsG: 0, fatG: 100, fibreG: 0 };
 const EXTRAS = [
   { label: '+1 tsp oil', name: 'Cooking oil', grams: 5, per100g: OIL },
   { label: '+1 tbsp oil', name: 'Cooking oil', grams: 14, per100g: OIL },
@@ -29,6 +33,7 @@ const EXTRAS = [
 
 /** Add-food tab: photograph a plate, check the AI's itemised estimate, add it all. */
 export function PlateTab({ slot, foods, onAdd }: { slot: MealSlot; foods: FoodItem[]; onAdd: (entries: MealEntry[], label: string) => void }) {
+  const store = useStore();
   const cfg = useGemini();
   const input = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState<File | null>(null);
@@ -64,7 +69,16 @@ export function PlateTab({ slot, foods, onAdd }: { slot: MealSlot; foods: FoodIt
       setRows(
         items.map((i) => {
           const food = matchFood(i.name, foods, { asServed: true });
-          return { key: newId(), name: food?.name ?? i.name, grams: i.grams, per100g: food?.per100g ?? i.per100g, food, confidence: i.confidence };
+          return {
+            key: newId(),
+            name: food?.name ?? i.name,
+            grams: i.grams,
+            per100g: food?.per100g ?? i.per100g,
+            aiName: i.name,
+            aiPer100g: i.per100g,
+            food,
+            confidence: i.confidence,
+          };
         }),
       );
     } catch (e) {
@@ -74,16 +88,21 @@ export function PlateTab({ slot, foods, onAdd }: { slot: MealSlot; foods: FoodIt
     }
   };
 
+  const validRows = rows ? rows.filter((r) => r.grams > 0) : [];
   const total = rows ? sumMacros(rows.map((r) => macrosForGrams(r.per100g, r.grams))) : null;
 
+  const unlink = (key: string) =>
+    setRows((cur) => cur?.map((x) => (x.key === key ? { ...x, name: x.aiName, per100g: x.aiPer100g, food: undefined } : x)) ?? null);
+
   const addAll = () => {
-    if (!rows?.length) return;
-    const entries = rows
-      .filter((r) => r.grams > 0)
-      .map((r): MealEntry => {
-        if (r.food) return entryFromFood(r.food, r.grams, slot);
-        return { id: newId(), slot, source: 'quick', name: r.name, grams: r.grams, brand: 'Photo estimate', loggedAt: Date.now(), ...macrosForGrams(r.per100g, r.grams) };
-      });
+    if (!validRows.length) return;
+    const entries = validRows.map((r): MealEntry => {
+      if (r.food) {
+        recordFoodUse(store, r.food);
+        return entryFromFood(r.food, r.grams, slot);
+      }
+      return { id: newId(), slot, source: 'quick', name: r.name, grams: r.grams, brand: 'Photo estimate', loggedAt: Date.now(), ...macrosForGrams(r.per100g, r.grams) };
+    });
     onAdd(entries, `${entries.length} item${entries.length === 1 ? '' : 's'} from your photo`);
   };
 
@@ -131,15 +150,26 @@ export function PlateTab({ slot, foods, onAdd }: { slot: MealSlot; foods: FoodIt
           <div className="rounded-2xl bg-surface-2/60 p-3">
             <p className="text-2xl font-extrabold tabular-nums">{total.kcal} kcal</p>
             <MacroLine m={total} />
-            <p className="mt-1 text-xs text-muted">An estimate. Adjust the grams to match what you ate.</p>
+            <p className="mt-1 text-xs text-muted">Rough photo estimate (typically ±20–30%). Adjust grams to match what you ate.</p>
           </div>
           <ul className="flex flex-col divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/60">
             {rows.map((r) => (
               <li key={r.key} className="flex items-center gap-2 py-1.5 pr-1 pl-3">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{r.name}</span>
-                  <span className={cx('block text-[11px]', r.food ? 'text-accent' : r.confidence === 'low' ? 'text-fat' : 'text-muted')}>
-                    {r.food ? 'Matched to your food' : `AI estimate${r.confidence === 'low' ? ' · low confidence' : ''}`} · {macrosForGrams(r.per100g, r.grams).kcal} kcal
+                  <span className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span className={cx(r.food ? 'text-accent' : r.confidence === 'low' ? 'text-fat' : 'text-muted')}>
+                      {r.food ? 'Matched to your food' : `AI estimate${r.confidence === 'low' ? ' · low confidence' : ''}`} · {macrosForGrams(r.per100g, r.grams).kcal} kcal
+                    </span>
+                    {r.food && (
+                      <button
+                        type="button"
+                        onClick={() => unlink(r.key)}
+                        className="inline-flex items-center gap-0.5 rounded bg-surface-2 px-1.5 py-0.5 text-[10px] font-medium text-muted hover:text-text"
+                      >
+                        <Unlink className="size-2.5" aria-hidden="true" /> Use AI
+                      </button>
+                    )}
                   </span>
                 </span>
                 <label className="flex min-h-11 items-center rounded-xl border border-border bg-surface-2/60 px-2 focus-within:border-accent">
@@ -172,15 +202,20 @@ export function PlateTab({ slot, foods, onAdd }: { slot: MealSlot; foods: FoodIt
               <Chip
                 key={x.label}
                 className="min-h-9 px-3 text-xs"
-                onClick={() => setRows((cur) => [...(cur ?? []), { key: newId(), name: x.name, grams: x.grams, per100g: x.per100g, confidence: 'high' }])}
+                onClick={() =>
+                  setRows((cur) => [
+                    ...(cur ?? []),
+                    { key: newId(), name: x.name, grams: x.grams, per100g: x.per100g, aiName: x.name, aiPer100g: x.per100g, confidence: 'high' },
+                  ])
+                }
               >
                 <Plus className="size-3.5" aria-hidden="true" /> {x.label.replace(/^\+\s?/, '')}
               </Chip>
             ))}
           </div>
           <p className="text-xs text-muted">Hidden oil and butter are the most common thing photos miss.</p>
-          <Button block onClick={addAll} disabled={!rows.length}>
-            <Check className="size-4" aria-hidden="true" /> Add {rows.length} item{rows.length === 1 ? '' : 's'}
+          <Button block onClick={addAll} disabled={!validRows.length}>
+            <Check className="size-4" aria-hidden="true" /> Add {validRows.length} item{validRows.length === 1 ? '' : 's'}
           </Button>
         </>
       )}

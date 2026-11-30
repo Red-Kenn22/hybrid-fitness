@@ -119,6 +119,10 @@ export function createLocalStore(): DataStore {
         const log = await (await getDb()).get('dailyLogs', date);
         return log ? clone(log) : null;
       },
+      getChecked: async (date) => {
+        const log = await (await getDb()).get('dailyLogs', date);
+        return log ? clone(log) : null;
+      },
       save: async (log) => {
         await (await getDb()).put('dailyLogs', clone(log), log.date);
         emit('dailyLogs');

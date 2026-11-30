@@ -45,12 +45,13 @@ function EditOnboarding() {
 
 function ProfileGate() {
   const { profile } = useStoreContext();
+  const { mode } = useAuth();
   const navigate = useNavigate();
   if (profile === undefined) return <FullScreenSpinner />;
   if (profile === null || !profile.onboarded) return <OnboardingWizard onDone={() => navigate('/', { replace: true })} />;
   return (
     <DateProvider>
-      {isNative && <HealthAutoSync />}
+      {isNative && mode === 'firebase' && <HealthAutoSync />}
       <Suspense fallback={<FullScreenSpinner />}>
         <Routes>
           <Route path="/onboarding" element={<EditOnboarding />} />

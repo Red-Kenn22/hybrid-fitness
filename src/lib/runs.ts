@@ -72,11 +72,13 @@ export function finishRun(log: WorkoutLog, now: number, extra: { rpe?: number; n
   if (!log.run) return log;
   const movingSec = Math.round(movingSecAt(log, now));
   const { pausedAt: _p, ...run } = log.run;
+  const distanceM = Math.round(extra.distanceM ?? run.distanceM);
+  const distanceEdited = extra.distanceM !== undefined && Math.abs(distanceM - run.distanceM) > 50;
   const next: WorkoutLog = {
     ...log,
     status: 'completed',
     endedAt: log.startedAt + run.pausedMs + movingSec * 1000,
-    run: { ...run, movingSec, distanceM: Math.round(extra.distanceM ?? run.distanceM) },
+    run: { ...run, movingSec, distanceM, splits: distanceEdited ? [] : run.splits },
     updatedAt: now,
   };
   if (extra.rpe) next.run!.rpe = extra.rpe;

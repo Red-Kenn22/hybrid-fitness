@@ -52,12 +52,14 @@ export function MeasurementSheet({
     loadedFor.current = null;
   }, [open, initialDate]);
 
-  // Prefill from the chosen day once it loads, unless the user has already typed.
+  // Prefill from the chosen day once it loads, unless the user has already typed
+  // or is moving an existing entry to a different date.
   useEffect(() => {
     if (!open || !target.loaded || loadedFor.current === date) return;
     loadedFor.current = date;
+    if (editing && date !== initialDate) return;
     if (!dirty.current) setTexts(toTexts(bodyOf(target.log.metrics)));
-  }, [open, date, target.loaded, target.log]);
+  }, [open, date, editing, initialDate, target.loaded, target.log]);
 
   const shown = BODY_SITES.map((s) => s.id).filter((id) => sites.includes(id) || (texts[id] ?? '') !== '');
   const parsed: BodyMeasurements = {};

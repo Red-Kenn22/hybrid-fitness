@@ -21,6 +21,11 @@ export interface DataStore {
     /** Inclusive date range, sorted ascending. */
     watchRange(from: string, to: string, cb: (logs: DailyLog[]) => void): Unsubscribe;
     get(date: string): Promise<DailyLog | null>;
+    /**
+     * Authoritative read: returns the log, `null` when confirmed absent, or `undefined`
+     * when offline/unreadable for an uncached day (callers must NOT overwrite on `undefined`).
+     */
+    getChecked(date: string): Promise<DailyLog | null | undefined>;
     save(log: DailyLog): Promise<void>;
     /** Every day with body measurements (`hasBody == true`), sorted ascending. */
     watchMeasured(cb: (logs: DailyLog[]) => void): Unsubscribe;
