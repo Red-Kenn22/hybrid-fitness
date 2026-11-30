@@ -17,7 +17,9 @@ export async function nativeGoogleIdToken(): Promise<string> {
   const { SocialLogin } = await import('@capgo/capacitor-social-login');
   socialReady ??= SocialLogin.initialize({ google: { webClientId, skipAuthOnlyAuthorizationAfterSignIn: true } });
   await socialReady;
-  const res = await SocialLogin.login({ provider: 'google', options: { scopes: ['email', 'profile'] } });
+  // No `scopes`: email/profile are included by default, and passing any scopes on a stock
+  // BridgeActivity is rejected ("You CANNOT use scopes without modifying the main activity").
+  const res = await SocialLogin.login({ provider: 'google', options: {} });
   const result = res.result as { idToken?: string | null };
   if (!result.idToken) throw new Error('Google didn’t return a sign-in token. Please try again.');
   return result.idToken;
