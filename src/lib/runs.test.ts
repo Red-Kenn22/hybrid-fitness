@@ -25,6 +25,14 @@ describe('run logs', () => {
     expect(done.run?.pausedAt).toBeUndefined();
   });
 
+  it('clears stale GPS splits when distance is manually corrected', () => {
+    const log = newRunLog({ mode: 'gps', now: 0 });
+    log.run!.distanceM = 2000;
+    log.run!.splits = [{ km: 1, sec: 300 }, { km: 2, sec: 600 }];
+    expect(finishRun(log, 600_000, { distanceM: 2010 }).run?.splits).toHaveLength(2);
+    expect(finishRun(log, 600_000, { distanceM: 3200 }).run?.splits).toEqual([]);
+  });
+
   it('builds manual runs and yoga sessions as completed logs', () => {
     const run = manualRunLog({ date: '2026-11-20', distanceM: 5000, movingSec: 1650, rpe: 7 });
     expect(run).toMatchObject({ kind: 'run', status: 'completed', date: '2026-11-20' });

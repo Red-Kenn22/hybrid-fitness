@@ -11,7 +11,18 @@ import { finishRun, movingSecAt } from '../../../lib/runs';
 import { stopSpeaking } from '../../../lib/voice';
 import type { RunProgramme, RunSession, WorkoutLog } from '../../../types';
 
-const RPE_LABELS: Record<number, string> = { 2: 'Very easy', 4: 'Easy', 6: 'Moderate', 8: 'Hard', 10: 'All out' };
+const RPE_LABELS: Record<number, string> = {
+  1: 'Very easy',
+  2: 'Very easy',
+  3: 'Easy',
+  4: 'Easy',
+  5: 'Moderate',
+  6: 'Moderate',
+  7: 'Hard',
+  8: 'Hard',
+  9: 'Very hard',
+  10: 'All out',
+};
 
 /** Wrap up a live run: effort, distance (treadmill), note; save or discard. */
 export function FinishRunSheet({

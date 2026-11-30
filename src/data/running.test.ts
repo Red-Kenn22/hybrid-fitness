@@ -28,11 +28,20 @@ describe('running programmes', () => {
     byWeek.forEach((m, i) => i > 0 && expect(m).toBeGreaterThanOrEqual(byWeek[i - 1]! - 1));
   });
 
-  it('half marathon long runs peak near two hours and sessions stay realistic', () => {
+  it('10k race week tapers instead of scheduling heavy VO2max intervals and uses race10k pace', () => {
+    const p = getRunProgramme('run-10k')!;
+    const w8 = p.sessions.filter((s) => s.week === 8);
+    expect(w8[1]?.name).toBe('Shakeout & strides');
+    expect(w8[2]?.segments.some((s) => s.intensity === 'race10k')).toBe(true);
+  });
+
+  it('half marathon long runs peak near two hours, names W2 intervals properly, and uses raceHalf pace', () => {
     const p = getRunProgramme('run-half')!;
     const longest = Math.max(...p.sessions.filter((s) => s.name === 'Long run').map((s) => totalSec(s.segments)));
     expect(longest / 60).toBeGreaterThanOrEqual(110);
     expect(Math.max(...p.sessions.map((s) => totalSec(s.segments))) / 60).toBeLessThan(160);
+    expect(p.sessions.filter((s) => s.week === 2)[1]?.name).toBe('Intervals');
+    expect(p.sessions[p.sessions.length - 1]?.segments.some((s) => s.intensity === 'raceHalf')).toBe(true);
   });
 });
 

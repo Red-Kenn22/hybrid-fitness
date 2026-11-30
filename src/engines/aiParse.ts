@@ -118,25 +118,47 @@ export function parseRecipeImport(json: unknown): ImportedRecipe {
   return { name, servings, ingredients, steps };
 }
 
-const RAW = /\((raw|dry|uncooked)\)|\b(raw|uncooked|dried)\b/i;
+const RAW = /\((raw|dry|uncooked)\)|\b(raw|uncooked|dried|dry)\b/i;
+/** Naturally dry staples (often saved without "(dry)") that shouldn't match cooked plate photos. */
+const DRY_STAPLE = /\b(oats|pasta|spaghetti|macaroni|penne|fusilli|noodles|couscous|quinoa|lentils|flour)\b/i;
+const COOKED_HINT = /\b(cooked|boiled|ready|microwaved|prepared|porridge\s*\(made)\b/i;
+/** Cooking-method and pack-size modifiers ignored when comparing core food names. */
+const STOP_WORDS = new Set([
+  'raw', 'dry', 'dried', 'uncooked', 'cooked', 'boiled', 'grilled', 'baked', 'fried', 'roasted',
+  'steamed', 'poached', 'scrambled', 'sliced', 'diced', 'chopped', 'drained', 'large', 'medium',
+  'small', 'free', 'range', 'fresh', 'plain', 'style', 'fat',
+]);
+
+function coreWords(s: string): Set<string> {
+  const tokens = s
+    .toLowerCase()
+    .replace(/[^a-z0-9% ]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => (/^\d+%$/.test(w) || w.length > 2) && !STOP_WORDS.has(w));
+  return new Set(tokens);
+}
 
 /**
- * Best saved food for an AI-recognised name (shared words), or undefined.
- * `asServed` (plate photos): the AI sees cooked food, so never match a raw/dry entry —
- * 180 g of boiled rice is ~230 kcal, but 180 g of dry rice is ~635.
+ * Best saved food for an AI-recognised name (high bidirectional word overlap), or undefined.
+ * `asServed` (plate photos): the AI sees cooked food, so never match raw/dry entries or
+ * naturally dry staples like porridge oats / dry pasta.
  */
 export function matchFood(name: string, foods: readonly FoodItem[], opts: { asServed?: boolean } = {}): FoodItem | undefined {
-  const words = (s: string) => new Set(s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 2));
-  const target = words(name);
+  const target = coreWords(name);
   if (!target.size) return undefined;
   let best: { f: FoodItem; score: number } | undefined;
   for (const f of foods) {
-    if (opts.asServed && RAW.test(f.name)) continue;
-    const w = words(f.name);
-    const shared = [...target].filter((t) => w.has(t) || w.has(t.replace(/s$/, '')) || w.has(`${t}s`)).length;
-    if (shared / target.size < 0.5) continue;
-    // Share of the recognised words found, nudged towards names with fewer extra words.
-    const score = shared / target.size - 0.01 * (w.size - shared);
+    if (opts.asServed) {
+      if (RAW.test(f.name)) continue;
+      if (DRY_STAPLE.test(f.name) && !COOKED_HINT.test(f.name)) continue;
+    }
+    const w = coreWords(f.name);
+    if (!w.size) continue;
+    const shared = [...target].filter((t) => w.has(t) || (t.length > 3 && (w.has(t.replace(/s$/, '')) || w.has(`${t}s`)))).length;
+    const targetCov = shared / target.size;
+    const candCov = shared / w.size;
+    if (targetCov < 0.75 || candCov < 0.6) continue;
+    const score = targetCov * 0.6 + candCov * 0.4;
     if (!best || score > best.score || (score === best.score && f.useCount > best.f.useCount)) best = { f, score };
   }
   return best?.f;

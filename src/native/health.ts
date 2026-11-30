@@ -88,6 +88,15 @@ export function disconnectHealth() {
   setHealthState({ ...healthState(), connected: false });
 }
 
+export function clearHealthState() {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    /* storage blocked */
+  }
+  window.dispatchEvent(new Event(HEALTH_EVENT));
+}
+
 export function forgetImportedRun(id: string) {
   const s = healthState();
   setHealthState({ ...s, skipped: [...(s.skipped ?? []).filter((x) => x !== id), id].slice(-200) });
@@ -164,7 +173,9 @@ export async function syncHealth(store: DataStore, ctx: { profile: UserProfile; 
       weightKg: kg[d],
     };
     if (Object.values(input).every((v) => v === undefined)) continue;
-    const existing = await safe(store.dailyLogs.get(d), null);
+    const existing = await safe(store.dailyLogs.getChecked(d), undefined);
+    // Offline or unreadable for an uncached day: skip so we never overwrite meals/habits.
+    if (existing === undefined) continue;
     const merged = mergeHealthDay(existing ?? emptyLog(d), input);
     if (merged) {
       changedDays++;
@@ -180,7 +191,9 @@ export async function syncHealth(store: DataStore, ctx: { profile: UserProfile; 
     const ids = new Set([...recent.map((w) => w.id), ...(healthState().skipped ?? [])]);
     const appRuns = recent.filter((w) => w.kind === 'run');
     for (const w of runs) {
-      if (ids.has(importedRunId(w)) || overlapsAppRun(w, appRuns)) continue;
+      const runId = importedRunId(w);
+      if (ids.has(runId) || overlapsAppRun(w, appRuns)) continue;
+      ids.add(runId);
       const hr = await safe(
         // One bucket covering the whole run (a 'week' bucket is longer than any run).
         Health.queryAggregated({ dataType: 'heartRate', startDate: w.startDate, endDate: w.endDate, bucket: 'week', aggregation: ['average', 'max'] }).then((r) => {

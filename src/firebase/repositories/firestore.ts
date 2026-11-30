@@ -40,6 +40,24 @@ async function readDoc<T>(ref: DocumentReference): Promise<T | null> {
   }
 }
 
+/**
+ * Authoritative read for merge-and-write flows: returns the doc, `null` when the server
+ * confirms absence, or `undefined` when offline/unreadable for an uncached doc.
+ */
+async function readDocChecked<T>(ref: DocumentReference): Promise<T | null | undefined> {
+  try {
+    const snap = await getDoc(ref);
+    return snap.exists() ? (snap.data() as T) : null;
+  } catch {
+    try {
+      const snap = await getDocFromCache(ref);
+      return snap.exists() ? (snap.data() as T) : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+}
+
 /** getDocs with a cache fallback so queries still answer offline. */
 async function readQuery<T>(q: Query): Promise<T[]> {
   try {
@@ -121,6 +139,7 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
           warn('dailyLogs range'),
         ),
       get: (date) => readDoc<DailyLog>(doc(dailyLogsCol, date)),
+      getChecked: (date) => readDocChecked<DailyLog>(doc(dailyLogsCol, date)),
       save: (log) => setDoc(doc(dailyLogsCol, log.date), log),
       watchMeasured: (cb) => {
         void migrateLegacyBody();

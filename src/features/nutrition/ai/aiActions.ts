@@ -40,8 +40,8 @@ export async function importRecipeFromUrl(url: string): Promise<ImportedRecipe> 
 Return JSON only (no other text), exactly this shape:
 {"name": string, "servings": number, "ingredients": [{"name": "British ingredient name", "grams": number, "per100g": ${NUTRIENTS}}], "steps": [string]}
 Rules:
-- Convert every quantity to grams, estimating where needed (1 large egg ≈ 58 g, 1 tbsp oil ≈ 14 g, 1 tsp ≈ 5 g, 1 medium onion ≈ 150 g, 1 cup cooked rice ≈ 160 g). Skip water and "salt and pepper to taste".
-- per100g values are typical UK values for the ingredient as bought.
+- Convert every quantity to grams, estimating where needed (1 large egg ≈ 58 g, 1 tbsp oil ≈ 14 g, 1 tsp ≈ 5 g, 1 medium onion ≈ 150 g, 1 cup dry rice ≈ 185 g). Skip water and "salt and pepper to taste".
+- Every ingredient's grams and per100g MUST match the same state: default to as-bought / raw / dry weights and typical UK as-bought per100g values. If the recipe specifically lists a pre-cooked ingredient (e.g. "1 cup cooked rice"), use cooked grams (~160 g) AND cooked per100g (~130 kcal) and name it accordingly (e.g. "Cooked rice").
 - Keep the method short: one step per item, in your own words.
 - If the page can't be accessed or isn't a recipe, return {"error": "short reason"}.`,
   });

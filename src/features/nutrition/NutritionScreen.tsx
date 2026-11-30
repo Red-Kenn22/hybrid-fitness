@@ -1,5 +1,5 @@
 import { BookmarkPlus, CalendarPlus, Copy, MoreHorizontal, Plus, SlidersHorizontal } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useSelectedDate } from '../../app/DateProvider';
 import { useProfile, useStore } from '../../app/StoreProvider';
@@ -9,7 +9,9 @@ import { DateStrip } from '../../components/DateStrip';
 import { Button, Card, IconButton, Segmented } from '../../components/ui';
 import { addDays, dayPhrase, formatUK, relativeDayLabel } from '../../engines/dates';
 import { calorieBudgetState, sumMacros } from '../../engines/macros';
+import { persist } from '../../firebase/repositories';
 import { useDailyLog, useFoods } from '../../hooks/data';
+import { emptyLog, finaliseLog } from '../../lib/dailyLog';
 import type { DailyLog, MealEntry, MealSlot } from '../../types';
 import { SwipeRow } from '../../components/SwipeRow';
 import { useMealSlots } from '../../lib/mealSlots';
@@ -50,6 +52,8 @@ export default function NutritionScreen() {
 
 function DiaryView({ tabs }: { tabs: ReactNode }) {
   const { date, setDate, today } = useSelectedDate();
+  const dateRef = useRef(date);
+  dateRef.current = date;
   const { profile } = useProfile();
   const store = useStore();
   const { log, update } = useDailyLog(date);
@@ -88,8 +92,23 @@ function DiaryView({ tabs }: { tabs: ReactNode }) {
   const addEntries = (entries: MealEntry[]) => update((l) => ({ ...l, meals: [...l.meals, ...entries] }));
 
   const deleteEntry = (entry: MealEntry) => {
+    const entryDate = date;
     update((l) => ({ ...l, meals: l.meals.filter((m) => m.id !== entry.id) }));
-    setToast({ text: `Deleted ${entry.name}`, undo: () => update((l) => ({ ...l, meals: [...l.meals, entry] })) });
+    setToast({
+      text: `Deleted ${entry.name}`,
+      undo: () => {
+        if (dateRef.current === entryDate) {
+          update((l) => (l.meals.some((m) => m.id === entry.id) ? l : { ...l, meals: [...l.meals, entry] }));
+        } else {
+          void store.dailyLogs.getChecked(entryDate).then((existing) => {
+            if (existing === undefined) return;
+            const base = existing ?? emptyLog(entryDate);
+            if (base.meals.some((m) => m.id === entry.id)) return;
+            persist(store.dailyLogs.save(finaliseLog({ ...base, meals: [...base.meals, entry] })));
+          });
+        }
+      },
+    });
   };
 
   const openCopy = async () => {

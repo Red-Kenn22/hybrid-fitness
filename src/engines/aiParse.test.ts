@@ -49,17 +49,36 @@ describe('nutrition parsing', () => {
 
 describe('matching and models', () => {
   const food = (id: string, name: string, useCount = 0): FoodItem => ({ id, name, source: 'custom', per100g: { kcal: 1, proteinG: 0, carbsG: 0, fatG: 0, fibreG: 0 }, useCount, lastUsedAt: 0, createdAt: 0 });
-  it('matches recognised foods to saved foods by shared words', () => {
-    const foods = [food('a', 'Chicken breast (raw)'), food('b', 'Basmati rice (dry)'), food('c', 'Large free-range eggs', 3)];
+  it('matches recognised foods to saved foods by high core-word overlap without false positives', () => {
+    const foods = [
+      food('a', 'Chicken breast (raw)'),
+      food('b', 'Basmati rice (dry)'),
+      food('c', 'Large free-range eggs', 3),
+      food('d', 'Red pepper'),
+      food('e', 'Olives'),
+      food('f', 'Potato crisps'),
+      food('g', 'Porridge oats'),
+      food('h', 'Egg noodles'),
+      food('i', 'Greek-style yoghurt 0% fat'),
+    ];
     expect(matchFood('grilled chicken breast', foods)?.id).toBe('a');
     expect(matchFood('Eggs', foods)?.id).toBe('c');
     expect(matchFood('chocolate cake', foods)).toBeUndefined();
-    // Plate photos are cooked food: never match raw/dry entries.
+    // False-positive rejections:
+    expect(matchFood('red onion', foods)).toBeUndefined();
+    expect(matchFood('chicken stock', foods)).toBeUndefined();
+    expect(matchFood('olive oil', foods)).toBeUndefined();
+    expect(matchFood('sweet potato', foods)).toBeUndefined();
+    expect(matchFood('Greek yoghurt 5%', foods)).toBeUndefined();
+    expect(matchFood('Greek yoghurt 0%', foods)?.id).toBe('i');
+    // Plate photos are cooked food: never match raw/dry entries or dry staples like oats.
     expect(matchFood('Basmati rice, boiled', foods, { asServed: true })).toBeUndefined();
     expect(matchFood('Chicken breast, grilled', foods, { asServed: true })).toBeUndefined();
+    expect(matchFood('Porridge oats', foods, { asServed: true })).toBeUndefined();
     expect(matchFood('Eggs', foods, { asServed: true })?.id).toBe('c');
     // Recipe ingredients are as bought, so raw/dry matches are right there.
     expect(matchFood('basmati rice', foods)?.id).toBe('b');
+    expect(matchFood('Porridge oats', foods)?.id).toBe('g');
   });
   it('picks the newest stable flash model', () => {
     expect(pickModel(['models/gemini-2.0-flash', 'models/gemini-2.5-flash', 'models/gemini-2.5-flash-lite', 'models/gemini-3-flash-preview'])).toBe('gemini-2.5-flash');

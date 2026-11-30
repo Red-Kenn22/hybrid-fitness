@@ -62,10 +62,12 @@ export interface PaceRange {
   max: number;
 }
 
-// Multipliers of the runner's 5k race pace (common coaching rules of thumb).
+// Multipliers of the runner's 5k race pace (Riegel: 10k ≈ 1.042×, Half ≈ 1.090×).
 const PACE_FACTORS: Record<Exclude<RunIntensity, 'walk'>, [number, number]> = {
   interval: [0.98, 1.04],
+  race10k: [1.02, 1.06],
   tempo: [1.07, 1.12],
+  raceHalf: [1.07, 1.11],
   steady: [1.17, 1.24],
   easy: [1.25, 1.35],
   jog: [1.35, 1.55],
@@ -87,7 +89,9 @@ export const INTENSITY_INFO: Record<RunIntensity, { label: string; effort: strin
   jog: { label: 'Jog', effort: 'Very gentle, slower than feels natural', colour: 'var(--chart-1)' },
   easy: { label: 'Easy', effort: 'Conversational: you could chat in full sentences', colour: 'var(--chart-1)' },
   steady: { label: 'Steady', effort: 'Comfortable but purposeful, short sentences only', colour: 'var(--accent)' },
+  raceHalf: { label: 'Half pace', effort: 'Strong, controlled rhythm you can hold for 21.1 km', colour: 'var(--fat)' },
   tempo: { label: 'Tempo', effort: 'Comfortably hard, a few words at a time', colour: 'var(--fat)' },
+  race10k: { label: '10k pace', effort: 'Hard but sustainable for 10 km, push the final 2 km', colour: 'var(--danger)' },
   interval: { label: 'Interval', effort: 'Hard but controlled, about your 5k race effort', colour: 'var(--danger)' },
 };
 

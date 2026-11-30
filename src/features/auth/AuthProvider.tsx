@@ -172,6 +172,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { auth, signOut: fbSignOut } = await loadAuth();
     await fbSignOut(auth);
     await nativeGoogleSignOut();
+    const [{ setGeminiConfig }, { clearHealthState }] = await Promise.all([
+      import('../../lib/gemini'),
+      import('../../native/health'),
+    ]);
+    setGeminiConfig(null);
+    clearHealthState();
   }, [mode]);
 
   const value = useMemo<AuthContextValue>(

@@ -57,13 +57,20 @@ describe('pace targets', () => {
   it('predicts with Riegel', () => {
     expect(Math.round(riegel(1500, 5000, 10000))).toBe(3127);
   });
-  it('derives ranges from a 25:00 5k (5:00/km)', () => {
+  it('derives ranges from a 25:00 5k (5:00/km) including Riegel-aligned race paces', () => {
     const t = paceTargets(5000, 1500);
     expect(t.easy).toEqual({ min: 375, max: 405 });
     expect(t.interval?.min).toBe(294);
     expect(t.walk).toBeUndefined();
     // Tempo is faster than easy.
     expect(t.tempo!.max).toBeLessThan(t.easy!.min);
+    // Riegel 10k (~313 s/km) and HM (~327 s/km) sit cleanly inside their race pace zones.
+    const r10k = riegel(1500, 5000, 10000) / 10;
+    const rHalf = riegel(1500, 5000, 21097) / 21.097;
+    expect(r10k).toBeGreaterThanOrEqual(t.race10k!.min);
+    expect(r10k).toBeLessThanOrEqual(t.race10k!.max);
+    expect(rHalf).toBeGreaterThanOrEqual(t.raceHalf!.min);
+    expect(rHalf).toBeLessThanOrEqual(t.raceHalf!.max);
   });
 });
 

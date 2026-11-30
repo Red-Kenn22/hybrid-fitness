@@ -134,20 +134,30 @@ function tenK(): RunProgramme {
   const sessions: RunSession[] = [];
   for (let w = 0; w < 8; w++) {
     sessions.push(session(id, w + 1, 1, 'Easy run', `${easy[w]} min conversational`, [warmup(5), block('Easy run', 'easy', easy[w]!), cooldown(3)]));
-    if (w % 2 === 0) {
+    if (w === 7) {
+      // Race week taper: short easy run with 4 light strides instead of heavy VO2max reps.
+      sessions.push(
+        session(id, 8, 2, 'Shakeout & strides', '16 min easy + 4 × 30 s strides to stay sharp', [
+          warmup(5),
+          block('Easy run', 'easy', 16),
+          ...repeats(4, ['interval', 0.5], ['jog', 1], 'Stride'),
+          cooldown(3),
+        ]),
+      );
+    } else if (w % 2 === 0) {
       const tempo = [12, 0, 16, 0, 20, 0, 15, 0][w]!;
       sessions.push(
         session(id, w + 1, 2, 'Tempo run', `${tempo} min comfortably hard`, [warmup(10, 'easy'), block('Tempo', 'tempo', tempo), cooldown(5, 'easy')]),
       );
     } else {
-      const [n, work] = ([[5, 3], [5, 4], [6, 4], [4, 5]] as [number, number][])[(w - 1) / 2]!;
+      const [n, work] = ([[5, 3], [5, 4], [5, 4]] as [number, number][])[(w - 1) / 2]!;
       sessions.push(
         session(id, w + 1, 2, 'Intervals', `${n} × ${work} min at 5k effort`, [warmup(10, 'easy'), ...repeats(n, ['interval', work], ['jog', 2], 'Rep'), cooldown(5, 'easy')]),
       );
     }
     sessions.push(
       w === 7
-        ? session(id, w + 1, 3, '10k race', 'Settle into steady pace, push the last 2 km', [warmup(10, 'easy'), block('10k effort', 'tempo', 55), cooldown(5)])
+        ? session(id, w + 1, 3, '10k race', 'Settle into 10k pace, push the last 2 km', [warmup(10, 'easy'), block('10k race', 'race10k', 55), cooldown(5)])
         : session(id, w + 1, 3, 'Long run', `${long[w]} min easy`, [warmup(5), block('Long run', 'easy', long[w]!), cooldown(3)]),
     );
   }
@@ -185,12 +195,19 @@ function half(): RunProgramme {
   for (let w = 0; w < 10; w++) {
     sessions.push(session(id, w + 1, 1, 'Easy run', `${easy[w]} min conversational`, [warmup(5), block('Easy run', 'easy', easy[w]!), cooldown(3)]));
     const q = quality[w]!;
-    const name = q.length > 1 ? 'Tempo reps' : q[0]!.intensity === 'steady' ? 'Steady run' : 'Tempo run';
+    const name =
+      q.length > 1
+        ? q[0]!.intensity === 'interval'
+          ? 'Intervals'
+          : 'Tempo reps'
+        : q[0]!.intensity === 'steady'
+          ? 'Steady run'
+          : 'Tempo run';
     const qSummary = q.length > 1 ? `${q.filter((s) => s.intensity !== 'jog').length} × ${q[0]!.sec / 60} min ${INT_LABEL[q[0]!.intensity]}` : `${q[0]!.sec / 60} min ${INT_LABEL[q[0]!.intensity]}`;
     sessions.push(session(id, w + 1, 2, name, qSummary, [warmup(10, 'easy'), ...q, cooldown(5, 'easy')]));
     sessions.push(
       w === 9
-        ? session(id, w + 1, 3, 'Half marathon', 'Start steady, settle in, and save something for the last 5k', [warmup(10, 'walk'), block('Half marathon', 'steady', 130), cooldown(5)])
+        ? session(id, w + 1, 3, 'Half marathon', 'Start controlled, settle into half pace, and save something for the last 5k', [warmup(10, 'walk'), block('Half marathon', 'raceHalf', 130), cooldown(5)])
         : session(id, w + 1, 3, 'Long run', `${long[w]} min easy`, [warmup(5), block('Long run', 'easy', long[w]!), cooldown(3)]),
     );
   }
@@ -206,7 +223,16 @@ function half(): RunProgramme {
   };
 }
 
-const INT_LABEL: Record<RunIntensity, string> = { walk: 'walk', jog: 'jog', easy: 'easy', steady: 'steady', tempo: 'tempo', interval: 'at 5k effort' };
+const INT_LABEL: Record<RunIntensity, string> = {
+  walk: 'walk',
+  jog: 'jog',
+  easy: 'easy',
+  steady: 'steady',
+  raceHalf: 'at half pace',
+  tempo: 'tempo',
+  race10k: 'at 10k pace',
+  interval: 'at 5k effort',
+};
 
 export const RUN_PROGRAMMES: readonly RunProgramme[] = [zeroTo5k(), fiveK(), tenK(), half()];
 

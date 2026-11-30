@@ -35,7 +35,7 @@ import { gpsLabel, useGps } from '../../../hooks/gps';
 import { useNow, useWakeLock } from '../../../hooks/training';
 import { beep } from '../../../lib/audio';
 import { movingSecAt, pauseRun, resumeRun } from '../../../lib/runs';
-import { speak, tick } from '../../../lib/voice';
+import { speak, stopSpeaking, tick } from '../../../lib/voice';
 import { clearRunNotification, isNative, showRunNotification } from '../../../native/platform';
 import type { RunData, WorkoutLog } from '../../../types';
 import { FinishRunSheet } from './FinishRunSheet';
@@ -252,6 +252,29 @@ export function LiveRun({ initial }: { initial: WorkoutLog }) {
     prevPosRef.current = mv + shift - 0.5;
   };
 
+  const pausedBeforeFinish = useRef(false);
+
+  const openFinish = () => {
+    pausedBeforeFinish.current = paused;
+    if (!paused) {
+      const t = Date.now();
+      commit(pauseRun(snapshot(logRef.current, t), t));
+      stopSpeaking();
+    }
+    setFinishOpen(true);
+  };
+
+  const closeFinish = () => {
+    setFinishOpen(false);
+    if (!pausedBeforeFinish.current && logRef.current.run?.pausedAt) {
+      const t = Date.now();
+      trackRef.current = resumeTrack(trackRef.current);
+      prevPosRef.current = null;
+      lastTickRef.current = t;
+      commit(resumeRun(snapshot(logRef.current, t), t));
+    }
+  };
+
   const minimise = () => {
     // Leaving the screen stops GPS, so pause rather than silently losing distance.
     const t = Date.now();
@@ -355,7 +378,7 @@ export function LiveRun({ initial }: { initial: WorkoutLog }) {
           <SkipForward className="size-5" aria-hidden="true" /> Skip
         </Button>
       </div>
-      <Button variant="danger" block className="mt-3" onClick={() => setFinishOpen(true)}>
+      <Button variant="danger" block className="mt-3" onClick={openFinish}>
         <Square className="size-4" aria-hidden="true" /> Finish
       </Button>
 
@@ -372,7 +395,7 @@ export function LiveRun({ initial }: { initial: WorkoutLog }) {
         <FinishRunSheet
           log={snapshot(logRef.current, Date.now())}
           programmeSession={found}
-          onClose={() => setFinishOpen(false)}
+          onClose={closeFinish}
         />
       )}
     </div>

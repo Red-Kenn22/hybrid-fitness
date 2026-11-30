@@ -15,7 +15,10 @@ export async function nativeGoogleIdToken(): Promise<string> {
   const webClientId = import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID;
   if (!webClientId) throw new Error('Google sign-in isn’t set up in this build yet. Use email and password.');
   const { SocialLogin } = await import('@capgo/capacitor-social-login');
-  socialReady ??= SocialLogin.initialize({ google: { webClientId, skipAuthOnlyAuthorizationAfterSignIn: true } });
+  socialReady ??= SocialLogin.initialize({ google: { webClientId, skipAuthOnlyAuthorizationAfterSignIn: true } }).catch((err) => {
+    socialReady = null;
+    throw err;
+  });
   await socialReady;
   // No `scopes`: email/profile are included by default, and passing any scopes on a stock
   // BridgeActivity is rejected ("You CANNOT use scopes without modifying the main activity").
@@ -52,11 +55,19 @@ export async function stopSpeakingNative(): Promise<void> {
 
 const RUN_NOTIFICATION_ID = 4242;
 let channelReady: Promise<unknown> | null = null;
+let notifPermissionChecked = false;
 
 /** Ongoing, silent notification with the live run status (lock screen and watch). */
 export async function showRunNotification(title: string, body: string): Promise<void> {
   if (!isNative) return;
   const { LocalNotifications } = await import('@capacitor/local-notifications');
+  const perms = await LocalNotifications.checkPermissions();
+  if (perms.display !== 'granted') {
+    if (notifPermissionChecked) return;
+    notifPermissionChecked = true;
+    const req = await LocalNotifications.requestPermissions();
+    if (req.display !== 'granted') return;
+  }
   channelReady ??= LocalNotifications.createChannel({
     id: 'run',
     name: 'Run in progress',
@@ -64,6 +75,9 @@ export async function showRunNotification(title: string, body: string): Promise<
     importance: 2,
     visibility: 1,
     vibration: false,
+  }).catch((err) => {
+    channelReady = null;
+    throw err;
   });
   await channelReady;
   await LocalNotifications.schedule({
