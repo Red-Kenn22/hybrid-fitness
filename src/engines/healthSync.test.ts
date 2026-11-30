@@ -113,7 +113,7 @@ describe('readiness', () => {
     const shortNights = [0, 1, 2, 3].map((i) => ({ date: addDays(today, -i), health: { restingHr: 52, sleepMin: 365, syncedAt: 1 } }));
     const r = readiness([...history.slice(3), ...shortNights], today);
     expect(r.tone).toBe('easy');
-    expect(r.detail).toContain('averaging 6h 05m');
+    expect(r.detail).toContain('Averaging 6h 05m');
   });
   it('accounts for normal luteal-phase resting HR rise instead of false fatigue alerts', () => {
     const logs = [...history, { date: today, health: { restingHr: 57, sleepMin: 440, syncedAt: 1 } }];

@@ -31,7 +31,7 @@ describe('markdown subset', () => {
 
 describe('bundled articles', () => {
   it('load with titles, categories and content', () => {
-    expect(ARTICLES.length).toBeGreaterThanOrEqual(12);
+    expect(ARTICLES.length).toBeGreaterThanOrEqual(14);
     for (const a of ARTICLES) {
       expect(a.title.length).toBeGreaterThan(3);
       expect(a.summary.length).toBeGreaterThan(10);
@@ -39,9 +39,13 @@ describe('bundled articles', () => {
       expect(a.category).not.toBe('Other');
     }
     expect(getArticle('protein')?.title).toBe('Protein: how much and when');
+    expect(getArticle('hybrid-fuelling')?.category).toBe('Nutrition');
+    expect(getArticle('watch-recovery')?.category).toBe('Recovery');
   });
   it('are searchable', () => {
     expect(searchArticles('deload').map((a) => a.slug)).toContain('recovery');
+    expect(searchArticles('glycogen').map((a) => a.slug)).toContain('hybrid-fuelling');
+    expect(searchArticles('luteal').map((a) => a.slug)).toContain('watch-recovery');
     expect(searchArticles('', 'Cycle').map((a) => a.slug)).toEqual(['cycle-training']);
     expect(searchArticles('zzzz')).toEqual([]);
   });
