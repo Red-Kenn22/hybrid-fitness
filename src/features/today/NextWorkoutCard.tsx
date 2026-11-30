@@ -1,9 +1,11 @@
-import { ChevronRight, Dumbbell, Play } from 'lucide-react';
+import { ChevronRight, Dumbbell, Footprints, Info, Play, PlayCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useProfile } from '../../app/StoreProvider';
 import { Card } from '../../components/ui';
+import { getRunProgramme, runningSettings, YOGA_PROGRAMME } from '../../data/running';
 import { getProgramme } from '../../data/training';
-import { formatKm } from '../../engines/running';
+import { interferenceTip } from '../../engines/hybridSchedule';
+import { formatDuration, formatKm, totalSec } from '../../engines/running';
 import { useActiveWorkout, useRecentWorkouts } from '../../hooks/training';
 import { activeRoute } from '../../lib/runs';
 import type { WorkoutLog } from '../../types';
@@ -11,11 +13,21 @@ import type { WorkoutLog } from '../../types';
 export function NextWorkoutCard({ date }: { date: string }) {
   const { profile } = useProfile();
   const active = useActiveWorkout();
-  const recent = useRecentWorkouts(5);
-  const current = profile.activeProgrammes[0];
-  const programme = current ? getProgramme(current.programmeId) : undefined;
-  const next = programme?.days[(current?.nextDayIndex ?? 0) % (programme?.days.length || 1)];
+  const recent = useRecentWorkouts(8);
+
+  const currentStrength = profile.activeProgrammes[0];
+  const strengthProg = currentStrength ? getProgramme(currentStrength.programmeId) : undefined;
+  const nextStrength = strengthProg?.days[(currentStrength?.nextDayIndex ?? 0) % (strengthProg?.days.length || 1)];
+
+  const runPlan = runningSettings(profile).plan;
+  const runProg = getRunProgramme(runPlan?.programmeId);
+  const nextRun = runProg && runPlan && runPlan.nextIndex < runProg.sessions.length ? runProg.sessions[runPlan.nextIndex] : undefined;
+
+  const yogaPlan = profile.yoga?.plan;
+  const nextYoga = yogaPlan && yogaPlan.nextIndex < YOGA_PROGRAMME.sessions.length ? YOGA_PROGRAMME.sessions[yogaPlan.nextIndex] : undefined;
+
   const doneOnDate = (recent ?? []).filter((w) => w.status === 'completed' && w.date === date);
+  const tip = interferenceTip({ date, recent: recent ?? [], nextStrength, nextRun });
 
   if (active) {
     return (
@@ -32,35 +44,84 @@ export function NextWorkoutCard({ date }: { date: string }) {
     );
   }
 
+  const hasAnyPlan = Boolean((nextStrength && strengthProg) || (nextRun && runProg) || nextYoga);
+
+  if (!hasAnyPlan && doneOnDate.length === 0) {
+    return (
+      <Link to="/train" className="block">
+        <Card className="flex items-center gap-3">
+          <Dumbbell className="size-6 shrink-0 text-accent" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold tracking-wide text-muted uppercase">Training</p>
+            <p className="font-bold">Pick a strength, running or yoga plan</p>
+          </div>
+          <ChevronRight className="size-5 text-muted" aria-hidden="true" />
+        </Card>
+      </Link>
+    );
+  }
+
   return (
-    <Link to="/train" className="block">
-      <Card className="flex items-center gap-3">
-        <Dumbbell className="size-6 shrink-0 text-accent" aria-hidden="true" />
-        <div className="min-w-0 flex-1">
-          {doneOnDate.length > 0 ? (
-            <>
-              <p className="text-xs font-semibold tracking-wide text-muted uppercase">Trained</p>
-              <p className="truncate font-bold">
-                {doneOnDate.map(sessionSummary).join(' + ')}
-              </p>
-            </>
-          ) : next && programme ? (
-            <>
-              <p className="truncate text-xs font-semibold tracking-wide text-muted uppercase">Next workout · {programme.name}</p>
-              <p className="truncate font-bold">
-                {next.name} <span className="font-normal text-muted">· {next.focus}</span>
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="text-xs font-semibold tracking-wide text-muted uppercase">Training</p>
-              <p className="font-bold">Pick a programme to get started</p>
-            </>
-          )}
-        </div>
-        <ChevronRight className="size-5 text-muted" aria-hidden="true" />
-      </Card>
-    </Link>
+    <Card className="divide-y divide-border/60 p-0">
+      {doneOnDate.length > 0 && (
+        <Link to="/train" className="flex items-center gap-3 px-4 py-3">
+          <Dumbbell className="size-5 shrink-0 text-accent" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold tracking-wide text-accent uppercase">Trained</p>
+            <p className="truncate font-bold">{doneOnDate.map(sessionSummary).join(' + ')}</p>
+          </div>
+          <ChevronRight className="size-5 text-muted" aria-hidden="true" />
+        </Link>
+      )}
+
+      {nextStrength && strengthProg && !doneOnDate.some((w) => w.kind === 'strength') && (
+        <Link to="/train" className="flex items-center gap-3 px-4 py-3">
+          <Dumbbell className="size-5 shrink-0 text-accent" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-semibold tracking-wide text-muted uppercase">Next strength · {strengthProg.name}</p>
+            <p className="truncate font-bold">
+              {nextStrength.name} <span className="font-normal text-muted">· {nextStrength.focus}</span>
+            </p>
+          </div>
+          <ChevronRight className="size-5 text-muted" aria-hidden="true" />
+        </Link>
+      )}
+
+      {nextRun && runProg && !doneOnDate.some((w) => w.kind === 'run') && (
+        <Link to={`/train/run?session=${nextRun.id}`} className="flex items-center gap-3 px-4 py-3">
+          <Footprints className="size-5 shrink-0 text-accent" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-semibold tracking-wide text-muted uppercase">
+              Next run · {runProg.name} · wk {nextRun.week}
+            </p>
+            <p className="truncate font-bold">
+              {nextRun.name} <span className="font-normal text-muted">· {formatDuration(totalSec(nextRun.segments))}</span>
+            </p>
+          </div>
+          <ChevronRight className="size-5 text-muted" aria-hidden="true" />
+        </Link>
+      )}
+
+      {nextYoga && !doneOnDate.some((w) => w.kind === 'yoga') && (
+        <Link to="/train?tab=yoga" className="flex items-center gap-3 px-4 py-3">
+          <PlayCircle className="size-5 shrink-0 text-accent" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-semibold tracking-wide text-muted uppercase">Next yoga · week {nextYoga.week}</p>
+            <p className="truncate font-bold">
+              {nextYoga.name} <span className="font-normal text-muted">· {nextYoga.minutes} min</span>
+            </p>
+          </div>
+          <ChevronRight className="size-5 text-muted" aria-hidden="true" />
+        </Link>
+      )}
+
+      {tip && (
+        <p className="flex items-start gap-2 bg-surface-2/40 px-4 py-2.5 text-xs text-muted">
+          <Info className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden="true" />
+          <span>{tip}</span>
+        </p>
+      )}
+    </Card>
   );
 }
 

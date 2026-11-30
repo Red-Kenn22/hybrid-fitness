@@ -1,18 +1,21 @@
-import { CheckCircle2, Circle, PlayCircle } from 'lucide-react';
+import { CheckCircle2, Circle, PlayCircle, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { useProfile } from '../../../app/StoreProvider';
+import { useProfile, useStore } from '../../../app/StoreProvider';
 import { Card, cx, EmptyState, SectionTitle, Spinner } from '../../../components/ui';
 import { RUN_YOGA_EXTRAS, YOGA_PROGRAMME } from '../../../data/running';
 import { relativeDayLabel } from '../../../engines/dates';
+import { persist } from '../../../firebase/repositories';
 import { useRecentWorkouts } from '../../../hooks/training';
 import type { YogaSession } from '../../../types';
 import { YogaVideoSheet } from './YogaVideoSheet';
 
 /** Yoga tab of Train: the 4-week plan, runner extras and recent sessions. */
 export function YogaSection() {
+  const store = useStore();
   const { profile } = useProfile();
   const recent = useRecentWorkouts(40);
   const [open, setOpen] = useState<YogaSession | null>(null);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
   const nextIndex = profile.yoga?.plan?.nextIndex ?? 0;
   const next = YOGA_PROGRAMME.sessions[nextIndex];
   const yogaLogs = (recent ?? []).filter((w) => w.kind === 'yoga' && w.status === 'completed');
@@ -98,11 +101,34 @@ export function YogaSection() {
         ) : (
           <ul className="divide-y divide-border/60">
             {yogaLogs.map((w) => (
-              <li key={w.id} className="flex min-h-12 items-center justify-between px-4 py-2 text-sm">
-                <span className="truncate font-medium">{w.name}</span>
-                <span className="shrink-0 pl-2 text-xs text-muted">
-                  {relativeDayLabel(w.date)} · {w.yoga?.minutes} min
-                </span>
+              <li key={w.id} className="flex min-h-12 items-center justify-between gap-2 py-2 pr-2 pl-4 text-sm">
+                <div className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{w.name}</span>
+                  <span className="block text-xs text-muted">
+                    {relativeDayLabel(w.date)} · {w.yoga?.minutes} min
+                  </span>
+                </div>
+                {confirmId === w.id ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      persist(store.workouts.remove(w.id));
+                      setConfirmId(null);
+                    }}
+                    className="min-h-9 shrink-0 rounded-lg bg-danger px-2.5 text-xs font-semibold text-white"
+                  >
+                    Delete
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label={`Delete ${w.name}`}
+                    onClick={() => setConfirmId(w.id)}
+                    className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-text"
+                  >
+                    <Trash2 className="size-4" aria-hidden="true" />
+                  </button>
+                )}
               </li>
             ))}
           </ul>

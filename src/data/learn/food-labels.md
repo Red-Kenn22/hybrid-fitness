@@ -17,13 +17,17 @@ The app stores every food **per 100 g** and works out your portion from the gram
 
 Energy is shown in kilojoules (kJ) and kilocalories (kcal). The app uses **kcal**. If only kJ is given, divide by 4.184 (or multiply by 0.239).
 
+## Carbohydrates and fibre
+
+UK nutrition tables list **available carbohydrates** — fibre is already excluded and shown on its own line. Unlike US labels, you never need to subtract fibre from total carbs.
+
 ## Traffic lights
 
-The front-of-pack colours are based on amounts per 100 g:
+The front-of-pack colours are based on amounts per 100 g (or 100 ml):
 
 - **Green**: low
 - **Amber**: medium
-- **Red**: high
+- **Red**: high — also triggered on **per-portion** values above 30% of the adult Reference Intake (40% for salt) when a portion is larger than 100 g (or 150 ml for drinks)
 
 They cover fat, saturates, sugars and salt. Red isn't "banned"; it just means eat less of it, or less often.
 

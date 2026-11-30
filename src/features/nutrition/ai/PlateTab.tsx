@@ -138,6 +138,7 @@ export function PlateTab({ slot, foods, onAdd }: { slot: MealSlot; foods: FoodIt
       {photo && !rows && (
         <>
           <TextField label="Anything the photo can’t show? (optional)" value={note} onChange={setNote} placeholder="e.g. cooked in 1 tbsp olive oil, large plate" />
+          <p className="text-xs text-muted">Photos are sent directly to Google’s Gemini API using your own key and aren’t stored by Hybrid.</p>
           <Button block disabled={busy} onClick={() => void analyse()}>
             <Sparkles className="size-4" aria-hidden="true" /> {busy ? 'Estimating…' : 'Estimate nutrition'}
           </Button>
@@ -197,23 +198,27 @@ export function PlateTab({ slot, foods, onAdd }: { slot: MealSlot; foods: FoodIt
               </li>
             ))}
           </ul>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Add cooking fat">
-            {EXTRAS.map((x) => (
-              <Chip
-                key={x.label}
-                className="min-h-9 px-3 text-xs"
-                onClick={() =>
-                  setRows((cur) => [
-                    ...(cur ?? []),
-                    { key: newId(), name: x.name, grams: x.grams, per100g: x.per100g, aiName: x.name, aiPer100g: x.per100g, confidence: 'high' },
-                  ])
-                }
-              >
-                <Plus className="size-3.5" aria-hidden="true" /> {x.label.replace(/^\+\s?/, '')}
-              </Chip>
-            ))}
-          </div>
-          <p className="text-xs text-muted">Hidden oil and butter are the most common thing photos miss.</p>
+          {!rows.some((r) => /\b(oil|butter|ghee|margarine)\b/i.test(r.name)) && (
+            <>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Add cooking fat">
+                {EXTRAS.map((x) => (
+                  <Chip
+                    key={x.label}
+                    className="min-h-9 px-3 text-xs"
+                    onClick={() =>
+                      setRows((cur) => [
+                        ...(cur ?? []),
+                        { key: newId(), name: x.name, grams: x.grams, per100g: x.per100g, aiName: x.name, aiPer100g: x.per100g, confidence: 'high' },
+                      ])
+                    }
+                  >
+                    <Plus className="size-3.5" aria-hidden="true" /> {x.label.replace(/^\+\s?/, '')}
+                  </Chip>
+                ))}
+              </div>
+              <p className="text-xs text-muted">Hidden oil and butter are the most common thing photos miss.</p>
+            </>
+          )}
           <Button block onClick={addAll} disabled={!validRows.length}>
             <Check className="size-4" aria-hidden="true" /> Add {validRows.length} item{validRows.length === 1 ? '' : 's'}
           </Button>

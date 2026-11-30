@@ -21,7 +21,7 @@ Increase gradually and drink enough fluid as you do.
 
 ## 5 a day
 
-Aim for at least **five 80 g portions** of fruit and vegetables a day. Fresh, frozen and tinned all count. One 150 ml glass of fruit juice or smoothie counts once, however much you drink.
+Aim for at least **five 80 g portions** of fruit and vegetables a day. Fresh, frozen and tinned all count. One 150 ml glass of fruit juice or smoothie counts once, however much you drink, and beans or pulses count as a maximum of **one** portion a day (however much you eat).
 
 ## Water
 

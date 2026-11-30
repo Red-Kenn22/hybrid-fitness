@@ -15,6 +15,8 @@ You don't need to plan every meal. Many people plan **dinners and lunches** and 
 
 Recipes tagged **Batch cook** (chilli, bolognese, chicken and rice, curry) make 4–5 portions. Cook on Sunday, portion into tubs, and you've covered several lunches. The planner uses last night's batch-cooked dinner as the next day's lunch automatically.
 
+> **Rice safety (UK FSA):** Cool cooked rice quickly (ideally within 1 hour), keep it in the fridge for no longer than 24 hours, reheat until steaming hot all the way through, and never reheat it more than once. For multi-day meal prep, batch-cook the sauce or meat and cook fresh or microwave-pouch rice on the day.
+
 ## Use the tools
 
 - **Fill my week** picks recipes to hit your calorie and protein targets. Lock the meals you're definitely having, then Shuffle the rest.
