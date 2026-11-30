@@ -21,6 +21,7 @@ Build a mobile-first, offline-capable Progressive Web App (PWA) that replaces pa
 - **Barcode Scanning:** `barcode-detector/ponyfill` (`zxing-wasm` fallback for iOS Safari, native `BarcodeDetector` on Android Chrome)
 - **Charts:** `recharts` (responsive containers, 7-day rolling averages, lift e1RM curves)
 - **Icons:** `lucide-react`
+- **Android app (sideloaded):** Capacitor 8 wraps the same web build (`capacitor.config.ts`, `android/`). Native-only code lives in `src/native/` behind `isNative`, with plugins lazy-loaded: native Google sign-in (Capgo social-login → Firebase `signInWithCredential`), background GPS with a native location log (Capgo background-geolocation), Android TTS, an ongoing run notification, share sheet for files. `.github/workflows/android.yml` builds a signed APK (key in GitHub secrets, never in the repo) and publishes it as the latest GitHub Release. Still £0.
 
 ---
 

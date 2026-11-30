@@ -10,9 +10,20 @@
     "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.test.json && tsc -p tsconfig.node.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "icons": "pwa-assets-generator"
+    "icons": "pwa-assets-generator",
+    "android:sync": "npm run build && cap sync android",
+    "android:icons": "node scripts/android-icons.mjs && npx @capacitor/assets@3 generate --android --iconBackgroundColor \"#09090b\" --iconBackgroundColorDark \"#09090b\" --splashBackgroundColor \"#09090b\" --splashBackgroundColorDark \"#09090b\""
   },
   "dependencies": {
+    "@capacitor-community/text-to-speech": "^8.0.2",
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/local-notifications": "^8.3.1",
+    "@capacitor/share": "^8.0.3",
+    "@capgo/background-geolocation": "^8.6.5",
+    "@capgo/capacitor-social-login": "^8.7.13",
     "barcode-detector": "^3.2.5",
     "firebase": "^13.4.0",
     "idb": "^8.0.4",
@@ -24,6 +35,7 @@
     "zxing-wasm": "^3.1.8"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",

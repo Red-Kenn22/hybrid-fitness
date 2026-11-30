@@ -36,11 +36,13 @@ import { useNow, useWakeLock } from '../../../hooks/training';
 import { beep } from '../../../lib/audio';
 import { movingSecAt, pauseRun, resumeRun } from '../../../lib/runs';
 import { speak, tick } from '../../../lib/voice';
+import { clearRunNotification, isNative, showRunNotification } from '../../../native/platform';
 import type { RunData, WorkoutLog } from '../../../types';
 import { FinishRunSheet } from './FinishRunSheet';
 import { SessionBar } from './SessionBar';
 
 const SAVE_EVERY_MS = 15_000;
+const RUN_BACKGROUND = { title: 'Hybrid · run in progress', message: 'Tracking your run with the screen off. Tap to return.' };
 
 /** Rebuild GPS state from a saved run (after a reload). The anchor is dropped on purpose. */
 function trackFrom(run: RunData | undefined): Track {
@@ -80,6 +82,8 @@ export function LiveRun({ initial }: { initial: WorkoutLog }) {
   const segIndexRef = useRef<number | null>(null);
   const splitsHeardRef = useRef(trackRef.current.splits.length);
   const planDoneRef = useRef(false);
+  const notifiedSegRef = useRef<number | null>(-1);
+  const lastNotifyRef = useRef(0);
   const [gapNotice, setGapNotice] = useState<string | null>(null);
   const [pocket, setPocket] = useState(false);
   const [finishOpen, setFinishOpen] = useState(false);
@@ -87,11 +91,16 @@ export function LiveRun({ initial }: { initial: WorkoutLog }) {
   useWakeLock(true);
   const now = useNow(true, 500);
 
-  const gps = useGps(gpsMode, (fix) => {
-    const l = logRef.current;
-    if (l.run?.pausedAt) return;
-    trackRef.current = addFix(trackRef.current, fix, movingSecAt(l, Date.now()));
-  });
+  const gps = useGps(
+    gpsMode,
+    (fix) => {
+      const l = logRef.current;
+      if (l.run?.pausedAt) return;
+      // Use the fix's own time so fixes replayed after the screen was off land in the right km.
+      trackRef.current = addFix(trackRef.current, fix, movingSecAt(l, Math.min(fix.t, Date.now())));
+    },
+    RUN_BACKGROUND,
+  );
 
   /** Copy live GPS numbers onto the log and save (fire-and-forget). */
   const snapshot = useCallback(
@@ -150,7 +159,8 @@ export function LiveRun({ initial }: { initial: WorkoutLog }) {
     if (gap > 5_000 && prev >= 0) {
       // The screen was off / app in background: JS was frozen. Re-orient instead of replaying.
       const seg = segmentAt(tl, pos);
-      if (gpsMode) setGapNotice(`Tracking paused for ${formatDuration(gap / 1000)} while the screen was off, so distance may be short.`);
+      // The Android app keeps tracking natively and replays the gap; only the website loses it.
+      if (gpsMode && !isNative) setGapNotice(`Tracking paused for ${formatDuration(gap / 1000)} while the screen was off, so distance may be short.`);
       if (seg && voice) speak(`Back with you. ${seg.label}, ${spokenDuration(Math.max(5, Math.round(seg.end - pos)))} left.`);
     } else {
       cuesBetween(cues, prev, pos).forEach(handleCue);
@@ -181,8 +191,20 @@ export function LiveRun({ initial }: { initial: WorkoutLog }) {
     }
 
     if (t - lastSaveRef.current >= SAVE_EVERY_MS) commit(snapshot(l, t));
+
+    // Android app: ongoing notification (lock screen / watch) with the live status.
+    if (isNative && (seg?.index !== notifiedSegRef.current || t - lastNotifyRef.current >= 10_000)) {
+      notifiedSegRef.current = seg?.index ?? null;
+      lastNotifyRef.current = t;
+      const title = seg ? `${seg.label} · ${INTENSITY_INFO[seg.intensity].label}` : planTotal > 0 && pos >= planTotal ? 'Plan complete' : log.name;
+      const parts = [seg ? `${formatDuration(seg.end - pos)} left` : null, gpsMode ? formatKm(tr.distanceM) : null, `${formatDuration(mv)} total`];
+      void showRunNotification(title, parts.filter(Boolean).join(' · ')).catch(() => undefined);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [now]);
+
+  // Remove the run notification when leaving the run screen.
+  useEffect(() => () => void clearRunNotification(), []);
 
   // Save when the app is hidden (phone locked / switched away).
   useEffect(() => {

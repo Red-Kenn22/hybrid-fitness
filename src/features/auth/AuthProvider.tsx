@@ -2,6 +2,7 @@ import { createContext, use, useCallback, useEffect, useMemo, useState, type Rea
 import { isFirebaseConfigured } from '../../firebase/config';
 import { clearLocalStore, seedDemoData, type AppMode } from '../../firebase/repositories';
 import { DEMO_UID } from '../../firebase/repositories/local';
+import { isNative, nativeGoogleIdToken, nativeGoogleSignOut } from '../../native/platform';
 
 export interface AuthUser {
   uid: string;
@@ -115,7 +116,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [mode]);
 
   const signInWithGoogle = useCallback(async () => {
-    const { auth, GoogleAuthProvider, signInWithPopup, signInWithRedirect } = await loadAuth();
+    const { auth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signInWithCredential } = await loadAuth();
+    if (isNative) {
+      // Popups don't work inside the Android app: use Android's own Google sign-in, then
+      // hand its ID token to Firebase.
+      const idToken = await nativeGoogleIdToken();
+      await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+      return;
+    }
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);
@@ -163,6 +171,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     const { auth, signOut: fbSignOut } = await loadAuth();
     await fbSignOut(auth);
+    await nativeGoogleSignOut();
   }, [mode]);
 
   const value = useMemo<AuthContextValue>(

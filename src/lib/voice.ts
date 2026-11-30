@@ -1,3 +1,4 @@
+import { isNative, speakNative, stopSpeakingNative } from '../native/platform';
 import { beep, unlockAudio } from './audio';
 
 /**
@@ -28,11 +29,12 @@ if (synth()) {
   synth()!.addEventListener?.('voiceschanged', pickVoice);
 }
 
-export const voiceSupported = () => synth() !== null;
+export const voiceSupported = () => isNative || synth() !== null;
 
 /** Call from a tap (e.g. Start) — browsers only allow speech/audio after a user gesture. */
 export function unlockVoice(): void {
   unlockAudio();
+  if (isNative) return; // Android TTS needs no unlock
   const s = synth();
   if (!s) return;
   const u = new SpeechSynthesisUtterance(' ');
@@ -43,6 +45,11 @@ export function unlockVoice(): void {
 export function speak(text: string, opts: { beepFirst?: boolean; interrupt?: boolean } = {}): void {
   const s = synth();
   if (opts.beepFirst !== false) beep(1046, 120, 0.22);
+  if (isNative) {
+    // Android app: the phone's own text-to-speech engine.
+    window.setTimeout(() => void speakNative(text).catch(() => undefined), opts.beepFirst === false ? 0 : 180);
+    return;
+  }
   if (!s) return;
   if (opts.interrupt) s.cancel();
   const u = new SpeechSynthesisUtterance(text);
@@ -54,7 +61,8 @@ export function speak(text: string, opts: { beepFirst?: boolean; interrupt?: boo
 }
 
 export function stopSpeaking(): void {
-  synth()?.cancel();
+  if (isNative) void stopSpeakingNative().catch(() => undefined);
+  else synth()?.cancel();
 }
 
 /** Countdown tick before a change of effort; the final tick is higher. */

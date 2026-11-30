@@ -6,6 +6,7 @@ import { Button, Card, SectionTitle, Segmented } from '../../components/ui';
 import { formatUK, todayKey } from '../../engines/dates';
 import { backupCounts, parseBackup } from '../../lib/backup';
 import type { BackupData } from '../../types';
+import { isNative, shareTextFile } from '../../native/platform';
 
 /** Download everything as one JSON file, or restore a file into this account. */
 export function BackupCard() {
@@ -22,7 +23,15 @@ export function BackupCard() {
     setMessage(null);
     try {
       const data = await store.backup.dump({ photos: photos === 'yes' });
-      const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+      const json = JSON.stringify(data);
+      const blob = new Blob([json], { type: 'application/json' });
+      const c = backupCounts(data);
+      if (isNative) {
+        // Android app: no browser downloads, so save via the share sheet (Drive, Files…).
+        await shareTextFile(`hybrid-backup-${todayKey()}.json`, json, 'Save your Hybrid backup');
+        setMessage(`Backup ready (${(blob.size / 1024 / 1024).toFixed(1)} MB): ${c.days} days, ${c.workouts} sessions, ${c.recipes} recipes, ${c.photos} photos. Choose Drive or Files to keep it.`);
+        return;
+      }
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -31,7 +40,6 @@ export function BackupCard() {
       a.click();
       a.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      const c = backupCounts(data);
       setMessage(`Backup downloaded (${(blob.size / 1024 / 1024).toFixed(1)} MB): ${c.days} days, ${c.workouts} sessions, ${c.recipes} recipes, ${c.photos} photos.`);
     } catch (e) {
       setMessage(e instanceof Error ? `Backup failed: ${e.message}` : 'Backup failed.');

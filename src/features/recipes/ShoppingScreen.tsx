@@ -11,6 +11,7 @@ import { AISLE_LABEL, AISLES, aisleKey, formatQty, shoppingList, shoppingText, t
 import { useAllRecipes, useMealPlan } from '../../hooks/recipes';
 import { newId } from '../../lib/ids';
 import type { Aisle } from '../../types';
+import { isNative, shareText } from '../../native/platform';
 
 /** /food/shopping?week=YYYY-MM-DD — the week's ingredients grouped by aisle, with ticks. */
 export default function ShoppingScreen() {
@@ -44,7 +45,8 @@ export default function ShoppingScreen() {
   const share = async () => {
     const text = shoppingText(`Shopping list, week of ${formatUK(weekStart)}`, items, extras, checked);
     try {
-      if (navigator.share) await navigator.share({ title: 'Shopping list', text });
+      if (isNative) await shareText('Shopping list', text);
+      else if (navigator.share) await navigator.share({ title: 'Shopping list', text });
       else {
         await navigator.clipboard.writeText(text);
         setToast('Copied to clipboard');

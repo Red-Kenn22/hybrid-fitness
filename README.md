@@ -82,6 +82,25 @@ Deploy the training composite index in [`firestore.indexes.json`](firestore.inde
 - **Timers.** Rest timer, EMOM, AMRAP and countdown. Time is worked out from timestamps, so timers stay accurate when the screen locks. Beeps use the Web Audio API so music keeps playing, and Wake Lock keeps the screen on.
 - **PR tracking.** PRs compare against `liftBests` on the profile, so there are no extra reads. The "last time" lookup is one `array-contains` query per exercise and needs the composite index in `firestore.indexes.json`; deploy it with `npx firebase deploy --only firestore:indexes`.
 
+## Android app
+
+The same app wrapped with Capacitor, sideloaded rather than published on the Play Store.
+
+- **Install:** on your phone, open `https://github.com/Red-Kenn22/hybrid-fitness/releases/latest/download/hybrid.apk` (or Settings → Android app on the website). Allow installs from Chrome when asked. Sign in with the same account and your data is already there.
+- **Updates:** every push to `main` builds a new signed APK (`.github/workflows/android.yml`). The app shows a banner when a newer build exists, and the new APK installs over the old one.
+- **What it adds over the website:**
+  - **Runs with the screen off:** a foreground location service keeps GPS going, and the run screen replays any fixes logged while the app was paused.
+  - **Ongoing run notification** (current block, time, distance).
+  - **Android's own voice** for coaching.
+  - **Native Google sign-in.**
+  - **The back button** closes sheets.
+  - **Share sheet** for backups and shopping lists.
+- **Signing:** the release key is a PKCS12 keystore kept outside the repo, with a backup on the owner's machine. CI gets it from the `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` secrets. Its SHA-1 and SHA-256 are registered on the Firebase Android app for Google sign-in.
+- **Local tasks:**
+  - `npm run android:sync` copies the web build into `android/`.
+  - `npm run android:icons` regenerates the launcher icons from `public/favicon.svg`.
+  - No Java or Android Studio is needed unless you want to build locally.
+
 ## Learn, backup, AI and app updates (Phase 3b)
 
 - **Learn** (`/learn`, from the Today header or Settings): 12 searchable guides written as Markdown in `src/data/learn/`, bundled and readable offline. They're rendered by a small built-in Markdown subset (`src/lib/markdown.ts`), never as raw HTML.

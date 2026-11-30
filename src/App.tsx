@@ -5,6 +5,8 @@ import { StoreProvider, useStoreContext } from './app/StoreProvider';
 import { AppShell } from './components/AppShell';
 import { Spinner } from './components/ui';
 import { UpdateBanner } from './components/UpdateBanner';
+import { NativeBridge } from './native/NativeBridge';
+import { isNative } from './native/platform';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthProvider, useAuth } from './features/auth/AuthProvider';
 import { OnboardingWizard } from './features/auth/onboarding/OnboardingWizard';
@@ -92,7 +94,8 @@ export default function App() {
   return (
     <ErrorBoundary>
       <HashRouter>
-        <UpdateBanner />
+        {/* Website: service-worker updates. Android app: new APKs + back button. */}
+        {isNative ? <NativeBridge /> : <UpdateBanner />}
         <AuthProvider>
           <AuthGate />
         </AuthProvider>
