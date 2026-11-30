@@ -123,6 +123,10 @@ export function createLocalStore(): DataStore {
         const log = await (await getDb()).get('dailyLogs', date);
         return log ? clone(log) : null;
       },
+      getRangeChecked: async (from, to) => {
+        const logs = await (await getDb()).getAll('dailyLogs', IDBKeyRange.bound(from, to));
+        return logs.map(clone);
+      },
       save: async (log) => {
         await (await getDb()).put('dailyLogs', clone(log), log.date);
         emit('dailyLogs');

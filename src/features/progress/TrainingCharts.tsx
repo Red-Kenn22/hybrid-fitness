@@ -70,8 +70,12 @@ function WeeklyCard({ logs, from, to }: { logs: Parameters<typeof weeklyTotals>[
   const [metric, setMetric] = useState<Metric>('sessions');
   const rows = useMemo(() => weeklyTotals(logs, from, to), [logs, from, to]);
   const m = METRIC[metric];
-  const total = rows.reduce((t, r) => t + (r[m.key] as number), 0);
-  const weeks = rows.length || 1;
+  // Exclude the in-progress current week from the average (unless today is Sunday, end of the Mon–Sun week).
+  const isPartialWeek = rows.length > 1 && parseDateKey(to).getDay() !== 0;
+  const avgRows = isPartialWeek ? rows.slice(0, -1) : rows;
+  const total = avgRows.reduce((t, r) => t + (r[m.key] as number), 0);
+  const weeks = avgRows.length || 1;
+  const avg = total / weeks;
 
   return (
     <Card>
@@ -87,7 +91,8 @@ function WeeklyCard({ logs, from, to }: { logs: Parameters<typeof weeklyTotals>[
         ]}
       />
       <p className="mb-2 text-sm text-muted">
-        <span className="font-semibold text-text tabular-nums">{m.fmt(metric === 'sessions' ? Math.round((total / weeks) * 10) / 10 : Math.round(total / weeks))}</span> {m.unit} a week on average
+        <span className="font-semibold text-text tabular-nums">{m.fmt(metric === 'volume' ? Math.round(avg) : Math.round(avg * 10) / 10)}</span> {m.unit} a week on average
+        {isPartialWeek && ' (completed weeks)'}
       </p>
       <div className="h-44 w-full" role="img" aria-label={`${m.label} per week`}>
         <ResponsiveContainer width="100%" height="100%">
@@ -219,17 +224,33 @@ function LiftCard({ logs }: { logs: Parameters<typeof e1rmSeries>[0] }) {
 }
 
 function PhaseCard({ logs }: { logs: Parameters<typeof rpeByPhase>[0] }) {
-  const rows = useMemo(() => rpeByPhase(logs).map((r) => ({ ...r, label: PHASE_LABEL[r.phase] })), [logs]);
+  const strengthRows = useMemo(() => rpeByPhase(logs, 'strength').map((r) => ({ ...r, label: PHASE_LABEL[r.phase] })), [logs]);
+  const runRows = useMemo(() => rpeByPhase(logs, 'run').map((r) => ({ ...r, label: PHASE_LABEL[r.phase] })), [logs]);
+  const strengthTotal = strengthRows.reduce((t, r) => t + r.sessions, 0);
+  const runTotal = runRows.reduce((t, r) => t + r.sessions, 0);
+  const [kind, setKind] = useState<'strength' | 'run'>(() => (runTotal > strengthTotal ? 'run' : 'strength'));
+  const rows = kind === 'strength' ? strengthRows : runRows;
   const withData = rows.filter((r) => r.sessions > 0).length;
 
   return (
     <Card>
       <SectionTitle>Effort by cycle phase</SectionTitle>
+      <Segmented
+        value={kind}
+        onChange={setKind}
+        className="mb-3"
+        options={[
+          { value: 'strength', label: `Strength (${strengthTotal})` },
+          { value: 'run', label: `Running (${runTotal})` },
+        ]}
+      />
       {withData < 2 ? (
-        <p className="text-sm text-muted">Log RPE on workouts and runs. Once you have sessions in at least two phases, you’ll see how effort feels across your cycle.</p>
+        <p className="text-sm text-muted">
+          Log RPE on {kind === 'strength' ? 'strength workouts' : 'runs'}. Once you have sessions in at least two phases, you’ll see how effort feels across your cycle.
+        </p>
       ) : (
         <>
-          <div className="h-40 w-full" role="img" aria-label="Average session RPE by cycle phase">
+          <div className="h-40 w-full" role="img" aria-label={`Average ${kind} session RPE by cycle phase`}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={rows} margin={{ top: 16, right: 4, bottom: 0, left: 0 }} barCategoryGap="30%">
                 <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
@@ -261,7 +282,7 @@ function PhaseCard({ logs }: { logs: Parameters<typeof rpeByPhase>[0] }) {
             </ResponsiveContainer>
           </div>
           <p className="mt-1 text-xs text-muted">
-            Average session RPE ({rows.map((r) => `${r.label.toLowerCase()} ${r.sessions}`).join(', ')} sessions). Patterns are personal and need a few cycles of data. This isn’t medical advice.
+            Average {kind === 'strength' ? 'strength set RPE' : 'run RPE'} ({rows.map((r) => `${r.label.toLowerCase()} ${r.sessions}`).join(', ')} sessions). Strength and running are shown separately because they use different RPE scales. Patterns are personal and need a few cycles of data. This isn’t medical advice.
           </p>
         </>
       )}

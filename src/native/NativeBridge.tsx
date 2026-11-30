@@ -1,7 +1,7 @@
 import { Download, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { APK_URL, installBackButton, installedBuild, isNative, latestBuild } from './platform';
+import { APK_URL, cleanBackupCache, installBackButton, installedBuild, isNative, latestBuild } from './platform';
 
 /**
  * Android app glue: the hardware back button closes sheets / goes back instead of exiting,
@@ -15,22 +15,39 @@ export function NativeBridge() {
 
   useEffect(() => {
     if (!isNative) return;
+    let cancelled = false;
+    let cleanup: (() => void) | undefined;
     void installBackButton(() => {
       if (document.querySelector('[role=dialog]')) {
         window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
         return true;
       }
+      // Let active screens (e.g. LiveRun) intercept hardware back to pause cleanly.
+      const ev = new Event('hybrid:back', { cancelable: true });
+      if (!window.dispatchEvent(ev)) return true;
       if ((window.history.state as { idx?: number } | null)?.idx) {
         navigate(-1);
         return true;
       }
       return false;
+    }).then((remove) => {
+      if (cancelled) remove();
+      else cleanup = remove;
     });
+    return () => {
+      cancelled = true;
+      cleanup?.();
+    };
+  }, [navigate]);
+
+  useEffect(() => {
+    if (!isNative) return;
+    void cleanBackupCache();
     void (async () => {
       const [mine, latest] = await Promise.all([installedBuild(), latestBuild()]);
       if (mine && latest && latest > mine) setNewer(latest);
     })();
-  }, [navigate]);
+  }, []);
 
   if (!isNative || !newer || dismissed) return null;
   return (

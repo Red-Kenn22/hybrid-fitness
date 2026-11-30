@@ -14,6 +14,8 @@ export interface BackgroundOptions {
   /** Notification shown while tracking in the background (Android app only). */
   title: string;
   message: string;
+  /** Only replay logged fixes recorded at or after this epoch ms (preserves crash recovery). */
+  sinceMs?: number;
 }
 
 /**
@@ -32,6 +34,7 @@ export function useGps(enabled: boolean, onFix?: (fix: Fix) => void, background?
   cb.current = onFix;
   const bgTitle = background?.title;
   const bgMessage = background?.message;
+  const sinceMs = background?.sinceMs;
 
   useEffect(() => {
     if (!enabled) {
@@ -48,29 +51,49 @@ export function useGps(enabled: boolean, onFix?: (fix: Fix) => void, background?
       let stopped = false;
       let lastId = 0;
       let lastT = 0;
+      let replaying = false;
+      let liveSinceSync = 0;
       const useLog = !!bgMessage;
-      const onVisible = async () => {
-        if (document.visibilityState !== 'visible' || !useLog || stopped) return;
-        const { BackgroundGeolocation } = await import('@capgo/background-geolocation');
-        // Replay anything logged while the web code was paused (oldest first, in pages).
-        for (;;) {
-          const { entries } = await BackgroundGeolocation.getLocationLog({ afterId: lastId, limit: 1000 });
-          if (!entries.length) break;
-          for (const e of entries) {
-            lastId = Math.max(lastId, e.id);
-            const t = e.time ?? 0;
-            if (t > lastT) {
-              lastT = t;
-              deliver({ lat: e.latitude, lng: e.longitude, acc: e.accuracy, t });
+
+      const drainLog = async (emitFixes: boolean) => {
+        if (!useLog || stopped || replaying) return;
+        replaying = true;
+        try {
+          const { BackgroundGeolocation } = await import('@capgo/background-geolocation');
+          for (;;) {
+            if (stopped) return;
+            const { entries } = await BackgroundGeolocation.getLocationLog({ afterId: lastId, limit: 1000 });
+            if (!entries.length) break;
+            for (const e of entries) {
+              lastId = Math.max(lastId, e.id);
+              const t = e.time ?? 0;
+              if (emitFixes && t > lastT && (!sinceMs || t >= sinceMs)) {
+                lastT = t;
+                deliver({ lat: e.latitude, lng: e.longitude, acc: e.accuracy, t });
+              }
             }
+            if (entries.length < 1000) break;
           }
-          if (entries.length < 1000) break;
+        } finally {
+          replaying = false;
         }
       };
+
+      const onVisible = async () => {
+        if (document.visibilityState !== 'visible') return;
+        await drainLog(true);
+      };
+
       void (async () => {
         const { BackgroundGeolocation } = await import('@capgo/background-geolocation');
         if (stopped) return;
-        if (useLog) await BackgroundGeolocation.clearLocationLog().catch(() => undefined);
+        if (useLog) {
+          // Only clear the native log on a brand-new run; on crash/reload, replay missed fixes instead.
+          const freshRun = !sinceMs || Date.now() - sinceMs < 10_000;
+          if (freshRun) await BackgroundGeolocation.clearLocationLog().catch(() => undefined);
+          else await drainLog(true).catch(() => undefined);
+          if (stopped) return;
+        }
         await BackgroundGeolocation.start(
           {
             requestPermissions: true,
@@ -85,13 +108,24 @@ export function useGps(enabled: boolean, onFix?: (fix: Fix) => void, background?
               return;
             }
             if (!loc) return;
+            const maybeId = (loc as { id?: unknown }).id;
+            if (typeof maybeId === 'number') lastId = Math.max(lastId, maybeId);
             const t = loc.time ?? Date.now();
             if (t <= lastT) return;
             lastT = t;
             deliver({ lat: loc.latitude, lng: loc.longitude, acc: loc.accuracy, t });
+            // Periodically advance lastId so screen-off wakeups don't re-transfer old foreground fixes.
+            if (useLog && ++liveSinceSync >= 120) {
+              liveSinceSync = 0;
+              void drainLog(false).catch(() => undefined);
+            }
           },
         );
-      })().catch(() => setStatus({ state: 'error' }));
+        // If unmounted while `start()` was in flight, stop the native foreground service immediately.
+        if (stopped) await BackgroundGeolocation.stop().catch(() => undefined);
+      })().catch(() => {
+        if (!stopped) setStatus({ state: 'error' });
+      });
       const vis = () => void onVisible();
       document.addEventListener('visibilitychange', vis);
       return () => {
@@ -111,13 +145,13 @@ export function useGps(enabled: boolean, onFix?: (fix: Fix) => void, background?
       { enableHighAccuracy: true, maximumAge: 0, timeout: 30_000 },
     );
     return () => navigator.geolocation.clearWatch(id);
-  }, [enabled, bgTitle, bgMessage]);
+  }, [enabled, bgTitle, bgMessage, sinceMs]);
 
   return status;
 }
 
 export function gpsLabel(s: GpsStatus, now: number): { text: string; good: boolean } {
-  if (s.state === 'ok' && s.lastFixAt && now - s.lastFixAt > 15_000) return { text: 'GPS signal lost', good: false };
+  if ((s.state === 'ok' || s.state === 'weak') && s.lastFixAt && now - s.lastFixAt > 15_000) return { text: 'GPS signal lost', good: false };
   switch (s.state) {
     case 'ok':
       return { text: `GPS ±${s.accuracy} m`, good: true };

@@ -48,10 +48,12 @@ export function PhotoViewer({ photo, today, onClose }: { photo: ProgressPhoto; t
       </div>
 
       <div className="relative min-h-0 flex-1">
-        {/* Thumbnail stands in (soft) until the full image arrives. */}
-        <img src={image.status === 'ready' ? image.url : blobUrl(photo.thumb)} alt="" className={`absolute inset-0 size-full object-contain ${image.status === 'ready' ? '' : 'blur-sm'}`} />
+        {/* Thumbnail stands in (soft while loading) until the full image arrives. */}
+        <img src={image.status === 'ready' ? image.url : blobUrl(photo.thumb, photo.id)} alt="" className={`absolute inset-0 size-full object-contain ${image.status === 'loading' ? 'blur-sm' : ''}`} />
         {image.status === 'missing' && (
-          <p className="absolute inset-x-0 bottom-4 text-center text-sm text-white/70">Full-size photo unavailable offline — showing preview.</p>
+          <p className="absolute inset-x-0 bottom-4 text-center text-sm text-white/70">
+            {navigator.onLine ? 'Only the preview is saved for this photo.' : 'Full-size photo unavailable offline — showing preview.'}
+          </p>
         )}
       </div>
 

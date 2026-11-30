@@ -64,7 +64,7 @@ export function RunSettingsSheet({ onClose }: { onClose: () => void }) {
             value={time}
             onChange={setTime}
             placeholder="e.g. 27:30 or 1:58:00"
-            inputMode="numeric"
+            inputMode="text"
             hint={timeInvalid ? 'Use mm:ss or h:mm:ss' : undefined}
           />
           {preview && (

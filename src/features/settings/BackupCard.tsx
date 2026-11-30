@@ -117,7 +117,9 @@ export function BackupCard() {
           }
         >
           <div className="flex flex-col gap-3">
-            <p className="text-sm text-muted">Made {formatUK(pending.exportedAt.slice(0, 10))}. It contains:</p>
+            <p className="text-sm text-muted">
+              {pending.exportedAt ? `Made ${formatUK(pending.exportedAt.slice(0, 10))}. ` : ''}It contains:
+            </p>
             <ul className="grid grid-cols-2 gap-1.5 text-sm">
               <li>{counts.days} days of logs</li>
               <li>{counts.foods} foods</li>

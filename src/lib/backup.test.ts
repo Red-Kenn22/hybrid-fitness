@@ -6,9 +6,13 @@ describe('backup files', () => {
     expect(() => parseBackup({ foo: 1 })).toThrow(/isn’t a Hybrid backup/);
     expect(() => parseBackup({ app: 'hybrid', version: 2 })).toThrow(/newer version/);
     expect(() => parseBackup({ app: 'hybrid', version: 1, foods: 'x' })).toThrow(/foods/);
+    expect(() => parseBackup({ app: 'hybrid', version: 1, foods: [{ id: 'bad/path' }] })).toThrow(/invalid id/);
+    expect(() => parseBackup({ app: 'hybrid', version: 1, dailyLogs: [{ date: '../evil' }] })).toThrow(/invalid date/);
+    expect(() => parseBackup({ app: 'hybrid', version: 1, photos: [{ meta: { id: 'a/b', thumb: '', thumbType: 'image/webp' } }] })).toThrow(/photo/);
   });
-  it('fills in collections missing from older files', () => {
-    const b = parseBackup({ app: 'hybrid', version: 1, exportedAt: '2026-11-29T10:00:00Z', dailyLogs: [{ date: '2026-11-01' }] });
+  it('fills in collections missing from older files and tolerates missing exportedAt', () => {
+    const b = parseBackup({ app: 'hybrid', version: 1, dailyLogs: [{ date: '2026-11-01' }] });
+    expect(b.exportedAt).toBe('');
     expect(b.savedMeals).toEqual([]);
     expect(b.profile).toBeNull();
     expect(backupCounts(b).days).toBe(1);

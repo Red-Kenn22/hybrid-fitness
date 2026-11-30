@@ -101,7 +101,9 @@ export function PlanView() {
         const t = dayTotals(day);
         const remaining = { kcal: targets.kcal - t.kcal, proteinG: targets.proteinG - t.proteinG };
         const hasItems = !!day && Object.values(day).some((items) => (items ?? []).length > 0);
-        const short = hasItems && (remaining.kcal > 150 || remaining.proteinG > 15);
+        const canFillGap = hasItems && remaining.kcal >= 80 && (remaining.kcal > 150 || remaining.proteinG > 15);
+        const proteinOnlyGap = hasItems && !canFillGap && remaining.proteinG > 15;
+        const extraSlots = Object.keys(day ?? {}).filter((s) => !ids.includes(s) && slotItems(day, s).length > 0);
         return (
           <Card key={date} className={cx('p-0', date === today && 'border-accent/60')}>
             <div className="flex items-start justify-between gap-2 px-4 pt-3">
@@ -155,8 +157,33 @@ export function PlanView() {
                   </li>
                 );
               })}
+              {extraSlots.map((slot) => (
+                <li key={slot} className="flex items-center gap-2 bg-surface-2/30 py-1.5 pr-3 pl-4">
+                  <span className="w-16 shrink-0 text-xs leading-tight font-semibold text-muted">
+                    {label(slot)}
+                    <span className="block text-[10px] font-normal">removed</span>
+                  </span>
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    {slotItems(day, slot).map((it) => (
+                      <button
+                        key={it.id}
+                        type="button"
+                        onClick={() => setEditing({ date, slot, item: it })}
+                        className="flex min-h-10 items-center gap-2 rounded-lg px-2 text-left hover:bg-surface-2/60"
+                      >
+                        <span className="line-clamp-2 min-w-0 flex-1 py-1 text-sm leading-snug">
+                          {it.name}
+                          {it.kind === 'recipe' && it.servings !== 1 && <span className="text-muted"> × {portionLabel(it.servings)}</span>}
+                          {it.kind === 'food' && <span className="text-muted"> · {it.grams} g</span>}
+                        </span>
+                        <span className="shrink-0 text-xs text-muted tabular-nums">{itemMacros(it).kcal}</span>
+                      </button>
+                    ))}
+                  </div>
+                </li>
+              ))}
             </ul>
-            {short && (
+            {canFillGap && (
               <button
                 type="button"
                 onClick={() => setGapFor(date)}
@@ -169,6 +196,11 @@ export function PlanView() {
                 </span>
                 <span className="font-semibold text-accent">Fill the gap</span>
               </button>
+            )}
+            {proteinOnlyGap && (
+              <p className="border-t border-border/60 px-4 py-2.5 text-xs text-muted">
+                Calories are on target, short by {Math.round(remaining.proteinG)} g protein — swap a meal for a higher-protein option.
+              </p>
             )}
           </Card>
         );
@@ -244,7 +276,7 @@ export function PlanView() {
           getRecipe={get}
           onClose={() => setGapFor(null)}
           onAdd={(item) => {
-            const snackSlot = [...ids].reverse().find((s) => !['breakfast', 'lunch', 'dinner'].includes(s)) ?? 'snacks';
+            const snackSlot = [...ids].reverse().find((s) => !['breakfast', 'lunch', 'dinner'].includes(s)) ?? ids[ids.length - 1] ?? 'snacks';
             setDay(gapFor, (d) => ({ ...d, [snackSlot]: [...slotItems(d, snackSlot), item] }));
             setGapFor(null);
             setToast(`Added ${item.name} to ${label(snackSlot).toLowerCase()}`);

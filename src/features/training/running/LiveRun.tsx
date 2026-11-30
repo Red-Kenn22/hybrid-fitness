@@ -41,8 +41,28 @@ import type { RunData, WorkoutLog } from '../../../types';
 import { FinishRunSheet } from './FinishRunSheet';
 import { SessionBar } from './SessionBar';
 
-const SAVE_EVERY_MS = 15_000;
-const RUN_BACKGROUND = { title: 'Hybrid · run in progress', message: 'Tracking your run with the screen off. Tap to return.' };
+const DRAFT_EVERY_MS = 15_000;
+const SYNC_EVERY_MS = 180_000;
+const RUN_DRAFT_KEY = 'hybrid:runDraft';
+
+function readRunDraft(id: string): WorkoutLog | null {
+  try {
+    const raw = localStorage.getItem(RUN_DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as WorkoutLog;
+    return parsed?.id === id && parsed.status === 'active' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeRunDraft(log: WorkoutLog) {
+  try {
+    localStorage.setItem(RUN_DRAFT_KEY, JSON.stringify(log));
+  } catch {
+    /* storage blocked or quota exceeded */
+  }
+}
 
 /** Rebuild GPS state from a saved run (after a reload). The anchor is dropped on purpose. */
 function trackFrom(run: RunData | undefined): Track {
@@ -65,19 +85,24 @@ export function LiveRun({ initial }: { initial: WorkoutLog }) {
   const { profile } = useProfile();
   const settings = runningSettings(profile);
   const targets = targetsFor(settings);
-  const found = findRunSession(initial.run?.sessionId);
+  const hydrated = useMemo(() => {
+    const draft = readRunDraft(initial.id);
+    return draft && draft.updatedAt > initial.updatedAt ? draft : initial;
+  }, [initial]);
+  const found = findRunSession(hydrated.run?.sessionId);
   const segments = useMemo(() => found?.session.segments ?? [], [found]);
   const tl = useMemo(() => timeline(segments), [segments]);
   const planTotal = totalSec(segments);
   const cues = useMemo(() => planCues(tl, settings.chattiness), [tl, settings.chattiness]);
-  const gpsMode = initial.run?.mode === 'gps';
+  const gpsMode = hydrated.run?.mode === 'gps';
 
-  const [log, setLog] = useState(initial);
-  const logRef = useRef(initial);
-  const trackRef = useRef<Track>(trackFrom(initial.run));
+  const [log, setLog] = useState(hydrated);
+  const logRef = useRef(hydrated);
+  const trackRef = useRef<Track>(trackFrom(hydrated.run));
   const prevPosRef = useRef<number | null>(null);
   const lastTickRef = useRef(Date.now());
-  const lastSaveRef = useRef(Date.now());
+  const lastDraftRef = useRef(Date.now());
+  const lastSyncRef = useRef(Date.now());
   const nudgeRef = useRef<NudgeState>({});
   const segIndexRef = useRef<number | null>(null);
   const splitsHeardRef = useRef(trackRef.current.splits.length);
@@ -91,6 +116,11 @@ export function LiveRun({ initial }: { initial: WorkoutLog }) {
   useWakeLock(true);
   const now = useNow(true, 500);
 
+  const runBackground = useMemo(
+    () => ({ title: 'Hybrid · run in progress', message: 'Tracking your run with the screen off. Tap to return.', sinceMs: hydrated.startedAt }),
+    [hydrated.startedAt],
+  );
+
   const gps = useGps(
     gpsMode,
     (fix) => {
@@ -99,7 +129,7 @@ export function LiveRun({ initial }: { initial: WorkoutLog }) {
       // Use the fix's own time so fixes replayed after the screen was off land in the right km.
       trackRef.current = addFix(trackRef.current, fix, movingSecAt(l, Math.min(fix.t, Date.now())));
     },
-    RUN_BACKGROUND,
+    runBackground,
   );
 
   /** Copy live GPS numbers onto the log and save (fire-and-forget). */
@@ -112,11 +142,20 @@ export function LiveRun({ initial }: { initial: WorkoutLog }) {
     },
     [],
   );
+  const saveDraft = useCallback((next: WorkoutLog) => {
+    logRef.current = next;
+    setLog(next);
+    lastDraftRef.current = Date.now();
+    writeRunDraft(next);
+  }, []);
   const commit = useCallback(
     (next: WorkoutLog) => {
       logRef.current = next;
       setLog(next);
-      lastSaveRef.current = Date.now();
+      const t = Date.now();
+      lastDraftRef.current = t;
+      lastSyncRef.current = t;
+      writeRunDraft(next);
       persist(store.workouts.save(next));
     },
     [store],
@@ -190,7 +229,9 @@ export function LiveRun({ initial }: { initial: WorkoutLog }) {
       if (r.nudge && pace) speak(nudgeText(r.nudge, pace, target));
     }
 
-    if (t - lastSaveRef.current >= SAVE_EVERY_MS) commit(snapshot(l, t));
+    // Persist locally every 15 s for crash safety, and sync to Firestore every 3 min.
+    if (t - lastSyncRef.current >= SYNC_EVERY_MS) commit(snapshot(l, t));
+    else if (t - lastDraftRef.current >= DRAFT_EVERY_MS) saveDraft(snapshot(l, t));
 
     // Android app: ongoing notification (lock screen / watch) with the live status.
     if (isNative && (seg?.index !== notifiedSegRef.current || t - lastNotifyRef.current >= 10_000)) {
@@ -275,12 +316,24 @@ export function LiveRun({ initial }: { initial: WorkoutLog }) {
     }
   };
 
-  const minimise = () => {
+  const minimise = useCallback(() => {
     // Leaving the screen stops GPS, so pause rather than silently losing distance.
     const t = Date.now();
-    commit(paused ? snapshot(logRef.current, t) : pauseRun(snapshot(logRef.current, t), t));
+    const cur = logRef.current;
+    commit(cur.run?.pausedAt ? snapshot(cur, t) : pauseRun(snapshot(cur, t), t));
     navigate('/train?tab=run');
-  };
+  }, [commit, navigate, snapshot]);
+
+  // Android hardware back: exit pocket mode first, otherwise pause cleanly via minimise().
+  useEffect(() => {
+    const onBack = (e: Event) => {
+      e.preventDefault();
+      if (pocket) setPocket(false);
+      else minimise();
+    };
+    window.addEventListener('hybrid:back', onBack);
+    return () => window.removeEventListener('hybrid:back', onBack);
+  }, [minimise, pocket]);
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-lg flex-col px-4 select-none" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 16px)' }}>

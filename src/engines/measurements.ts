@@ -21,9 +21,9 @@ export const SITE_SHORT = Object.fromEntries(BODY_SITES.map((s) => [s.id, s.shor
 export const SITE_TIPS: Partial<Record<BodySite, string>> = {
   waist: 'At the navel, relaxed, after breathing out.',
   hips: 'Widest point of the glutes, feet together.',
-  chest: 'Across the nipples, arms by your sides.',
+  chest: 'Fullest part of the chest, arms relaxed by your sides.',
   shoulders: 'Widest point around both shoulders.',
-  neck: 'Just below the Adamâ€™s apple.',
+  neck: 'Mid-neck, just below the larynx.',
   bicepL: 'Midway shoulder to elbow, arm relaxed.',
   bicepR: 'Midway shoulder to elbow, arm relaxed.',
   thighL: 'Widest point, just below the glutes.',
@@ -207,4 +207,48 @@ export const fmtSigned = (n: number, digits = 1) => `${n > 0 ? '+' : n < 0 ? 'âˆ
 export function canCompare(photos: readonly Pick<ProgressPhoto, 'pose' | 'date'>[], pose?: PhotoPose): boolean {
   const poses = pose ? [pose] : PHOTO_POSES.map((p) => p.id);
   return poses.some((id) => new Set(photos.filter((p) => p.pose === id).map((p) => p.date)).size > 1);
+}
+
+export interface LimbAsymmetry {
+  label: string;
+  diffCm: number;
+  larger: 'L' | 'R' | 'even';
+}
+
+export interface BodyRatios {
+  /** UK NICE NG246 waist-to-height ratio (healthy guide: < 0.5). */
+  whtr?: { value: number; note: string };
+  /** Waist-to-hip ratio. */
+  whr?: number;
+  asymmetries: LimbAsymmetry[];
+}
+
+const PAIRS: readonly [BodySite, BodySite, string][] = [
+  ['bicepL', 'bicepR', 'Biceps'],
+  ['thighL', 'thighR', 'Thighs'],
+  ['calfL', 'calfR', 'Calves'],
+];
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Compute WHtR (UK NICE <0.5 guide), WHR, and left/right limb differences from latest measurements. */
+export function bodyRatios(values: BodyMeasurements, heightCm?: number): BodyRatios {
+  const out: BodyRatios = { asymmetries: [] };
+  if (values.waist && heightCm && heightCm > 0) {
+    const value = round2(values.waist / heightCm);
+    const note = value < 0.5 ? 'Healthy range (< 0.5)' : value < 0.6 ? 'Above 0.5 NICE guide' : 'Well above 0.5 NICE guide';
+    out.whtr = { value, note };
+  }
+  if (values.waist && values.hips) {
+    out.whr = round2(values.waist / values.hips);
+  }
+  for (const [left, right, label] of PAIRS) {
+    const l = values[left];
+    const r = values[right];
+    if (l !== undefined && r !== undefined) {
+      const diffCm = round1(Math.abs(r - l));
+      out.asymmetries.push({ label, diffCm, larger: diffCm === 0 ? 'even' : r > l ? 'R' : 'L' });
+    }
+  }
+  return out;
 }

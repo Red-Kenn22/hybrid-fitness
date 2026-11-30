@@ -72,6 +72,14 @@ describe('pace targets', () => {
     expect(rHalf).toBeGreaterThanOrEqual(t.raceHalf!.min);
     expect(rHalf).toBeLessThanOrEqual(t.raceHalf!.max);
   });
+
+  it('keeps easy and jog paces runnable for slower runners (35:00 5k)', () => {
+    const slow = paceTargets(5000, 2100); // 7:00/km 5k
+    expect(slow.easy!.max).toBeLessThan(540); // under 9:00/km (not brisk walk)
+    expect(slow.jog!.max).toBeLessThan(580);
+    expect(slow.tempo!.max).toBeLessThan(slow.steady!.min);
+    expect(slow.steady!.max).toBeLessThan(slow.easy!.min);
+  });
 });
 
 describe('timeline and cues', () => {
@@ -169,6 +177,17 @@ describe('GPS track', () => {
     expect(tr.route.length / 2).toBeGreaterThan(50);
     expect(currentPace(tr, 360_000)).toBeCloseTo(300, -1);
     expect(currentPace(tr, 400_000)).toBeNull(); // no fresh fixes → stopped
+  });
+
+  it('interpolates multi-km GPS gaps instead of stamping 0:00/km splits', () => {
+    let tr = emptyTrack();
+    tr = addFix(tr, { lat: 51.5, lng: -0.12, acc: 5, t: 0 }, 0);
+    // ~2.22 km jump over 666 s (~300 s/km)
+    tr = addFix(tr, { lat: 51.52, lng: -0.12, acc: 5, t: 666_000 }, 666);
+    const paces = splitPaces(tr.splits);
+    expect(paces).toHaveLength(2);
+    expect(paces[0]!.sec).toBeGreaterThan(280);
+    expect(paces[1]!.sec).toBeGreaterThan(280);
   });
 
   it('does not count distance across a pause', () => {

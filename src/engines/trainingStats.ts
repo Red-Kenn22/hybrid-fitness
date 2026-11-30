@@ -81,10 +81,10 @@ export interface PhaseEffort {
 }
 
 /** Average session RPE in each cycle phase (sessions without a phase or RPE are skipped). */
-export function rpeByPhase(logs: readonly WorkoutLog[]): PhaseEffort[] {
+export function rpeByPhase(logs: readonly WorkoutLog[], kind?: 'strength' | 'run'): PhaseEffort[] {
   return PHASES.map((phase) => {
     const rpes = completed(logs)
-      .filter((l) => l.cyclePhase === phase)
+      .filter((l) => l.cyclePhase === phase && (!kind || l.kind === kind))
       .map(sessionRpe)
       .filter((r): r is number => r !== null);
     return { phase, sessions: rpes.length, avgRpe: rpes.length ? Math.round((rpes.reduce((a, b) => a + b, 0) / rpes.length) * 10) / 10 : null };

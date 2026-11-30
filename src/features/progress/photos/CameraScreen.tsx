@@ -270,12 +270,14 @@ export default function CameraScreen() {
               <Check className="size-5" aria-hidden="true" /> Save {PHOTO_POSES.find((p) => p.id === pose)?.label.toLowerCase()}
             </Button>
           </div>
-        ) : allDone ? (
-          <Button block onClick={() => navigate('/progress/photos/compare', { replace: true })}>
-            Compare with earlier photos
-          </Button>
         ) : (
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-3">
+            {allDone && (
+              <Button block onClick={() => navigate('/progress/photos/compare', { replace: true })}>
+                Compare with earlier photos
+              </Button>
+            )}
+            <div className="flex items-center justify-between">
             <button
               type="button"
               onClick={() => updatePrefs({ timer: TIMERS[(TIMERS.indexOf(prefs.timer) + 1) % TIMERS.length] as TimerSec })}
@@ -308,6 +310,7 @@ export default function CameraScreen() {
               <Ghost className="size-6" aria-hidden="true" />
               Guide
             </button>
+            </div>
           </div>
         )}
       </div>

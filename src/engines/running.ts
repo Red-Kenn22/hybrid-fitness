@@ -73,13 +73,24 @@ const PACE_FACTORS: Record<Exclude<RunIntensity, 'walk'>, [number, number]> = {
   jog: [1.35, 1.55],
 };
 
+// Race paces scale with Riegel; training zones cap positive offsets above ~5:15/km so
+// slower runners (e.g. 35:00 5k) aren't prescribed walking speeds for easy/jog blocks.
+const MULTIPLICATIVE_ZONES = new Set<RunIntensity>(['interval', 'race10k', 'raceHalf']);
+const OFFSET_CAP_PACE = 315;
+
 /** Target pace ranges from a recent race (any distance). `walk` never has a target. */
 export function paceTargets(raceDistanceM: number, raceTimeSec: number): Partial<Record<RunIntensity, PaceRange>> {
   const fiveK = riegel(raceTimeSec, raceDistanceM, 5000);
   const pace5k = fiveK / 5;
+  const base = Math.min(pace5k, OFFSET_CAP_PACE);
   const out: Partial<Record<RunIntensity, PaceRange>> = {};
   for (const [k, [a, b]] of Object.entries(PACE_FACTORS) as [Exclude<RunIntensity, 'walk'>, [number, number]][]) {
-    out[k] = { min: Math.round(pace5k * a), max: Math.round(pace5k * b) };
+    if (MULTIPLICATIVE_ZONES.has(k)) {
+      out[k] = { min: Math.round(pace5k * a), max: Math.round(pace5k * b) };
+    } else {
+      const maxOffset = k === 'jog' ? Math.min(base * (b - 1), 150) : base * (b - 1);
+      out[k] = { min: Math.round(pace5k + base * (a - 1)), max: Math.round(pace5k + maxOffset) };
+    }
   }
   return out;
 }
@@ -303,10 +314,14 @@ export function addFix(track: Track, fix: Fix, movingSec: number): Track {
   if (d / dt > MAX_SPEED_MS) return track;
   if (d < MIN_STEP_M) return track;
 
-  const distanceM = track.distanceM + d;
+  const prevD = track.distanceM;
+  const distanceM = prevD + d;
   const splits = [...track.splits];
-  for (let km = Math.floor(track.distanceM / 1000) + 1; km <= Math.floor(distanceM / 1000); km++) {
-    splits.push({ km, sec: Math.round(movingSec) });
+  const startSec = Math.max(splits.at(-1)?.sec ?? 0, movingSec - dt);
+  const spanSec = Math.max(0, movingSec - startSec);
+  for (let km = Math.floor(prevD / 1000) + 1; km <= Math.floor(distanceM / 1000); km++) {
+    const frac = (km * 1000 - prevD) / d;
+    splits.push({ km, sec: Math.round(startSec + spanSec * frac) });
   }
   const samples = [...track.samples, { t: fix.t, d: distanceM }].filter((s) => fix.t - s.t <= SAMPLE_KEEP_MS);
   return { ...track, distanceM, last: fix, samples, splits, ...routePoint(track, fix) };

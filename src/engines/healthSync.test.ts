@@ -25,7 +25,7 @@ describe('daily summaries', () => {
     expect(stepsByDay([{ startDate: at('2026-11-28', '00:00'), endDate: at('2026-11-29', '00:00'), value: 8123.4 }])).toEqual({ '2026-11-28': 8123 });
   });
 
-  it('credits sleep to the wake-up day and ignores awake stages', () => {
+  it('credits sleep to the wake-up day, deduplicates overlaps, and keeps main sleep window with naps', () => {
     const nights = sleepByDay([
       {
         startDate: at('2026-11-28', '23:10'),
@@ -37,9 +37,12 @@ describe('daily summaries', () => {
           { stage: 'deep', startDate: at('2026-11-29', '02:20'), endDate: at('2026-11-29', '06:50'), durationMinutes: 270 },
         ],
       },
+      // Duplicate sleep entry from a second app covering the same night — must not double-count.
+      { startDate: at('2026-11-28', '23:15'), endDate: at('2026-11-29', '06:45'), value: 450 },
+      // Afternoon nap adds to total minutes without stretching overnight sleepEnd to 14:30.
       { startDate: at('2026-11-29', '14:00'), endDate: at('2026-11-29', '14:30'), value: 30 },
     ]);
-    expect(nights['2026-11-29']).toEqual({ sleepMin: 470, sleepStart: at('2026-11-28', '23:10'), sleepEnd: at('2026-11-29', '14:30') });
+    expect(nights['2026-11-29']).toEqual({ sleepMin: 470, sleepStart: at('2026-11-28', '23:10'), sleepEnd: at('2026-11-29', '06:50') });
   });
 
   it('averages resting HR and keeps the latest weight per day', () => {
@@ -105,6 +108,19 @@ describe('readiness', () => {
     expect(r.detail).toContain('5h 30m sleep');
     expect(r.detail).toContain('7 bpm above');
     expect(r.baselineHr).toBe(52);
+  });
+  it('catches chronic multi-night sleep debt even when last night was over 6h', () => {
+    const shortNights = [0, 1, 2, 3].map((i) => ({ date: addDays(today, -i), health: { restingHr: 52, sleepMin: 365, syncedAt: 1 } }));
+    const r = readiness([...history.slice(3), ...shortNights], today);
+    expect(r.tone).toBe('easy');
+    expect(r.detail).toContain('averaging 6h 05m');
+  });
+  it('accounts for normal luteal-phase resting HR rise instead of false fatigue alerts', () => {
+    const logs = [...history, { date: today, health: { restingHr: 57, sleepMin: 440, syncedAt: 1 } }];
+    expect(readiness(logs, today).tone).toBe('easy');
+    const luteal = readiness(logs, today, { cyclePhase: 'luteal' });
+    expect(luteal.tone).toBe('good');
+    expect(luteal.detail).toContain('luteal phase');
   });
   it('is good when both look normal', () => {
     expect(readiness([...history, { date: today, health: { restingHr: 53, sleepMin: 440, syncedAt: 1 } }], today).tone).toBe('good');

@@ -46,18 +46,49 @@ const AWAKE = new Set(['awake', 'inBed', 'outOfBed']);
 
 /**
  * Sleep per night, credited to the day you woke up. With stage data, awake/in-bed stages
- * don't count; otherwise the session length is used. Naps on the same day add up.
+ * don't count; otherwise the session length is used. Overlapping sessions from multiple
+ * apps are deduplicated, naps add to total minutes, and sleepStart/sleepEnd reflect the
+ * main (longest) sleep window rather than stretching across an afternoon nap.
  */
 export function sleepByDay(sessions: readonly SleepSession[]): Record<string, { sleepMin: number; sleepStart: string; sleepEnd: string }> {
-  const out: Record<string, { sleepMin: number; sleepStart: string; sleepEnd: string }> = {};
+  type Entry = { startMs: number; endMs: number; startDate: string; endDate: string; asleep: number; hasStages: boolean };
+  const byDay = new Map<string, Entry[]>();
   for (const s of sessions) {
     const asleep = s.stages?.length ? s.stages.filter((st) => !AWAKE.has(st.stage)).reduce((t, st) => t + st.durationMinutes, 0) : s.value;
     if (!(asleep > 0)) continue;
+    const startMs = Date.parse(s.startDate);
+    const endMs = Date.parse(s.endDate);
+    if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) continue;
     const d = localDay(s.endDate);
-    const cur = out[d];
-    out[d] = cur
-      ? { sleepMin: cur.sleepMin + Math.round(asleep), sleepStart: s.startDate < cur.sleepStart ? s.startDate : cur.sleepStart, sleepEnd: s.endDate > cur.sleepEnd ? s.endDate : cur.sleepEnd }
-      : { sleepMin: Math.round(asleep), sleepStart: s.startDate, sleepEnd: s.endDate };
+    const list = byDay.get(d) ?? [];
+    list.push({ startMs, endMs, startDate: s.startDate, endDate: s.endDate, asleep, hasStages: !!s.stages?.length });
+    byDay.set(d, list);
+  }
+
+  const out: Record<string, { sleepMin: number; sleepStart: string; sleepEnd: string }> = {};
+  for (const [d, list] of byDay) {
+    // Prefer staged sessions and longer primary sleep when deduplicating overlapping sources.
+    list.sort((a, b) => Number(b.hasStages) - Number(a.hasStages) || b.asleep - a.asleep);
+    const accepted: Entry[] = [];
+    let total = 0;
+    let main: Entry | null = null;
+    for (const s of list) {
+      const span = s.endMs - s.startMs;
+      let overlap = 0;
+      for (const a of accepted) {
+        const o = Math.min(s.endMs, a.endMs) - Math.max(s.startMs, a.startMs);
+        if (o > 0) overlap += o;
+      }
+      const overlapFrac = Math.min(1, overlap / span);
+      if (overlapFrac >= 0.5) continue;
+      accepted.push(s);
+      const credited = Math.round(s.asleep * (1 - overlapFrac));
+      total += credited;
+      if (!main || s.asleep > main.asleep) main = s;
+    }
+    if (main && total > 0) {
+      out[d] = { sleepMin: total, sleepStart: main.startDate, sleepEnd: main.endDate };
+    }
   }
   return out;
 }
@@ -121,10 +152,15 @@ export const effectiveSteps = (log: Pick<DailyLog, 'metrics' | 'health'>) => log
 const RUN_TYPES = new Set(['running', 'runningTreadmill', 'trackAndField', 'wheelchairRunPace']);
 export const isRunWorkout = (w: Pick<WatchWorkout, 'workoutType'>) => RUN_TYPES.has(w.workoutType);
 
+/** Find an in-app run starting within 10 minutes of a watch workout (for dedupe / HR merge). */
+export function findOverlappingAppRun<T extends Pick<WorkoutLog, 'startedAt' | 'run'>>(w: WatchWorkout, runs: readonly T[]): T | undefined {
+  const t = Date.parse(w.startDate);
+  return runs.find((r) => !r.run?.imported && Math.abs(r.startedAt - t) <= 10 * 60_000);
+}
+
 /** A watch run that matches one you tracked in the app (starts within 10 minutes) is skipped. */
 export function overlapsAppRun(w: WatchWorkout, runs: readonly Pick<WorkoutLog, 'startedAt' | 'run'>[]): boolean {
-  const t = Date.parse(w.startDate);
-  return runs.some((r) => !r.run?.imported && Math.abs(r.startedAt - t) <= 10 * 60_000);
+  return Boolean(findOverlappingAppRun(w, runs));
 }
 
 export function hrStats(samples: readonly { value: number }[]): { avg: number; max: number } | null {
@@ -186,11 +222,15 @@ export interface Readiness {
 }
 
 /**
- * A simple, non-medical cue from last night's sleep and this morning's resting heart rate
- * against your own 14-day baseline. Short sleep (< 6 h) or a resting HR 5+ bpm above
- * baseline suggests an easier day.
+ * A simple, non-medical cue from sleep (last night + multi-night debt) and this morning's
+ * resting heart rate against your own 14-day baseline. Accounts for the normal +2–5 bpm
+ * luteal-phase resting HR rise when cycle tracking is enabled.
  */
-export function readiness(logs: readonly Pick<DailyLog, 'date' | 'health'>[], today: string): Readiness {
+export function readiness(
+  logs: readonly Pick<DailyLog, 'date' | 'health'>[],
+  today: string,
+  opts?: { cyclePhase?: CyclePhase | null },
+): Readiness {
   const byDate = new Map(logs.map((l) => [l.date, l.health]));
   const h = byDate.get(today);
   const baselineVals: number[] = [];
@@ -204,13 +244,47 @@ export function readiness(logs: readonly Pick<DailyLog, 'date' | 'health'>[], to
   if (sleepMin === undefined && restingHr === undefined) {
     return { tone: 'unknown', title: 'No watch data yet today', detail: 'Sync after your watch has uploaded last night’s sleep.' };
   }
+
+  // Rolling sleep debt: 3+ of the last 4 nights averaging under 6h 30m.
+  const recentSleep: number[] = [];
+  for (let i = 0; i < 4; i++) {
+    const s = byDate.get(addDays(today, -i))?.sleepMin;
+    if (s !== undefined) recentSleep.push(s);
+  }
+  const avgRecentSleep = recentSleep.length >= 3 ? Math.round(recentSleep.reduce((a, b) => a + b, 0) / recentSleep.length) : undefined;
+
   const reasons: string[] = [];
-  if (sleepMin !== undefined && sleepMin < 360) reasons.push(`${fmtSleep(sleepMin)} sleep`);
-  if (restingHr !== undefined && baselineHr !== undefined && restingHr - baselineHr >= 5) reasons.push(`resting HR ${restingHr - baselineHr} bpm above your usual`);
+  if (sleepMin !== undefined && sleepMin < 360) {
+    reasons.push(`${fmtSleep(sleepMin)} sleep`);
+  } else if (avgRecentSleep !== undefined && avgRecentSleep < 390) {
+    reasons.push(`averaging ${fmtSleep(avgRecentSleep)} sleep over the last ${recentSleep.length} nights`);
+  }
+
+  const luteal = opts?.cyclePhase === 'luteal';
+  const hrDelta = restingHr !== undefined && baselineHr !== undefined ? restingHr - baselineHr : undefined;
+  const hrThreshold = luteal ? 8 : 5;
+  if (hrDelta !== undefined && hrDelta >= hrThreshold) {
+    reasons.push(`resting HR ${hrDelta} bpm above your usual`);
+  }
+
   const base = { sleepMin, restingHr, baselineHr };
-  return reasons.length
-    ? { tone: 'easy', title: 'Consider an easier session', detail: `${capitalise(reasons.join(' and '))}. Lighter weights, easy pace, or extra rest are all fine today.`, ...base }
-    : { tone: 'good', title: 'Good to go', detail: 'Sleep and resting heart rate look normal for you.', ...base };
+  if (reasons.length) {
+    return {
+      tone: 'easy',
+      title: 'Consider an easier session',
+      detail: `${capitalise(reasons.join(' and '))}. Lighter weights, easy pace, or extra rest are all fine today.`,
+      ...base,
+    };
+  }
+  if (luteal && hrDelta !== undefined && hrDelta >= 3) {
+    return {
+      tone: 'good',
+      title: 'Good to go',
+      detail: `Resting HR is +${hrDelta} bpm above your 14-day average — normal during the luteal phase. Train by feel.`,
+      ...base,
+    };
+  }
+  return { tone: 'good', title: 'Good to go', detail: 'Sleep and resting heart rate look normal for you.', ...base };
 }
 
 export const fmtSleep = (min: number) => `${Math.floor(min / 60)}h ${String(Math.round(min % 60)).padStart(2, '0')}m`;
