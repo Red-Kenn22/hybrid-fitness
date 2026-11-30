@@ -7,6 +7,7 @@ import { addDays, formatUK } from '../../engines/dates';
 import { rollingAverage, weeklyRateOfChange } from '../../engines/macros';
 import { useLogRange } from '../../hooks/data';
 import { BodySummaryCard, PhotosSummaryCard } from './BodyCards';
+import { HealthCharts } from './HealthCharts';
 import { TrainingCharts } from './TrainingCharts';
 import { WeightTrendChart } from './WeightTrendChart';
 
@@ -103,6 +104,7 @@ export default function ProgressScreen() {
             )}
           </Card>
 
+          <HealthCharts logs={logs} from={from} to={today} />
           <BodySummaryCard />
           <PhotosSummaryCard />
           <TrainingCharts today={today} />

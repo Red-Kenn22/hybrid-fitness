@@ -15,6 +15,7 @@ import { CycleSettingsFields, HabitsEditor } from '../auth/onboarding/forms';
 import { MealSlotsSheet } from '../nutrition/DiarySheets';
 import { BackupCard } from './BackupCard';
 import { AndroidAppCard } from './AndroidAppCard';
+import { HealthConnectCard } from './HealthConnectCard';
 import { AiSettingsCard } from './AiSettingsCard';
 import { mealSlots } from '../../lib/mealSlots';
 
@@ -145,6 +146,7 @@ export default function SettingsScreen() {
       </Card>
 
       <AndroidAppCard />
+      <HealthConnectCard />
       <AiSettingsCard />
       <BackupCard />
 

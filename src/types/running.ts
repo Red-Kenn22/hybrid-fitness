@@ -88,6 +88,10 @@ export interface RunData {
   rpe?: number;
   /** Entered after the fact rather than tracked live. */
   manual?: boolean;
+  /** Imported from Health Connect (e.g. recorded on a Pixel Watch). */
+  imported?: { source: 'healthConnect'; app?: string; platformId?: string };
+  avgHr?: number;
+  maxHr?: number;
   /** Seconds skipped ahead in the plan ("Skip block"), added to moving time for plan position. */
   planShiftSec?: number;
   /** Live-session bookkeeping so a reload can resume. */

@@ -57,6 +57,19 @@ export interface DailyMetrics {
   waistCm?: number;
   /** @deprecated Phase 1 field — migrated into `body.hips`. */
   hipCm?: number;
+  /** True when weightKg came from Health Connect (a manual weigh-in always replaces it). */
+  weightFromHealth?: boolean;
+}
+
+/** A day's summary from Health Connect (watch / scale), kept apart from what you typed. */
+export interface HealthDay {
+  steps?: number;
+  /** Minutes asleep for the night ending on this day. */
+  sleepMin?: number;
+  sleepStart?: string;
+  sleepEnd?: string;
+  restingHr?: number;
+  syncedAt: number;
 }
 
 /** One remembered item of a saved meal (diary entry minus its id/slot/time). */
@@ -92,5 +105,7 @@ export interface DailyLog {
   cycle?: CycleCheckIn;
   /** True when `metrics.body` has at least one value — lets Firestore fetch only measured days. */
   hasBody?: boolean;
+  /** Synced from Health Connect in the Android app. */
+  health?: HealthDay;
   updatedAt: number;
 }

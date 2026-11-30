@@ -12,6 +12,7 @@ import { InstallBanner } from '../../components/InstallBanner';
 import { MacroRingsCard } from './MacroRingsCard';
 import { NextWorkoutCard } from './NextWorkoutCard';
 import { QuickMetricsCard } from './QuickMetricsCard';
+import { RecoveryCard } from './RecoveryCard';
 
 function greeting(): string {
   const h = new Date().getHours();
@@ -39,6 +40,7 @@ export function TodayScreen() {
       <DateStrip selected={date} onSelect={setDate} />
       <InstallBanner />
       <MacroRingsCard totals={log.totals} targets={profile.targets} />
+      <RecoveryCard date={date} />
       <NextWorkoutCard date={date} />
       {profile.cycleSettings.enabled && <CycleCard date={date} />}
       <QuickMetricsCard log={log} update={update} targets={profile.targets} />

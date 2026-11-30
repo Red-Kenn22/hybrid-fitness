@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hybrid privacy policy</title>
+<style>
+  :root { color-scheme: light dark; --bg: #ffffff; --text: #16181d; --muted: #5b6270; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0f1115; --text: #eef0f4; --muted: #a3a9b6; } }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  h2 { font-size: 1.1rem; margin: 28px 0 6px; }
+  p, li { color: var(--text); }
+  .muted { color: var(--muted); font-size: 0.9rem; }
+  ul { padding-left: 1.2rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hybrid privacy policy</h1>
+  <p class="muted">Last updated 30/11/2026</p>
+
+  <p>Hybrid is a personal fitness, nutrition and cycle-tracking app. It has no adverts, no analytics and no tracking, and it never sells or shares your data.</p>
+
+  <h2>Where your data is stored</h2>
+  <p>Everything you log is stored in your own account in Google Firebase (Cloud Firestore), under your user ID. Only you can read or write it once signed in. A copy is cached on your device so the app works offline. In demo mode, data stays only on your device.</p>
+
+  <h2>Health Connect</h2>
+  <p>If you choose to connect Health Connect in the Android app, Hybrid reads:</p>
+  <ul>
+    <li>steps (daily totals)</li>
+    <li>sleep sessions and stages (time asleep each night)</li>
+    <li>resting heart rate and heart rate (only during runs, to show average and maximum)</li>
+    <li>weight</li>
+    <li>exercise sessions (runs recorded on your watch)</li>
+  </ul>
+  <p>This data is used only to show your steps, sleep, recovery, weight trend and run history inside Hybrid. It is saved to your own account as described above and is not used for advertising, sold, or shared with anyone. Hybrid does not change or delete anything in Health Connect. You can remove access at any time in Health Connect’s settings.</p>
+
+  <h2>Optional features</h2>
+  <ul>
+    <li><strong>Barcode lookups</strong> send the barcode (and search words you type) to Open Food Facts.</li>
+    <li><strong>AI features</strong> are off unless you add your own Google Gemini key. When used, the photo or text you choose is sent directly from your device to Google’s Gemini API with your key.</li>
+    <li><strong>Location</strong> is used only while you track a run, to measure distance and pace. The route is saved with that run in your account.</li>
+  </ul>
+
+  <h2>Your control</h2>
+  <p>You can export all your data as a backup file from Settings, and delete entries at any time. Signing out leaves your data in your account; contact the app owner to have the account deleted.</p>
+
+  <p class="muted">This is not medical advice. Readiness and cycle cues are general guidance only.</p>
+</main>
+</body>
+</html>

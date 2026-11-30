@@ -1,6 +1,7 @@
 import { Droplets, Minus, Plus } from 'lucide-react';
 import { NumInput } from '../../components/NumInput';
 import { Button, Card, IconButton, SectionTitle } from '../../components/ui';
+import { effectiveSteps } from '../../engines/healthSync';
 import type { DailyLog, DailyMetrics, MacroTargets } from '../../types';
 
 export function QuickMetricsCard({
@@ -17,9 +18,14 @@ export function QuickMetricsCard({
       const metrics = { ...l.metrics };
       if (value === undefined) delete metrics[key];
       else metrics[key] = value;
+      // Typing a weight replaces one that came from Health Connect.
+      if (key === 'weightKg') delete metrics.weightFromHealth;
       return { ...l, metrics };
     });
 
+  const steps = effectiveSteps(log);
+  const stepsFromWatch = log.metrics.steps === undefined && steps !== undefined;
+  const goal = `Goal ${targets.steps.toLocaleString('en-GB')}`;
   const water = log.metrics.waterMl ?? 0;
   const waterPct = targets.waterMl > 0 ? Math.min(1, water / targets.waterMl) : 0;
   const addWater = (ml: number) => setMetric('waterMl', Math.max(0, water + ml) || undefined);
@@ -33,6 +39,7 @@ export function QuickMetricsCard({
           unit="kg"
           placeholder="—"
           value={log.metrics.weightKg}
+          hint={log.metrics.weightFromHealth ? 'From Health Connect' : undefined}
           onCommit={(v) => {
             if (v === undefined || (v >= 30 && v <= 300)) setMetric('weightKg', v === undefined ? undefined : Math.round(v * 10) / 10);
           }}
@@ -41,8 +48,8 @@ export function QuickMetricsCard({
           label="Steps"
           decimal={false}
           placeholder="—"
-          value={log.metrics.steps}
-          hint={`Goal ${targets.steps.toLocaleString('en-GB')}`}
+          value={steps}
+          hint={stepsFromWatch ? `From your watch · ${goal.toLowerCase()}` : goal}
           onCommit={(v) => setMetric('steps', v === undefined ? undefined : Math.max(0, Math.round(v)))}
         />
       </div>

@@ -197,6 +197,20 @@ export function buildDemoData(now: Date = new Date()) {
     let log: DailyLog = { date, meals, totals: sumMacros(meals), metrics, habits, updatedAt: ts - i * 86_400_000 };
     if (i % 7 === 1) log = withBody(log, bodyAt(i));
 
+    // Watch data (as if Health Connect were connected) for the last month. Deterministic so
+    // the rest of the seeded data keeps the same random sequence.
+    if (i < 30) {
+      const sleepMin = Math.round(425 + Math.sin(i * 1.7) * 40 + Math.cos(i * 0.6) * 15);
+      const end = new Date(`${date}T06:50:00`).getTime() + Math.round(Math.sin(i) * 20) * 60_000;
+      log.health = {
+        sleepMin,
+        sleepStart: new Date(end - (sleepMin + 18) * 60_000).toISOString(),
+        sleepEnd: new Date(end).toISOString(),
+        restingHr: Math.round(54 + Math.sin(i * 2.3) * 2 + (i % 9 === 4 ? 4 : 0)),
+        syncedAt: ts,
+      };
+    }
+
     // Cycle check-ins on period days of logged cycles.
     const cycle = cycles.find((c) => date >= c.startDate && c.endDate !== undefined && date <= c.endDate);
     if (cycle) {

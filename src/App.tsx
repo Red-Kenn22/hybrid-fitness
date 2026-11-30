@@ -6,6 +6,7 @@ import { AppShell } from './components/AppShell';
 import { Spinner } from './components/ui';
 import { UpdateBanner } from './components/UpdateBanner';
 import { NativeBridge } from './native/NativeBridge';
+import { HealthAutoSync } from './native/HealthAutoSync';
 import { isNative } from './native/platform';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthProvider, useAuth } from './features/auth/AuthProvider';
@@ -49,6 +50,7 @@ function ProfileGate() {
   if (profile === null || !profile.onboarded) return <OnboardingWizard onDone={() => navigate('/', { replace: true })} />;
   return (
     <DateProvider>
+      {isNative && <HealthAutoSync />}
       <Suspense fallback={<FullScreenSpinner />}>
         <Routes>
           <Route path="/onboarding" element={<EditOnboarding />} />

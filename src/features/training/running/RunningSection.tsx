@@ -1,4 +1,4 @@
-import { CheckCircle2, ChevronRight, Footprints, ListPlus, Play, Settings2, Trash2 } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Footprints, HeartPulse, ListPlus, Play, Settings2, Trash2, Watch } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useProfile, useStore } from '../../../app/StoreProvider';
@@ -10,6 +10,7 @@ import { formatDuration, formatKm, formatPace, splitPaces, totalSec } from '../.
 import { persist } from '../../../firebase/repositories';
 import { useRecentWorkouts } from '../../../hooks/training';
 import { avgPace } from '../../../lib/runs';
+import { forgetImportedRun } from '../../../native/health';
 import type { WorkoutLog } from '../../../types';
 import { LogRunSheet } from './LogRunSheet';
 import { RouteSketch } from './RouteSketch';
@@ -138,7 +139,10 @@ export function RunningSection({ active }: { active: WorkoutLog | null | undefin
               <li key={w.id}>
                 <button type="button" onClick={() => setViewing(w)} className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left hover:bg-surface-2/50">
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">{w.name}</span>
+                    <span className="flex items-center gap-1.5 truncate font-medium">
+                      {w.run?.imported && <Watch className="size-4 shrink-0 text-muted" aria-label="From your watch" />}
+                      {w.name}
+                    </span>
                     <span className="block text-xs text-muted">
                       {relativeDayLabel(w.date)} · {formatDuration(w.run?.movingSec ?? 0)}
                       {w.run && w.run.distanceM > 0 && ` · ${formatKm(w.run.distanceM)} · ${formatPace(avgPace(w))} /km`}
@@ -217,6 +221,7 @@ function RunDetailSheet({ run: w, onClose }: { run: WorkoutLog; onClose: () => v
             block
             onClick={() => {
               persist(store.workouts.remove(w.id));
+              if (w.run?.imported) forgetImportedRun(w.id);
               onClose();
             }}
           >
@@ -232,7 +237,7 @@ function RunDetailSheet({ run: w, onClose }: { run: WorkoutLog; onClose: () => v
       <div className="flex flex-col gap-3">
         <p className="text-sm text-muted">
           {formatUK(w.date)}
-          {run.manual ? ' · logged manually' : run.mode === 'treadmill' ? ' · treadmill' : ''}
+          {run.imported ? ` · from ${run.imported.app ?? 'Health Connect'}` : run.manual ? ' · logged manually' : run.mode === 'treadmill' ? ' · treadmill' : ''}
           {w.cyclePhase ? ` · ${w.cyclePhase} phase` : ''}
         </p>
         <dl className="grid grid-cols-3 gap-2 text-center">
@@ -249,6 +254,11 @@ function RunDetailSheet({ run: w, onClose }: { run: WorkoutLog; onClose: () => v
             <dd className="font-bold tabular-nums">{formatPace(avgPace(w))}</dd>
           </div>
         </dl>
+        {run.avgHr && (
+          <p className="flex items-center gap-1.5 text-sm">
+            <HeartPulse className="size-4 text-muted" aria-hidden="true" /> Heart rate: <span className="font-semibold tabular-nums">avg {run.avgHr} · max {run.maxHr} bpm</span>
+          </p>
+        )}
         {run.rpe && <p className="text-sm">Effort: <span className="font-semibold">RPE {run.rpe}/10</span></p>}
         {run.route && run.route.length >= 4 && <RouteSketch route={run.route} className="mx-auto aspect-square w-48 rounded-2xl bg-surface-2/50 p-2" />}
         {splits.length > 0 && (

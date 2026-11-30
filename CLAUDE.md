@@ -21,7 +21,7 @@ Build a mobile-first, offline-capable Progressive Web App (PWA) that replaces pa
 - **Barcode Scanning:** `barcode-detector/ponyfill` (`zxing-wasm` fallback for iOS Safari, native `BarcodeDetector` on Android Chrome)
 - **Charts:** `recharts` (responsive containers, 7-day rolling averages, lift e1RM curves)
 - **Icons:** `lucide-react`
-- **Android app (sideloaded):** Capacitor 8 wraps the same web build (`capacitor.config.ts`, `android/`). Native-only code lives in `src/native/` behind `isNative`, with plugins lazy-loaded: native Google sign-in (Capgo social-login → Firebase `signInWithCredential`), background GPS with a native location log (Capgo background-geolocation), Android TTS, an ongoing run notification, share sheet for files. `.github/workflows/android.yml` builds a signed APK (key in GitHub secrets, never in the repo) and publishes it as the latest GitHub Release. Still £0.
+- **Android app (sideloaded):** Capacitor 8 wraps the same web build (`capacitor.config.ts`, `android/`). Native-only code lives in `src/native/` behind `isNative`, with plugins lazy-loaded: native Google sign-in (Capgo social-login → Firebase `signInWithCredential`), background GPS with a native location log (Capgo background-geolocation), Android TTS, an ongoing run notification, share sheet for files, and Health Connect reads (Capgo capacitor-health: steps, sleep, resting HR, weight, watch runs; `src/native/health.ts`, pure maths in `src/engines/healthSync.ts`, Health Connect needs `public/privacypolicy.html`). `.github/workflows/android.yml` builds a signed APK (key in GitHub secrets, never in the repo) and publishes it as the latest GitHub Release. Still £0.
 
 ---
 
@@ -45,6 +45,7 @@ users/{uid}                         # UserProfile (biometrics, targets, habitsCo
 ### Key Schema Rules
 - **Snapshot macros on log entries:** When adding a food or recipe to `dailyLogs/{YYYY-MM-DD}.meals`, copy its computed `kcal`, `proteinG`, `carbsG`, `fatG`, `fibreG` onto the entry so historical days never mutate if a food item is edited later.
 - **Keep `totals` denormalized on `dailyLogs`:** Recompute `totals` client-side on every meal add/edit/delete before writing the document.
+- **Watch data lives on `dailyLogs.health`** (`HealthDay`: steps, sleepMin, restingHr, syncedAt), kept apart from what the user typed: typed steps win; scale weight only fills `metrics.weightKg` when there is no manual weigh-in (`metrics.weightFromHealth`). Watch runs become `workoutLogs` with id `hc_{platformId}` and `run.imported`; runs that start within 10 min of an app-tracked run are skipped, and deleted imports are remembered in localStorage (`hybrid:health`).
 - **Body measurements live on `dailyLogs`:** `metrics.body` (cm per site) plus a top-level `hasBody: true` flag so the measurements screen queries only measured days.
 - **Progress photos without Cloud Storage:** images are resized/compressed on-device (WebP, JPEG fallback) and stored as Firestore `Bytes`, with the thumbnail and the full image in separate collections so galleries never download full photos.
 - **Meal sections are per user:** `MealSlot` is a string id. Breakfast/lunch/dinner always exist; extra snack sections live on `profile.mealSlots` (read via `mealSlots()` / `useMealSlots()` in `src/lib/mealSlots.ts`). Diary entries and plan days keyed by a removed section are kept and still shown.
