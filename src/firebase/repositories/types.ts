@@ -26,6 +26,11 @@ export interface DataStore {
      * when offline/unreadable for an uncached day (callers must NOT overwrite on `undefined`).
      */
     getChecked(date: string): Promise<DailyLog | null | undefined>;
+    /**
+     * Authoritative range read (inclusive): returns all existing logs in `[from, to]`,
+     * or `null` when offline/unreadable so callers can fall back to per-day `getChecked`.
+     */
+    getRangeChecked(from: string, to: string): Promise<DailyLog[] | null>;
     save(log: DailyLog): Promise<void>;
     /** Every day with body measurements (`hasBody == true`), sorted ascending. */
     watchMeasured(cb: (logs: DailyLog[]) => void): Unsubscribe;

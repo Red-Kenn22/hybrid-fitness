@@ -30,6 +30,11 @@ export function photoFromBackup(p: BackupPhoto): { photo: ProgressPhoto; image: 
 }
 
 const LISTS = ['dailyLogs', 'foods', 'recipes', 'savedMeals', 'mealPlans', 'workouts', 'cycles', 'photos'] as const;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isSafeDocId(v: unknown): v is string {
+  return typeof v === 'string' && v.length > 0 && v.length <= 200 && !v.includes('/') && v !== '.' && v !== '..';
+}
 
 /** Validate and normalise a parsed backup file (older files may lack newer collections). */
 export function parseBackup(json: unknown): BackupData {
@@ -42,9 +47,25 @@ export function parseBackup(json: unknown): BackupData {
   for (const k of LISTS) {
     const v = raw[k];
     if (v !== undefined && !Array.isArray(v)) throw new Error(`The backup’s “${k}” section is damaged.`);
-    (out[k] as unknown[]) = (v as unknown[] | undefined) ?? [];
+    const items = (v as unknown[] | undefined) ?? [];
+    for (const item of items) {
+      if (!item || typeof item !== 'object') throw new Error(`The backup’s “${k}” section is damaged.`);
+      const rec = item as Record<string, unknown>;
+      if (k === 'dailyLogs') {
+        if (typeof rec.date !== 'string' || !DATE_RE.test(rec.date)) throw new Error('A daily log in this backup has an invalid date.');
+      } else if (k === 'photos') {
+        const meta = rec.meta as Record<string, unknown> | undefined;
+        if (!meta || typeof meta !== 'object' || !isSafeDocId(meta.id) || typeof meta.thumb !== 'string' || typeof meta.thumbType !== 'string') {
+          throw new Error('A photo entry in this backup is damaged.');
+        }
+      } else if (!isSafeDocId(rec.id)) {
+        throw new Error(`An item in the backup’s “${k}” section has an invalid id.`);
+      }
+    }
+    (out[k] as unknown[]) = items;
   }
-  out.profile = raw.profile ?? null;
+  out.exportedAt = typeof raw.exportedAt === 'string' && DATE_RE.test(raw.exportedAt.slice(0, 10)) ? raw.exportedAt : '';
+  out.profile = raw.profile && typeof raw.profile === 'object' ? (raw.profile as BackupData['profile']) : null;
   return out;
 }
 

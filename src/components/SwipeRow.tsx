@@ -11,12 +11,19 @@ export function SwipeRow({ children, onDelete, label }: { children: ReactNode; o
   const [dx, setDx] = useState(0);
   const [leaving, setLeaving] = useState(false);
   const start = useRef<{ x: number; y: number; w: number; swiping: boolean; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
   const box = useRef<HTMLDivElement>(null);
 
   const end = () => {
     const s = start.current;
     start.current = null;
     if (!s) return;
+    if (s.moved) {
+      suppressClick.current = true;
+      window.setTimeout(() => {
+        suppressClick.current = false;
+      }, 0);
+    }
     if (s.swiping && -dx > s.w * THRESHOLD) {
       setLeaving(true);
       setDx(-s.w);
@@ -63,7 +70,8 @@ export function SwipeRow({ children, onDelete, label }: { children: ReactNode; o
         }}
         onClickCapture={(e) => {
           // A swipe that snapped back shouldn't also count as a tap.
-          if (dx !== 0) {
+          if (suppressClick.current || dx !== 0) {
+            suppressClick.current = false;
             e.stopPropagation();
             e.preventDefault();
           }

@@ -113,10 +113,19 @@ export async function processCanvas(c: HTMLCanvasElement): Promise<ProcessedPhot
   return { image, thumb, width: c.width, height: c.height };
 }
 
-// Object URLs: thumbnails are cached per Blob for the session (tiny); full images are cached by
-// photo id with a small cap so scrolling through comparisons doesn't refetch.
+// Object URLs: thumbnails can be keyed by photo id so Firestore snapshot recreations reuse
+// one URL instead of leaking new blob: URLs; full images are LRU-cached by photo id.
 const thumbUrls = new WeakMap<Blob, string>();
-export function blobUrl(blob: Blob): string {
+const keyedThumbs = new Map<string, { size: number; type: string; url: string }>();
+export function blobUrl(blob: Blob, key?: string): string {
+  if (key) {
+    const hit = keyedThumbs.get(key);
+    if (hit && hit.size === blob.size && hit.type === blob.type) return hit.url;
+    if (hit) URL.revokeObjectURL(hit.url);
+    const url = URL.createObjectURL(blob);
+    keyedThumbs.set(key, { size: blob.size, type: blob.type, url });
+    return url;
+  }
   let url = thumbUrls.get(blob);
   if (!url) {
     url = URL.createObjectURL(blob);
@@ -144,6 +153,9 @@ export function forgetImage(id: string) {
   const url = imageUrls.get(id);
   if (url) URL.revokeObjectURL(url);
   imageUrls.delete(id);
+  const thumb = keyedThumbs.get(id);
+  if (thumb) URL.revokeObjectURL(thumb.url);
+  keyedThumbs.delete(id);
 }
 
 /** Shrink a photo for an AI request (JPEG, long edge ≤ 1280 px) and return base64. */

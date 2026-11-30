@@ -3,6 +3,7 @@ import { emptyLog } from '../lib/dailyLog';
 import type { DailyLog } from '../types';
 import {
   bodyOf,
+  bodyRatios,
   bodySettings,
   canCompare,
   changesSincePrevious,
@@ -118,6 +119,16 @@ describe('helpers', () => {
     expect(fmtSigned(-1.04)).toBe('−1.0');
     expect(fmtSigned(2)).toBe('+2.0');
     expect(fmtSigned(0)).toBe('±0.0');
+  });
+  it('computes UK NICE waist-to-height ratio, waist-to-hip ratio, and L/R asymmetry', () => {
+    const r = bodyRatios({ waist: 80, hips: 100, bicepL: 34, bicepR: 35.2, thighL: 56, thighR: 56 }, 175);
+    expect(r.whtr).toEqual({ value: 0.46, note: 'Healthy range (< 0.5)' });
+    expect(r.whr).toBe(0.8);
+    expect(r.asymmetries).toEqual([
+      { label: 'Biceps', diffCm: 1.2, larger: 'R' },
+      { label: 'Thighs', diffCm: 0, larger: 'even' },
+    ]);
+    expect(bodyRatios({ waist: 95 }, 175).whtr?.note).toContain('Above 0.5');
   });
 });
 

@@ -106,6 +106,8 @@ export function fillWeek(plan: MealPlan, opts: FillOptions): MealPlan {
   const rand = mulberry32(opts.seed ?? hash(plan.id));
   const slots = opts.slots?.length ? opts.slots : MEAL_SLOTS;
   const shares = slotShares(slots);
+  const targetKcal = Math.max(1, opts.targets.kcal);
+  const targetProtein = Math.max(0, opts.targets.proteinG);
   const uses = new Map<string, number>();
   const days: Record<string, PlanDay> = {};
   const dates = weekDates(plan.weekStart);
@@ -129,16 +131,19 @@ export function fillWeek(plan: MealPlan, opts: FillOptions): MealPlan {
       if (slot === 'lunch' && opts.leftovers !== false && di > 0) {
         const prevDinner = slotItems(days[dates[di - 1]!], 'dinner').find((i) => i.kind === 'recipe' && !i.leftover);
         const recipe = prevDinner?.kind === 'recipe' ? opts.recipes.find((r) => r.id === prevDinner.recipeId) : undefined;
-        if (prevDinner?.kind === 'recipe' && recipe?.tags.includes('batch')) {
-          day.lunch = [recipeItem(recipe, prevDinner.servings, opts.newId(), { leftover: true })];
+        if (prevDinner?.kind === 'recipe' && recipe?.tags.includes('batch') && recipe.perServing.kcal > 0) {
+          // Size leftover lunch to lunch's budget rather than inheriting a balanceDay-inflated dinner portion.
+          const lunchServings = roundServings((targetKcal * (shares.lunch ?? 0.3)) / recipe.perServing.kcal);
+          day.lunch = [recipeItem(recipe, lunchServings, opts.newId(), { leftover: true })];
+          uses.set(recipe.id, (uses.get(recipe.id) ?? 0) + 1);
           continue;
         }
       }
 
       const candidates = opts.recipes.filter((r) => r.tags.includes(slotTag(slot)) && r.perServing.kcal > 0);
       if (!candidates.length) continue;
-      const kcalBudget = opts.targets.kcal * (shares[slot] ?? 0.1);
-      const proteinBudget = opts.targets.proteinG * (shares[slot] ?? 0.1);
+      const kcalBudget = Math.max(1, targetKcal * (shares[slot] ?? 0.1));
+      const proteinBudget = targetProtein * (shares[slot] ?? 0.1);
       let best: { r: Recipe; s: number; score: number } | null = null;
       for (const r of candidates) {
         const s = roundServings(kcalBudget / r.perServing.kcal);
@@ -155,7 +160,7 @@ export function fillWeek(plan: MealPlan, opts: FillOptions): MealPlan {
         uses.set(best.r.id, (uses.get(best.r.id) ?? 0) + 1);
       }
     }
-    days[date] = balanceDay(day, opts.targets.kcal);
+    days[date] = balanceDay(day, targetKcal);
   });
 
   return { ...plan, days, updatedAt: Date.now() };
@@ -198,6 +203,15 @@ function hash(s: string): number {
 /* ───────────────────────── Gap filler ───────────────────────── */
 
 const MAX_SNACK_G = 300;
+const RAW_OR_COOKING =
+  /\b(?:mince|fillets?|breasts?|thighs?|steaks?|chops?|raw|uncooked|flour|stock cubes?|(?:olive|vegetable|rapeseed|sunflower|cooking) oil)\b/i;
+const READY_TO_EAT = /\b(?:cooked|roasted|smoked|tinned|canned|sliced|deli|jerky|biltong|wafer thin)\b/i;
+
+function isSnackableFood(name: string): boolean {
+  if (/\((raw|dry|uncooked)\)/i.test(name)) return false;
+  if (RAW_OR_COOKING.test(name) && !READY_TO_EAT.test(name)) return false;
+  return true;
+}
 
 export interface GapSuggestion {
   kind: 'food' | 'recipe';
@@ -229,7 +243,7 @@ export function gapSuggestions(
   for (const f of foods) {
     const p = f.per100g;
     // Ingredients that need cooking aren't a snack you can just add.
-    if (p.kcal <= 0 || /\((raw|dry|uncooked)\)/i.test(f.name)) continue;
+    if (p.kcal <= 0 || !isSnackableFood(f.name)) continue;
     let grams = pGap > 5 && p.proteinG >= 5 ? (pGap / p.proteinG) * 100 : (remaining.kcal / p.kcal) * 100;
     grams = Math.min(grams, ((remaining.kcal * 1.05) / p.kcal) * 100, MAX_SNACK_G);
     if (f.servingSizeG) {
@@ -241,6 +255,7 @@ export function gapSuggestions(
     }
     if (grams < 20 || grams > MAX_SNACK_G) continue;
     const macros = macrosForGrams(p, grams);
+    if (macros.kcal > remaining.kcal * 1.15) continue;
     options.push({ kind: 'food', id: f.id, name: f.name, grams, per100g: p, macros, score: score(macros, Math.log10(f.useCount + 1) * 0.05) });
   }
   for (const r of recipes) {
@@ -275,15 +290,15 @@ export const AISLE_LABEL = Object.fromEntries(AISLES.map((a) => [a.id, a.label])
 
 // Checked in order — e.g. "frozen berries" is frozen, "tinned tuna" is a tin, not fish.
 const AISLE_RULES: [Aisle, RegExp][] = [
-  ['frozen', /frozen|ice cream/],
-  ['tins', /tin|tinned|canned|chopped tomato|passata|kidney|chickpea|baked bean|sweetcorn|coconut milk|tuna|stock|sauce|paste|mayo|dressing|ketchup|pesto|honey|jam|peanut butter|oil|vinegar|curry/],
-  ['bakery', /bread|wrap|tortilla|bagel|pitta|pita|\brolls?\b|naan|crumpet|croissant|muffin/],
-  ['dairy', /milk|yog|cheese|cheddar|parmesan|mozzarella|feta|halloumi|cottage|quark|skyr|butter|cream|egg/],
-  ['meat', /chicken|beef|pork|turkey|mince|lamb|bacon|ham|sausage|salmon|cod|haddock|fish|prawn|steak|chorizo/],
-  ['dry', /oat|rice|pasta|spaghetti|penne|noodle|flour|granola|cereal|muesli|lentil|quinoa|couscous|crispbread|ryvita|cracker|crouton|seed|nut\b|nuts|almond/],
-  ['drinks', /juice|coffee|\btea\b|water|cola|smoothie/],
-  ['snacks', /chocolate|crisps|biscuit|bar\b|popcorn|sweets/],
-  ['produce', /apple|banana|berr|broccoli|spinach|lettuce|romaine|salad|tomato|onion|pepper|carrot|potato|mushroom|garlic|lemon|lime|avocado|cucumber|courgette|kale|grape|orange|fruit|veg|herb|ginger|celery|leek|squash|parsnip|cabbage|cauliflower|pea|bean/],
+  ['frozen', /\bfrozen\b|ice cream/],
+  ['tins', /\b(?:tins?|tinned|canned|tuna|stock|sauces?|pastes?|mayo|mayonnaise|dressing|ketchup|pesto|honey|jam|oils?|vinegar|curry)\b|chopped tomato|passata|kidney|chickpea|baked bean|sweetcorn|coconut milk|peanut butter/],
+  ['bakery', /\b(?:bread|wraps?|tortillas?|bagels?|pittas?|pitas?|rolls?|naan|crumpets?|croissants?|muffins?)\b/],
+  ['dairy', /\b(?:milk|cheese|cheddar|parmesan|mozzarella|feta|halloumi|cottage|quark|skyr|butter|cream|eggs?)\b|yog/],
+  ['meat', /\b(?:chicken|beef|pork|turkey|mince|lamb|bacon|ham|sausages?|salmon|cod|haddock|fish|prawns?|steaks?|chorizo)\b/],
+  ['dry', /\b(?:oats?|rice|pasta|spaghetti|penne|rotini|fusilli|macaroni|rigatoni|orzo|noodles?|flour|granola|cereal|muesli|lentils?|quinoa|couscous|crispbread|ryvita|crackers?|croutons?|seeds?|nuts?|almonds?)\b/],
+  ['drinks', /\b(?:juice|coffee|tea|water|cola|smoothie)\b/],
+  ['snacks', /\b(?:chocolate|crisps|biscuits?|bars?|popcorn|sweets)\b/],
+  ['produce', /apple|banana|berr|broccoli|spinach|lettuce|romaine|salad|tomato|onion|pepper|carrot|potato|mushroom|garlic|lemon|lime|avocado|cucumber|courgette|kale|grape|orange|clementine|satsuma|tangerine|mandarin|fruit|\bveg\b|vegetable|herb|ginger|celery|leek|squash|parsnip|cabbage|cauliflower|\bpeas?\b|beans?/],
 ];
 
 export function guessAisle(name: string): Aisle {
@@ -311,13 +326,15 @@ export function shoppingList(
   const map = new Map<string, ShoppingItem>();
   const missing = new Set<string>();
   const add = (ing: { foodId?: string; name: string; grams: number; aisle?: Aisle }, usedIn: string) => {
-    const key = ing.foodId ?? `name:${aisleKey(ing.name)}`;
+    // Merge by normalised name so starter-recipe ingredients and saved/gap-fill foods combine.
+    const norm = aisleKey(ing.name);
+    const key = `name:${norm}`;
     const cur = map.get(key);
     if (cur) {
       cur.grams += ing.grams;
       if (!cur.usedIn.includes(usedIn)) cur.usedIn.push(usedIn);
     } else {
-      map.set(key, { key, name: ing.name, grams: ing.grams, aisle: overrides[aisleKey(ing.name)] ?? ing.aisle ?? guessAisle(ing.name), usedIn: [usedIn] });
+      map.set(key, { key, name: ing.name, grams: ing.grams, aisle: overrides[norm] ?? ing.aisle ?? guessAisle(ing.name), usedIn: [usedIn] });
     }
   };
   for (const day of Object.values(plan.days)) {
@@ -339,16 +356,18 @@ export function shoppingList(
   }
   const order = (a: Aisle) => AISLES.findIndex((x) => x.id === a);
   const items = [...map.values()]
-    .map((i) => ({ ...i, grams: Math.round(i.grams) }))
+    .map((i) => ({ ...i, grams: Math.ceil(i.grams) }))
     .sort((a, b) => order(a.aisle) - order(b.aisle) || a.name.localeCompare(b.name));
   return { items, missing: [...missing] };
 }
 
-/** "5 g", "45 g", "450 g", "1.2 kg" — rounded so a list reads like a list. */
+/** "5 g", "50 g", "460 g", "1.3 kg" — rounded up so a shopping list never under-buys. */
 export function formatQty(grams: number): string {
-  if (grams >= 1000) return `${(Math.round(grams / 100) / 10).toFixed(1).replace(/\.0$/, '')} kg`;
-  if (grams >= 100) return `${Math.round(grams / 10) * 10} g`;
-  return `${Math.max(5, Math.round(grams / 5) * 5)} g`;
+  if (grams <= 0) return '0 g';
+  if (grams < 100) return `${Math.ceil(grams / 5) * 5} g`;
+  const g10 = Math.ceil(grams / 10) * 10;
+  if (g10 < 1000) return `${g10} g`;
+  return `${(Math.ceil(grams / 100) / 10).toFixed(1).replace(/\.0$/, '')} kg`;
 }
 
 /** Plain-text list for sharing (unticked items only). */

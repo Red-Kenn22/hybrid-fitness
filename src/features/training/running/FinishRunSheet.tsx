@@ -51,6 +51,11 @@ export function FinishRunSheet({
 
   const save = () => {
     stopSpeaking();
+    try {
+      localStorage.removeItem('hybrid:runDraft');
+    } catch {
+      /* storage blocked */
+    }
     const done = finishRun(log, Date.now(), { rpe, note: note.trim() || undefined, distanceM });
     persist(store.workouts.save(done));
     // Advance the plan if this was its next (or a later) session.
@@ -66,6 +71,11 @@ export function FinishRunSheet({
 
   const discard = () => {
     stopSpeaking();
+    try {
+      localStorage.removeItem('hybrid:runDraft');
+    } catch {
+      /* storage blocked */
+    }
     persist(store.workouts.remove(log.id));
     navigate('/train?tab=run', { replace: true });
   };

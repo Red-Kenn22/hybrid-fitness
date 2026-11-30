@@ -27,7 +27,7 @@ export function PhotoThumb({
   const body = (
     <>
       <img
-        src={blobUrl(photo.thumb)}
+        src={blobUrl(photo.thumb, photo.id)}
         alt={`${poseLabel(photo.pose)} photo, ${formatUK(photo.date)}`}
         className={cx('size-full object-cover', blur && 'scale-110 blur-xl')}
         draggable={false}

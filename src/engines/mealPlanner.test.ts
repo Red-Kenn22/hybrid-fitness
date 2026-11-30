@@ -106,12 +106,17 @@ describe('gapSuggestions', () => {
     expect(withRecipes[0]!.macros.proteinG).toBeGreaterThanOrEqual(24);
     expect(withRecipes.some((o) => o.kind === 'recipe')).toBe(true);
   });
-  it('skips raw/dry ingredients and uses pack servings', () => {
+  it('skips raw/dry ingredients, enforces post-snap calorie cap, and uses pack servings', () => {
     const chicken: FoodItem = { ...yoghurt, id: 'ch', name: 'Chicken breast (raw)', per100g: { kcal: 106, proteinG: 24, carbsG: 0, fatG: 1.1, fibreG: 0 } };
+    const mince: FoodItem = { ...yoghurt, id: 'm', name: '5% fat beef mince', per100g: { kcal: 124, proteinG: 21, carbsG: 0, fatG: 4.5, fibreG: 0 } };
+    const salmon: FoodItem = { ...yoghurt, id: 'sa', name: 'Salmon fillet', per100g: { kcal: 208, proteinG: 20, carbsG: 0, fatG: 13, fibreG: 0 } };
     const bread: FoodItem = { ...yoghurt, id: 'b', name: 'Wholemeal bread', servingSizeG: 40, per100g: { kcal: 230, proteinG: 10, carbsG: 39, fatG: 2.6, fibreG: 7 } };
-    const s = gapSuggestions({ kcal: 300, proteinG: 0 }, [chicken, bread], []);
+    const bigPack: FoodItem = { ...yoghurt, id: 'bp', name: 'Protein flapjack', servingSizeG: 200, per100g: { kcal: 400, proteinG: 20, carbsG: 45, fatG: 15, fibreG: 5 } };
+    const s = gapSuggestions({ kcal: 300, proteinG: 0 }, [chicken, mince, salmon, bread], []);
     expect(s.map((o) => o.name)).toEqual(['Wholemeal bread']);
     expect(s[0]!.grams).toBe(120); // 3 slices, not 130 g
+    // 0.5x of 200 g = 400 kcal, way over a 100 kcal gap — must be rejected
+    expect(gapSuggestions({ kcal: 100, proteinG: 10 }, [bigPack], [])).toEqual([]);
   });
   it('suggests nothing when the day is basically done', () => {
     expect(gapSuggestions({ kcal: 50, proteinG: 2 }, [yoghurt], STARTER_RECIPES)).toEqual([]);
@@ -119,19 +124,26 @@ describe('gapSuggestions', () => {
 });
 
 describe('shopping list', () => {
-  it('guesses UK aisles', () => {
+  it('guesses UK aisles without substring false positives', () => {
     expect(guessAisle('Frozen mixed berries')).toBe('frozen');
     expect(guessAisle('Tuna chunks in spring water')).toBe('tins');
     expect(guessAisle('Chickpeas (drained)')).toBe('tins');
+    expect(guessAisle('Olive oil')).toBe('tins');
     expect(guessAisle('Green beans')).toBe('produce');
+    expect(guessAisle('Boiled potatoes')).toBe('produce');
+    expect(guessAisle('Clementine')).toBe('produce');
+    expect(guessAisle('Butternut squash')).toBe('produce');
+    expect(guessAisle('Boiled eggs')).toBe('dairy');
     expect(guessAisle('Rolled oats')).toBe('dry');
+    expect(guessAisle('Rotini')).toBe('dry');
     expect(guessAisle('Sweet potato')).toBe('produce');
     expect(guessAisle('Chicken thighs')).toBe('meat');
     expect(guessAisle('Sourdough bread')).toBe('bakery');
+    expect(guessAisle('Veggie burger')).toBe('other');
     expect(guessAisle('Mystery item')).toBe('other');
   });
 
-  it('scales by portions, merges ingredients and groups by aisle', () => {
+  it('scales by portions, merges starter + custom foods by name and groups by aisle', () => {
     const plan = emptyPlan('2026-11-30');
     const d0 = weekDates('2026-11-30')[0]!;
     const d1 = weekDates('2026-11-30')[1]!;
@@ -139,11 +151,14 @@ describe('shopping list', () => {
     const caesar = getStarter('starter-chicken-caesar')!; // 150 g chicken
     plan.days[d0]!.dinner = [recipeItem(cr, 2, 'a')];
     plan.days[d1]!.lunch = [recipeItem(caesar, 1, 'b'), { id: 'c', kind: 'recipe', recipeId: 'gone', name: 'Deleted recipe', servings: 1, perServing: cr.perServing }];
-    plan.days[d1]!.snacks = [{ id: 'd', kind: 'food', foodId: 'f1', name: 'Apples', grams: 300, per100g: { kcal: 52, proteinG: 0.3, carbsG: 12, fatG: 0.2, fibreG: 2.4 } }];
+    plan.days[d1]!.snacks = [
+      { id: 'd', kind: 'food', foodId: 'f1', name: 'Apples', grams: 300, per100g: { kcal: 52, proteinG: 0.3, carbsG: 12, fatG: 0.2, fibreG: 2.4 } },
+      { id: 'e', kind: 'food', foodId: 'custom-chick', name: 'Chicken breast (raw)', grams: 100, per100g: { kcal: 106, proteinG: 24, carbsG: 0, fatG: 1.1, fibreG: 0 } },
+    ];
     const { items, missing } = shoppingList(plan, (id) => getStarter(id), { apples: 'snacks' });
     const chicken = items.find((i) => i.name === 'Chicken breast (raw)')!;
-    expect(chicken.grams).toBe(450);
-    expect(chicken.usedIn).toEqual(['Chicken, rice & broccoli', 'Chicken Caesar salad']);
+    expect(chicken.grams).toBe(550);
+    expect(chicken.usedIn).toEqual(['Chicken, rice & broccoli', 'Chicken Caesar salad', 'Chicken breast (raw)']);
     expect(items.find((i) => i.name === 'Apples')?.aisle).toBe('snacks');
     expect(missing).toEqual(['Deleted recipe']);
     expect(items[0]!.aisle).toBe('produce'); // aisle order
@@ -156,11 +171,12 @@ describe('shopping list', () => {
     expect(text).toContain('- Bin bags');
   });
 
-  it('formats quantities like a shopping list', () => {
+  it('formats quantities rounded up like a shopping list', () => {
     expect(formatQty(3)).toBe('5 g');
-    expect(formatQty(47)).toBe('45 g');
-    expect(formatQty(454)).toBe('450 g');
-    expect(formatQty(1240)).toBe('1.2 kg');
+    expect(formatQty(47)).toBe('50 g');
+    expect(formatQty(454)).toBe('460 g');
+    expect(formatQty(996)).toBe('1 kg');
+    expect(formatQty(1240)).toBe('1.3 kg');
     expect(formatQty(2000)).toBe('2 kg');
   });
 });

@@ -1,5 +1,5 @@
 import { CalendarPlus, Check, Copy, Pencil, Plus, RotateCcw, X } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelectedDate } from '../../app/DateProvider';
 import { useStore } from '../../app/StoreProvider';
@@ -42,23 +42,35 @@ export function RecipeSheet({ recipe, onClose }: { recipe: Recipe; onClose: () =
   const foods = useFoods() ?? [];
   const [ings, setIngs] = useState<RecipeIngredient[]>(() => scaledIngredients(recipe, 1));
   const [edited, setEdited] = useState(false);
+  // Keep the user's edited baseline so toggling portions doesn't accumulate rounding drift.
+  const editBaseRef = useRef<{ servings: number; ings: RecipeIngredient[] } | null>(null);
   const [rowsVersion, setRowsVersion] = useState(0);
   const [adding, setAdding] = useState(false);
   const [saveBack, setSaveBack] = useState(false);
-  const m = mode === 'log' ? recipeTotals(ings) : scaleMacros(recipe.perServing, servings);
+  const m = mode === 'log' && edited ? recipeTotals(ings) : scaleMacros(recipe.perServing, servings);
+  const nonZeroIngs = ings.filter((i) => i.grams > 0);
 
   const changeServings = (p: number) => {
-    // Untouched: follow the recipe. Edited: keep the edits and scale them.
-    setIngs((cur) => (edited ? cur.map((i) => ({ ...i, grams: Math.round((i.grams * p) / servings) })) : scaledIngredients(recipe, p)));
+    if (edited && editBaseRef.current) {
+      const base = editBaseRef.current;
+      setIngs(base.ings.map((i) => ({ ...i, grams: Math.round((i.grams * p) / base.servings) })));
+    } else {
+      setIngs(scaledIngredients(recipe, p));
+    }
     setServings(p);
     setRowsVersion((v) => v + 1);
   };
   const editIngs = (fn: (cur: RecipeIngredient[]) => RecipeIngredient[]) => {
-    setIngs(fn);
+    setIngs((cur) => {
+      const next = fn(cur);
+      editBaseRef.current = { servings, ings: next };
+      return next;
+    });
     setEdited(true);
   };
   const resetIngs = () => {
     setIngs(scaledIngredients(recipe, servings));
+    editBaseRef.current = null;
     setEdited(false);
     setSaveBack(false);
     setRowsVersion((v) => v + 1);
@@ -66,12 +78,12 @@ export function RecipeSheet({ recipe, onClose }: { recipe: Recipe; onClose: () =
 
   const logIt = () => {
     const base = entryFromRecipe(recipe, servings, slot);
-    const entry: MealEntry = edited ? { ...base, name: `${recipe.name} (edited)`, ...recipeTotals(ings) } : base;
+    const entry: MealEntry = edited ? { ...base, name: `${recipe.name} (edited)`, ...recipeTotals(nonZeroIngs) } : base;
     void appendToDay(store, date, [entry]);
     let extra = '';
-    if (edited && saveBack && ings.length > 0) {
-      // Store the edits back at the recipe's own portion count.
-      const ingredients = ings.map((i) => ({ ...i, grams: Math.round(((i.grams * recipe.servings) / servings) * 10) / 10 }));
+    if (edited && saveBack && nonZeroIngs.length > 0) {
+      // Store the edits back at the recipe's own portion count, omitting 0 g rows.
+      const ingredients = nonZeroIngs.map((i) => ({ ...i, grams: Math.round(((i.grams * recipe.servings) / servings) * 10) / 10 }));
       const now = Date.now();
       if (recipe.source === 'custom') {
         persist(store.recipes.save({ ...recipe, ingredients, perServing: perServing(ingredients, recipe.servings), updatedAt: now }));
@@ -104,7 +116,7 @@ export function RecipeSheet({ recipe, onClose }: { recipe: Recipe; onClose: () =
             </Button>
           </div>
         ) : mode === 'log' ? (
-          <Button block onClick={logIt} disabled={ings.length === 0}>
+          <Button block onClick={logIt} disabled={nonZeroIngs.length === 0}>
             Log {servings} {servings === 1 ? 'portion' : 'portions'} to {label(slot)}
           </Button>
         ) : null

@@ -41,6 +41,8 @@ export function MeasurementSheet({
   const dirty = useRef(false);
   const loadedFor = useRef<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [focusedSite, setFocusedSite] = useState<BodySite | null>(null);
+  const [showGuide, setShowGuide] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
   // Reset when (re)opened for a different entry.
@@ -48,6 +50,8 @@ export function MeasurementSheet({
     if (!open) return;
     setDate(initialDate);
     setConfirmDelete(false);
+    setFocusedSite(null);
+    setShowGuide(false);
     dirty.current = false;
     loadedFor.current = null;
   }, [open, initialDate]);
@@ -141,6 +145,11 @@ export function MeasurementSheet({
           hint={target.loaded && !dirty.current && Object.keys(bodyOf(target.log.metrics)).length > 0 && !editing ? 'Editing the entry already logged for this day.' : undefined}
         />
         <hr className="border-border/60" />
+        {focusedSite && SITE_TIPS[focusedSite] && (
+          <p className="rounded-xl bg-surface-2/70 px-3 py-2 text-xs text-muted" role="status">
+            <span className="font-semibold text-text">{SITE_LABEL[focusedSite]}:</span> {SITE_TIPS[focusedSite]}
+          </p>
+        )}
         <div className="grid grid-cols-2 gap-3">
           {shown.map((site) => (
             <NumberField
@@ -151,6 +160,7 @@ export function MeasurementSheet({
               placeholder="—"
               enterKeyHint="next"
               value={texts[site] ?? ''}
+              onFocus={() => setFocusedSite(site)}
               onChange={(t) => {
                 dirty.current = true;
                 setTexts((prev) => ({ ...prev, [site]: t }));
@@ -158,13 +168,29 @@ export function MeasurementSheet({
               onKeyDown={onKeyDown}
               hint={invalid.has(site) ? `Enter ${MIN_CM}–${MAX_CM} cm` : undefined}
               aria-invalid={invalid.has(site) || undefined}
-              title={SITE_TIPS[site]}
             />
           ))}
         </div>
-        <p className="text-xs text-muted">
-          Measure first thing in the morning, before eating, with the tape snug but not pressing in. Leave a field blank to skip it.
-        </p>
+        <div className="flex items-start justify-between gap-2 text-xs text-muted">
+          <p>Measure first thing in the morning, before eating, with the tape snug but not pressing in. Leave a field blank to skip it.</p>
+          <button
+            type="button"
+            onClick={() => setShowGuide((v) => !v)}
+            className="shrink-0 font-medium text-accent"
+          >
+            {showGuide ? 'Hide guide' : 'Where to measure'}
+          </button>
+        </div>
+        {showGuide && (
+          <dl className="grid grid-cols-1 gap-1.5 rounded-xl bg-surface-2/60 p-3 text-xs">
+            {shown.map((site) => (
+              <div key={site} className="flex gap-2">
+                <dt className="w-20 shrink-0 font-semibold text-text">{SITE_LABEL[site]}</dt>
+                <dd className="text-muted">{SITE_TIPS[site]}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
         {/* Lets the keyboard's Go / Done button submit the form. */}
         <button type="submit" className="hidden" aria-hidden="true" tabIndex={-1} />
       </form>

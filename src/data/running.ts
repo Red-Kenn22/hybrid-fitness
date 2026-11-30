@@ -38,15 +38,17 @@ function zeroTo5k(): RunProgramme {
   type Entry = [number, number, number] | { blocks: RunSegment[] };
   const run = (m: number): Entry => ({ blocks: [block('Run', 'easy', m)] });
   const plan: Entry[][] = [
-    [[1, 2, 7], [1, 2, 7], [1.5, 2, 6]],
-    [[2, 2, 6], [2, 2, 6], [2.5, 2, 5]],
-    [[3, 2, 5], [3, 2, 5], [3, 1.5, 5]],
-    [[4, 2, 4], [5, 2, 3], [6, 2, 3]],
-    [[7, 2, 3], [9, 2, 2], [10, 2, 2]],
-    [[12, 2, 2], { blocks: [block('Run 1 of 2', 'easy', 15), block('Recovery walk', 'walk', 2), block('Run 2 of 2', 'easy', 8)] }, run(20)],
-    [run(20), run(22), run(24)],
-    [run(25), run(27), run(28)],
-    [run(28), run(30), { blocks: [block('5k run', 'easy', 30)] }],
+    [[1, 2, 7], [1, 2, 8], [1.5, 2, 6]],
+    [[1.5, 2, 6], [2, 2, 5], [2, 2, 5]],
+    [[2.5, 2, 5], [3, 2, 4], [3, 2, 5]],
+    // Week 4: cutback / consolidation week
+    [[3, 2, 4], [3, 2, 4], [4, 2, 3]],
+    [[5, 2, 3], [6, 2, 3], [8, 2, 2]],
+    [[10, 2, 2], [12, 2, 2], run(20)],
+    // Week 7: cutback / consolidation before continuous weeks
+    [[10, 2, 2], run(18), run(22)],
+    [run(24), run(25), run(26)],
+    [run(26), run(28), { blocks: [block('5k run', 'easy', 30)] }],
   ];
 
   const sessions: RunSession[] = [];
@@ -76,7 +78,7 @@ function zeroTo5k(): RunProgramme {
   return {
     id,
     name: 'Zero to 5k',
-    summary: 'Run/walk intervals that build to 30 minutes of continuous running in 9 weeks.',
+    summary: 'Run/walk intervals that build to 30 minutes of continuous running in 9 weeks, with built-in cutback weeks.',
     goal: 'First 5k',
     level: 'beginner',
     weeks: 9,
@@ -89,16 +91,17 @@ function zeroTo5k(): RunProgramme {
 
 function fiveK(): RunProgramme {
   const id = 'run-5k';
-  const easy = [25, 25, 30, 30, 30, 20];
+  // Week 4 is a cutback week before peak (W5) and race taper (W6).
+  const easy = [25, 25, 30, 25, 30, 20];
   const reps: [number, number, number][] = [
     [6, 2, 1.5],
     [5, 3, 2],
     [8, 1.5, 1.5],
-    [6, 3, 2],
-    [4, 4, 2],
+    [4, 2.5, 2],
+    [5, 3.5, 2],
     [4, 2, 2],
   ];
-  const long = [35, 40, 40, 45, 50, 25];
+  const long = [35, 40, 45, 35, 50, 25];
   const sessions: RunSession[] = [];
   for (let w = 0; w < 6; w++) {
     const [n, work, rest] = reps[w]!;
@@ -116,7 +119,7 @@ function fiveK(): RunProgramme {
   return {
     id,
     name: '5k improver',
-    summary: 'For runners who can already do 5k: speed work, an easy run and a long run each week, ending in a time trial.',
+    summary: 'For runners who can already do 5k: speed work, an easy run and a long run each week, with a cutback week before the time trial.',
     goal: 'Faster 5k',
     level: 'intermediate',
     weeks: 6,
@@ -129,8 +132,9 @@ function fiveK(): RunProgramme {
 
 function tenK(): RunProgramme {
   const id = 'run-10k';
-  const easy = [30, 30, 35, 35, 40, 40, 35, 25];
-  const long = [45, 50, 55, 60, 65, 70, 60, 0];
+  // Week 4 is a cutback week; Weeks 7–8 taper into race day.
+  const easy = [30, 30, 35, 25, 40, 40, 35, 25];
+  const long = [45, 50, 55, 45, 65, 70, 55, 0];
   const sessions: RunSession[] = [];
   for (let w = 0; w < 8; w++) {
     sessions.push(session(id, w + 1, 1, 'Easy run', `${easy[w]} min conversational`, [warmup(5), block('Easy run', 'easy', easy[w]!), cooldown(3)]));
@@ -150,7 +154,7 @@ function tenK(): RunProgramme {
         session(id, w + 1, 2, 'Tempo run', `${tempo} min comfortably hard`, [warmup(10, 'easy'), block('Tempo', 'tempo', tempo), cooldown(5, 'easy')]),
       );
     } else {
-      const [n, work] = ([[5, 3], [5, 4], [5, 4]] as [number, number][])[(w - 1) / 2]!;
+      const [n, work] = ([[5, 3], [4, 3], [5, 4]] as [number, number][])[(w - 1) / 2]!;
       sessions.push(
         session(id, w + 1, 2, 'Intervals', `${n} × ${work} min at 5k effort`, [warmup(10, 'easy'), ...repeats(n, ['interval', work], ['jog', 2], 'Rep'), cooldown(5, 'easy')]),
       );
@@ -164,7 +168,7 @@ function tenK(): RunProgramme {
   return {
     id,
     name: '10k',
-    summary: 'Eight weeks from comfortable 5k to strong 10k: one easy run, one tempo or interval session and one long run a week.',
+    summary: 'Eight weeks from comfortable 5k to strong 10k: one easy run, one tempo or interval session and one long run a week, with a mid-plan cutback.',
     goal: '10k',
     level: 'intermediate',
     weeks: 8,
@@ -177,16 +181,17 @@ function tenK(): RunProgramme {
 
 function half(): RunProgramme {
   const id = 'run-half';
-  const easy = [35, 35, 40, 40, 45, 45, 45, 45, 40, 30];
-  const long = [60, 65, 70, 80, 85, 95, 100, 110, 80, 0];
+  // Weeks 4 and 7 are cutback weeks; Weeks 9–10 taper into race day.
+  const easy = [35, 35, 40, 30, 45, 50, 35, 50, 40, 30];
+  const long = [60, 65, 75, 55, 85, 95, 70, 105, 75, 0];
   const quality: RunSegment[][] = [
     [block('Tempo', 'tempo', 15)],
     repeats(5, ['interval', 4], ['jog', 2], 'Rep'),
     [block('Tempo', 'tempo', 20)],
-    [block('Steady', 'steady', 30)],
+    [block('Steady', 'steady', 20)],
     repeats(4, ['tempo', 8], ['jog', 2], 'Rep'),
     [block('Tempo', 'tempo', 25)],
-    [block('Steady', 'steady', 40)],
+    [block('Steady', 'steady', 25)],
     repeats(3, ['tempo', 12], ['jog', 3], 'Rep'),
     [block('Tempo', 'tempo', 20)],
     [block('Steady', 'steady', 15)],

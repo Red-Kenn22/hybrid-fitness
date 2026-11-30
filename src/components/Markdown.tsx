@@ -8,7 +8,9 @@ function Inlines({ items }: { items: Inline[] }) {
         if (t.type === 'strong') return <strong key={i} className="font-semibold text-text">{t.text}</strong>;
         if (t.type === 'em') return <em key={i}>{t.text}</em>;
         if (t.type === 'link') {
-          const external = /^https?:/.test(t.href);
+          const safe = /^(?:https?:\/\/|mailto:|#|\/(?!\/))/i.test(t.href.trim());
+          if (!safe) return <span key={i}>{t.text}</span>;
+          const external = /^https?:/i.test(t.href.trim());
           return (
             <a key={i} href={t.href} className="font-medium text-accent underline" {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
               {t.text}

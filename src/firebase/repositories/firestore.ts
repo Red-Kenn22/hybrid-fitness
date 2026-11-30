@@ -100,16 +100,29 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
   const photoDataCol = collection(userRef, 'progressPhotoData');
 
   // Phase 1 stored waist/hips as metrics.waistCm / hipCm without the hasBody flag. Rewrite
-  // those days once per session so the `hasBody == true` query finds them.
+  // those days once per device so the `hasBody == true` query finds them.
+  const migrateKey = `hybrid:bodyMigrated:${uid}`;
   let migrated = false;
   const migrateLegacyBody = async () => {
     if (migrated) return;
     migrated = true;
+    try {
+      if (localStorage.getItem(migrateKey) === '1') return;
+    } catch {
+      /* storage blocked */
+    }
     const found = new Map<string, DailyLog>();
     for (const field of ['metrics.waistCm', 'metrics.hipCm']) {
       (await readQuery<DailyLog>(query(dailyLogsCol, where(field, '>', 0)))).forEach((l) => found.set(l.date, l));
     }
-    found.forEach((l) => void setDoc(doc(dailyLogsCol, l.date), withBody(l, bodyOf(l.metrics))).catch(() => undefined));
+    await Promise.all(
+      [...found.values()].map((l) => setDoc(doc(dailyLogsCol, l.date), withBody(l, bodyOf(l.metrics))).catch(() => undefined)),
+    );
+    try {
+      localStorage.setItem(migrateKey, '1');
+    } catch {
+      /* storage blocked */
+    }
   };
 
   return {
@@ -140,6 +153,14 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
         ),
       get: (date) => readDoc<DailyLog>(doc(dailyLogsCol, date)),
       getChecked: (date) => readDocChecked<DailyLog>(doc(dailyLogsCol, date)),
+      getRangeChecked: async (from, to) => {
+        try {
+          const snap = await getDocs(query(dailyLogsCol, where('date', '>=', from), where('date', '<=', to), orderBy('date')));
+          return snap.docs.map((d) => d.data() as DailyLog);
+        } catch {
+          return null;
+        }
+      },
       save: (log) => setDoc(doc(dailyLogsCol, log.date), log),
       watchMeasured: (cb) => {
         void migrateLegacyBody();
@@ -183,9 +204,20 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
     },
     backup: {
       dump: async ({ photos }) => {
-        const all = async <T,>(col: typeof foodsCol) => (await getDocs(col)).docs.map((d) => d.data() as T);
-        const photoDocs = await all<PhotoDoc>(photosCol);
-        const images = photos ? new Map((await all<PhotoDataDoc>(photoDataCol)).map((d) => [d.id, d])) : new Map<string, PhotoDataDoc>();
+        const all = <T,>(col: typeof foodsCol) => readQuery<T>(col);
+        const [profile, dailyLogs, foods, recipes, savedMeals, mealPlans, workouts, cycles, photoDocs, photoData] = await Promise.all([
+          readDoc<UserProfile>(userRef),
+          all<DailyLog>(dailyLogsCol),
+          all<FoodItem>(foodsCol),
+          all<Recipe>(recipesCol),
+          all<SavedMeal>(savedMealsCol),
+          all<MealPlan>(mealPlansCol),
+          all<WorkoutLog>(workoutsCol),
+          all<CycleRecord>(cyclesCol),
+          all<PhotoDoc>(photosCol),
+          photos ? all<PhotoDataDoc>(photoDataCol) : Promise.resolve([] as PhotoDataDoc[]),
+        ]);
+        const images = new Map(photoData.map((d) => [d.id, d]));
         const b64 = (bytes: Bytes) => bytes.toBase64();
         const photoBackups: BackupPhoto[] = photoDocs.map(({ thumb, thumbType, ...rest }) => {
           const img = images.get(rest.id);
@@ -193,19 +225,18 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
           if (img) out.image = { data: b64(img.image), type: img.type };
           return out;
         });
-        const profileSnap = await getDoc(userRef);
         return {
           app: 'hybrid',
           version: 1,
           exportedAt: new Date().toISOString(),
-          profile: profileSnap.exists() ? (profileSnap.data() as UserProfile) : null,
-          dailyLogs: await all<DailyLog>(dailyLogsCol),
-          foods: await all<FoodItem>(foodsCol),
-          recipes: await all<Recipe>(recipesCol),
-          savedMeals: await all<SavedMeal>(savedMealsCol),
-          mealPlans: await all<MealPlan>(mealPlansCol),
-          workouts: await all<WorkoutLog>(workoutsCol),
-          cycles: await all<CycleRecord>(cyclesCol),
+          profile,
+          dailyLogs,
+          foods,
+          recipes,
+          savedMeals,
+          mealPlans,
+          workouts,
+          cycles,
           photos: photoBackups,
         } satisfies BackupData;
       },
@@ -236,8 +267,27 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
             commits.push(setDoc(doc(photoDataCol, photo.id), dataDoc));
           }
         }
-        // Offline, commits only resolve once synced; the local cache already has the data.
-        void Promise.all(commits).catch((e: unknown) => console.error('[restore] write failed', e));
+        // Online: await server acknowledgement so permission/size errors surface to the UI.
+        // Offline: don't hang waiting for the network; local cache already holds the data.
+        const done = Promise.all(commits);
+        if (typeof navigator === 'undefined' || navigator.onLine) {
+          await new Promise<void>((resolve, reject) => {
+            const onOffline = () => resolve();
+            if (typeof window !== 'undefined') window.addEventListener('offline', onOffline, { once: true });
+            done.then(
+              () => {
+                if (typeof window !== 'undefined') window.removeEventListener('offline', onOffline);
+                resolve();
+              },
+              (err) => {
+                if (typeof window !== 'undefined') window.removeEventListener('offline', onOffline);
+                reject(err);
+              },
+            );
+          });
+        } else {
+          void done.catch((e: unknown) => console.error('[restore] write failed', e));
+        }
         return writes.length + data.photos.length;
       },
     },

@@ -93,9 +93,26 @@ export async function clearRunNotification(): Promise<void> {
 
 /* ───────────────────────── Files ───────────────────────── */
 
+/** Remove stale unencrypted backup files previously written to the Android cache directory. */
+export async function cleanBackupCache(): Promise<void> {
+  if (!isNative) return;
+  try {
+    const { Filesystem, Directory } = await import('@capacitor/filesystem');
+    const { files } = await Filesystem.readdir({ path: '', directory: Directory.Cache });
+    await Promise.all(
+      files
+        .filter((f) => /^hybrid-backup-.*\.json$/.test(f.name))
+        .map((f) => Filesystem.deleteFile({ path: f.name, directory: Directory.Cache }).catch(() => undefined)),
+    );
+  } catch {
+    /* cache directory empty or inaccessible */
+  }
+}
+
 /** Save a text file via the Android share sheet (to Drive, Files, email…). */
 export async function shareTextFile(filename: string, contents: string, title: string): Promise<void> {
   const [{ Filesystem, Directory, Encoding }, { Share }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')]);
+  await cleanBackupCache();
   const written = await Filesystem.writeFile({ path: filename, data: contents, directory: Directory.Cache, encoding: Encoding.UTF8 });
   await Share.share({ title, files: [written.uri], dialogTitle: title });
 }
@@ -131,10 +148,13 @@ export async function latestBuild(): Promise<number | null> {
 }
 
 /** Android back button: go back in the app, or send the app to the background at the root. */
-export async function installBackButton(goBack: () => boolean): Promise<void> {
-  if (!isNative) return;
+export async function installBackButton(goBack: () => boolean): Promise<() => void> {
+  if (!isNative) return () => {};
   const { App } = await import('@capacitor/app');
-  await App.addListener('backButton', () => {
+  const handle = await App.addListener('backButton', () => {
     if (!goBack()) void App.minimizeApp();
   });
+  return () => {
+    void handle.remove();
+  };
 }

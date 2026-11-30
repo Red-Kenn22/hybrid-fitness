@@ -72,5 +72,7 @@ describe('effort by cycle phase', () => {
     const r = rpeByPhase(logs);
     expect(r.find((p) => p.phase === 'luteal')).toEqual({ phase: 'luteal', avgRpe: 7, sessions: 2 });
     expect(r.find((p) => p.phase === 'follicular')).toEqual({ phase: 'follicular', avgRpe: null, sessions: 0 });
+    expect(rpeByPhase(logs, 'strength').find((p) => p.phase === 'luteal')).toEqual({ phase: 'luteal', avgRpe: 8, sessions: 1 });
+    expect(rpeByPhase(logs, 'run').find((p) => p.phase === 'luteal')).toEqual({ phase: 'luteal', avgRpe: 6, sessions: 1 });
   });
 });

@@ -11,6 +11,7 @@ import { gpsLabel, useGps } from '../../../hooks/gps';
 import { useNow } from '../../../hooks/training';
 import { newRunLog } from '../../../lib/runs';
 import { speak, unlockVoice } from '../../../lib/voice';
+import { isNative } from '../../../native/platform';
 import type { RunMode, YogaSession } from '../../../types';
 import { cycleSnapshot } from '../trainingActions';
 import { YogaVideoSheet } from '../yoga/YogaVideoSheet';
@@ -49,7 +50,9 @@ export function RunSetup() {
       cycle: cycleSnapshot(profile, cycles),
     });
     persist(store.workouts.save(log));
-    if (settings.voice && !found) speak(`${mode === 'gps' ? 'Free run' : 'Treadmill run'} started. I'll call out each kilometre.`);
+    if (settings.voice && !found) {
+      speak(mode === 'gps' ? "Free run started. I'll call out each kilometre." : 'Treadmill run started.');
+    }
   };
 
   const segments = found?.session.segments ?? [];
@@ -87,7 +90,9 @@ export function RunSetup() {
         ) : (
           <Card className="flex items-center gap-3">
             <Footprints className="size-8 shrink-0 text-accent" aria-hidden="true" />
-            <p className="text-sm text-muted">No plan, just tracking. You’ll hear each kilometre with your split time.</p>
+            <p className="text-sm text-muted">
+              {mode === 'gps' ? 'No plan, just tracking. You’ll hear each kilometre with your split time.' : 'No plan, just a timer. Enter your distance from the treadmill when you finish.'}
+            </p>
           </Card>
         )}
 
@@ -106,10 +111,16 @@ export function RunSetup() {
               <span className={cx('size-2.5 rounded-full', gpsInfo.good ? 'bg-accent' : 'animate-pulse bg-muted')} aria-hidden="true" />
               {gpsInfo.text}
             </p>
-            <p className="flex items-start gap-2 rounded-xl bg-surface-2/60 p-3 text-xs text-muted">
-              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-fat" aria-hidden="true" />
-              Keep the screen on during your run. Web apps stop getting GPS when the phone locks. The app keeps the screen awake, and pocket mode turns it almost black to save battery.
-            </p>
+            {isNative ? (
+              <p className="rounded-xl bg-surface-2/60 p-3 text-xs text-muted">
+                GPS keeps tracking with the screen off. Pocket mode also dims the screen if you keep it awake.
+              </p>
+            ) : (
+              <p className="flex items-start gap-2 rounded-xl bg-surface-2/60 p-3 text-xs text-muted">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-fat" aria-hidden="true" />
+                Keep the screen on during your run. Web apps stop getting GPS when the phone locks. The app keeps the screen awake, and pocket mode turns it almost black to save battery.
+              </p>
+            )}
           </div>
         ) : (
           <p className="text-xs text-muted">Treadmill mode runs on time only. Enter the distance from the treadmill when you finish.</p>

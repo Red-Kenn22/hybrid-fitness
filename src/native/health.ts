@@ -3,12 +3,12 @@ import { getCycleStatus } from '../engines/cycle';
 import { addDays, todayKey } from '../engines/dates';
 import {
   averageByDay,
+  findOverlappingAppRun,
   importedRunId,
   isRunWorkout,
   latestByDay,
   localDay,
   mergeHealthDay,
-  overlapsAppRun,
   runFromWorkout,
   sleepByDay,
   stepsByDay,
@@ -161,6 +161,10 @@ export async function syncHealth(store: DataStore, ctx: { profile: UserProfile; 
   const rhr = averageByDay(resting);
   const kg = latestByDay(weight);
 
+  // Single range query when online (instead of up to 30 serial getDoc reads); falls back to per-day getChecked offline.
+  const rangeLogs = await safe(store.dailyLogs.getRangeChecked(fromDate, today), null);
+  const existingByDate = rangeLogs ? new Map(rangeLogs.map((l) => [l.date, l])) : null;
+
   let changedDays = 0;
   for (let d = fromDate; d <= today; d = addDays(d, 1)) {
     const night = nights[d];
@@ -173,7 +177,7 @@ export async function syncHealth(store: DataStore, ctx: { profile: UserProfile; 
       weightKg: kg[d],
     };
     if (Object.values(input).every((v) => v === undefined)) continue;
-    const existing = await safe(store.dailyLogs.getChecked(d), undefined);
+    const existing = existingByDate ? (existingByDate.get(d) ?? null) : await safe(store.dailyLogs.getChecked(d), undefined);
     // Offline or unreadable for an uncached day: skip so we never overwrite meals/habits.
     if (existing === undefined) continue;
     const merged = mergeHealthDay(existing ?? emptyLog(d), input);
@@ -183,18 +187,15 @@ export async function syncHealth(store: DataStore, ctx: { profile: UserProfile; 
     }
   }
 
-  // Watch runs: skip ones already imported or also tracked in the app.
+  // Watch runs: skip ones already imported; merge watch HR onto overlapping in-app runs.
   const runs = workouts.filter(isRunWorkout);
   let imported = 0;
   if (runs.length) {
     const recent = await firstValue<WorkoutLog[]>((cb) => store.workouts.watchSince(Date.parse(startDate) - 86_400_000, cb));
     const ids = new Set([...recent.map((w) => w.id), ...(healthState().skipped ?? [])]);
     const appRuns = recent.filter((w) => w.kind === 'run');
-    for (const w of runs) {
-      const runId = importedRunId(w);
-      if (ids.has(runId) || overlapsAppRun(w, appRuns)) continue;
-      ids.add(runId);
-      const hr = await safe(
+    const fetchHr = (w: { startDate: string; endDate: string }) =>
+      safe(
         // One bucket covering the whole run (a 'week' bucket is longer than any run).
         Health.queryAggregated({ dataType: 'heartRate', startDate: w.startDate, endDate: w.endDate, bucket: 'week', aggregation: ['average', 'max'] }).then((r) => {
           const b = r.samples[0];
@@ -202,6 +203,22 @@ export async function syncHealth(store: DataStore, ctx: { profile: UserProfile; 
         }),
         null,
       );
+    for (const w of runs) {
+      const runId = importedRunId(w);
+      if (ids.has(runId)) continue;
+      const overlap = findOverlappingAppRun(w, appRuns);
+      if (overlap) {
+        if (overlap.run && overlap.run.avgHr === undefined) {
+          const hr = await fetchHr(w);
+          if (hr) {
+            overlap.run = { ...overlap.run, avgHr: hr.avg, maxHr: hr.max };
+            persist(store.workouts.save({ ...overlap, updatedAt: Date.now() }));
+          }
+        }
+        continue;
+      }
+      ids.add(runId);
+      const hr = await fetchHr(w);
       const dateKey = localDay(w.startDate);
       const cycle = ctx.profile.cycleSettings.enabled && ctx.cycles?.length ? getCycleStatus(dateKey, ctx.cycles, ctx.profile.cycleSettings) : null;
       persist(store.workouts.save(runFromWorkout(w, { hr, cycle: cycle ? { phase: cycle.phase, day: cycle.cycleDay } : null })));

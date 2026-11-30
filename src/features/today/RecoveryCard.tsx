@@ -1,8 +1,10 @@
 import { HeartPulse, Moon, Watch } from 'lucide-react';
+import { useProfile } from '../../app/StoreProvider';
 import { Card } from '../../components/ui';
+import { getCycleStatus } from '../../engines/cycle';
 import { addDays } from '../../engines/dates';
 import { fmtSleep, readiness } from '../../engines/healthSync';
-import { useLogRange } from '../../hooks/data';
+import { useCycles, useLogRange } from '../../hooks/data';
 
 const clock = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
 
@@ -11,10 +13,14 @@ const clock = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('en-GB',
  * "easier day?" cue. Only shown once Health Connect has brought in some data.
  */
 export function RecoveryCard({ date }: { date: string }) {
+  const { profile } = useProfile();
+  const cycles = useCycles();
   const logs = useLogRange(addDays(date, -14), date);
   if (!logs?.some((l) => l.health)) return null;
 
-  const r = readiness(logs, date);
+  const cyclePhase =
+    profile.cycleSettings.enabled && cycles?.length ? getCycleStatus(date, cycles, profile.cycleSettings)?.phase : undefined;
+  const r = readiness(logs, date, { cyclePhase });
   const h = logs.find((l) => l.date === date)?.health;
 
   return (

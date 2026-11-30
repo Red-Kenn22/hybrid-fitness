@@ -3,10 +3,11 @@ import { useMemo, useState } from 'react';
 import { useSelectedDate } from '../../../app/DateProvider';
 import { useProfile } from '../../../app/StoreProvider';
 import { SubScreenHeader } from '../../../components/AppShell';
-import { Button, Card, cx, EmptyState, IconButton, Segmented, Spinner } from '../../../components/ui';
+import { Button, Card, cx, EmptyState, IconButton, SectionTitle, Segmented, Spinner } from '../../../components/ui';
 import { formatUK, weekdayShort } from '../../../engines/dates';
 import {
   BODY_SITES,
+  bodyRatios,
   bodySettings,
   changesSincePrevious,
   fmtSigned,
@@ -48,6 +49,8 @@ export default function MeasurementsScreen() {
     for (const e of entries) Object.assign(out, e.values);
     return out;
   }, [entries]);
+  const ratios = useMemo(() => bodyRatios(latestBySite, profile.biometrics.heightCm), [latestBySite, profile.biometrics.heightCm]);
+  const hasRatios = Boolean(ratios.whtr || ratios.whr || ratios.asymmetries.length);
   // Older windows only exist if there's data before this one.
   const hasOlder = entries.length > 0 && entries[0]!.date < from;
 
@@ -133,6 +136,38 @@ export default function MeasurementsScreen() {
           <Button block onClick={() => setSheet({ date: today, editing: false })}>
             <Plus className="size-5" aria-hidden="true" /> Add measurement
           </Button>
+
+          {hasRatios && (
+            <Card className="flex flex-col gap-2">
+              <SectionTitle>Ratios &amp; symmetry</SectionTitle>
+              <dl className="grid grid-cols-2 gap-3 text-sm">
+                {ratios.whtr && (
+                  <div className="rounded-xl bg-surface-2/60 p-3">
+                    <dt className="text-xs text-muted">Waist-to-height</dt>
+                    <dd className="text-lg font-bold tabular-nums">{ratios.whtr.value.toFixed(2)}</dd>
+                    <dd className="text-[11px] text-muted">{ratios.whtr.note}</dd>
+                  </div>
+                )}
+                {ratios.whr !== undefined && (
+                  <div className="rounded-xl bg-surface-2/60 p-3">
+                    <dt className="text-xs text-muted">Waist-to-hip</dt>
+                    <dd className="text-lg font-bold tabular-nums">{ratios.whr.toFixed(2)}</dd>
+                    <dd className="text-[11px] text-muted">Latest waist / hips</dd>
+                  </div>
+                )}
+              </dl>
+              {ratios.asymmetries.length > 0 && (
+                <ul className="flex flex-wrap gap-2 pt-1 text-xs text-muted">
+                  {ratios.asymmetries.map((a) => (
+                    <li key={a.label} className="rounded-full bg-surface-2 px-2.5 py-1 tabular-nums">
+                      <span className="font-medium text-text">{a.label}:</span>{' '}
+                      {a.larger === 'even' ? 'even' : `${a.larger} +${a.diffCm.toFixed(1)} cm`}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          )}
 
           {entries.length > 0 && (
             <section aria-labelledby="history-title" className="flex flex-col gap-3">

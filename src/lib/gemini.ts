@@ -34,16 +34,26 @@ export function setGeminiConfig(c: GeminiConfig | null): void {
 
 export class GeminiError extends Error {}
 
+const REQUEST_TIMEOUT_MS = 45_000;
+
 async function request<T>(path: string, key: string, body?: unknown): Promise<T> {
+  const controller = new AbortController();
+  const timer = globalThis.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let res: Response;
   try {
     res = await fetch(`${BASE}/${path}`, {
       method: body ? 'POST' : 'GET',
       headers: { 'x-goog-api-key': key, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined,
+      signal: controller.signal,
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new GeminiError('The AI took too long to respond. Try again.');
+    }
     throw new GeminiError(navigator.onLine ? 'Couldn’t reach Google’s AI service. Try again in a moment.' : 'You’re offline. AI features need a connection.');
+  } finally {
+    globalThis.clearTimeout(timer);
   }
   if (res.ok) return (await res.json()) as T;
   let msg = '';

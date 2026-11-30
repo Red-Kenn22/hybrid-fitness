@@ -38,7 +38,11 @@ export default function CompareScreen() {
 
   const byId = (id: string | null) => list.find((p) => p.id === id);
   const after = byId(params.get('b')) ?? list[list.length - 1];
-  const before = byId(params.get('a')) ?? list.find((p) => p.date !== after?.date) ?? list[0];
+  const rawBefore = byId(params.get('a'));
+  const before =
+    (rawBefore && rawBefore.id !== after?.id ? rawBefore : undefined) ??
+    list.find((p) => p.date !== after?.date) ??
+    list.find((p) => p.id !== after?.id);
 
   const setParam = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params);
@@ -103,18 +107,23 @@ export default function CompareScreen() {
           {picking && before && after && (
             <BottomSheet open onClose={() => setPicking(null)} title={picking === 'a' ? 'Choose “before” photo' : 'Choose “after” photo'}>
               <div className="grid grid-cols-3 gap-2 pb-2">
-                {[...list].reverse().map((p) => (
-                  <PhotoThumb
-                    key={p.id}
-                    photo={p}
-                    label="date"
-                    selected={p.id === (picking === 'a' ? before.id : after.id)}
-                    onClick={() => {
-                      setParam({ [picking]: p.id, [picking === 'a' ? 'b' : 'a']: (picking === 'a' ? after : before).id });
-                      setPicking(null);
-                    }}
-                  />
-                ))}
+                {[...list].reverse().map((p) => {
+                  const current = picking === 'a' ? before : after;
+                  const other = picking === 'a' ? after : before;
+                  return (
+                    <PhotoThumb
+                      key={p.id}
+                      photo={p}
+                      label="date"
+                      selected={p.id === current.id}
+                      onClick={() => {
+                        if (p.id === other.id) setParam({ a: after.id, b: before.id });
+                        else setParam({ [picking]: p.id, [picking === 'a' ? 'b' : 'a']: other.id });
+                        setPicking(null);
+                      }}
+                    />
+                  );
+                })}
               </div>
             </BottomSheet>
           )}
@@ -127,7 +136,7 @@ export default function CompareScreen() {
 function SlotButton({ label, photo, onClick }: { label: string; photo: ProgressPhoto; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="flex min-h-14 items-center gap-2 rounded-xl bg-surface-2 p-1.5 text-left" aria-label={`${label}: ${formatUK(photo.date)}. Tap to change`}>
-      <img src={blobUrl(photo.thumb)} alt="" className="h-11 w-8 shrink-0 rounded-md object-cover" />
+      <img src={blobUrl(photo.thumb, photo.id)} alt="" className="h-11 w-8 shrink-0 rounded-md object-cover" />
       <span className="min-w-0">
         <span className="block text-[11px] font-medium text-muted uppercase">{label}</span>
         <span className="block text-sm font-semibold tabular-nums">{formatUK(photo.date)}</span>
@@ -140,7 +149,7 @@ function FullImage({ photo, className, style }: { photo: ProgressPhoto; classNam
   const image = usePhotoImage(photo.id);
   return (
     <img
-      src={image.status === 'ready' ? image.url : blobUrl(photo.thumb)}
+      src={image.status === 'ready' ? image.url : blobUrl(photo.thumb, photo.id)}
       alt={`${formatUK(photo.date)}`}
       draggable={false}
       className={cx('size-full object-cover', image.status === 'loading' && 'blur-[2px]', className)}

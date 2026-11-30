@@ -16,27 +16,36 @@ describe('running programmes', () => {
     }
   });
 
-  it('Zero to 5k builds from 7 to 30 minutes of running', () => {
+  it('Zero to 5k builds from 7 to 30 minutes of running with cutback weeks and a gentle W1→W2 ramp', () => {
     const p = getRunProgramme('run-zero-5k')!;
     const first = p.sessions[0]!;
     const last = p.sessions[p.sessions.length - 1]!;
     expect(runningMinutes(first.segments)).toBe(7);
     expect(runningMinutes(last.segments)).toBe(30);
     expect(first.segments[0]).toMatchObject({ label: 'Warm-up', intensity: 'walk', sec: 300 });
-    // Each week's running time never drops by much.
-    const byWeek = Array.from({ length: p.weeks }, (_, w) => Math.max(...p.sessions.filter((s) => s.week === w + 1).map((s) => runningMinutes(s.segments))));
-    byWeek.forEach((m, i) => i > 0 && expect(m).toBeGreaterThanOrEqual(byWeek[i - 1]! - 1));
+    const weekTotals = Array.from({ length: p.weeks }, (_, w) =>
+      p.sessions.filter((s) => s.week === w + 1).reduce((t, s) => t + runningMinutes(s.segments), 0),
+    );
+    // W1→W2 jump stays under 30% (previously +59%) and W4 is a cutback week.
+    expect(weekTotals[1]! / weekTotals[0]!).toBeLessThan(1.3);
+    expect(weekTotals[3]!).toBeLessThan(weekTotals[2]!);
   });
 
-  it('10k race week tapers instead of scheduling heavy VO2max intervals and uses race10k pace', () => {
+  it('10k includes a W4 cutback, tapers in W8, and uses race10k pace', () => {
     const p = getRunProgramme('run-10k')!;
+    const w3Long = p.sessions.filter((s) => s.week === 3)[2]!;
+    const w4Long = p.sessions.filter((s) => s.week === 4)[2]!;
+    expect(totalSec(w4Long.segments)).toBeLessThan(totalSec(w3Long.segments));
     const w8 = p.sessions.filter((s) => s.week === 8);
     expect(w8[1]?.name).toBe('Shakeout & strides');
     expect(w8[2]?.segments.some((s) => s.intensity === 'race10k')).toBe(true);
   });
 
-  it('half marathon long runs peak near two hours, names W2 intervals properly, and uses raceHalf pace', () => {
+  it('half marathon includes W4/W7 cutbacks, peaks near two hours, names W2 intervals properly, and uses raceHalf pace', () => {
     const p = getRunProgramme('run-half')!;
+    const longMin = (w: number) => totalSec(p.sessions.filter((s) => s.week === w)[2]!.segments) / 60;
+    expect(longMin(4)).toBeLessThan(longMin(3));
+    expect(longMin(7)).toBeLessThan(longMin(6));
     const longest = Math.max(...p.sessions.filter((s) => s.name === 'Long run').map((s) => totalSec(s.segments)));
     expect(longest / 60).toBeGreaterThanOrEqual(110);
     expect(Math.max(...p.sessions.map((s) => totalSec(s.segments))) / 60).toBeLessThan(160);
