@@ -24,7 +24,9 @@ import { isNative } from './platform';
  * else; the plugin is loaded lazily so the website never downloads it.
  */
 
-const READ = ['steps', 'sleep', 'restingHeartRate', 'heartRate', 'weight', 'workouts'] as const;
+// Distance and active calories are needed for watch runs: the plugin reads both in one
+// request for each workout, so without either the run's distance comes back empty.
+const READ = ['steps', 'sleep', 'restingHeartRate', 'heartRate', 'weight', 'workouts', 'distance', 'calories'] as const;
 const KEY = 'hybrid:health';
 export const HEALTH_EVENT = 'hybrid:health-synced';
 
@@ -54,14 +56,20 @@ function setHealthState(s: HealthState) {
   window.dispatchEvent(new Event(HEALTH_EVENT));
 }
 
-const plugin = async () => (await import('@capgo/capacitor-health')).Health;
+/**
+ * Never return the plugin object itself from an async function: Capacitor plugins are proxies
+ * that answer to any method name, including `then`, so awaiting one hangs forever.
+ */
+const healthModule = () => import('@capgo/capacitor-health');
 
 export type Availability = { ok: true } | { ok: false; reason: string };
 
 export async function healthAvailability(): Promise<Availability> {
   if (!isNative) return { ok: false, reason: 'Health Connect is only available in the Android app.' };
   try {
-    const res = await (await plugin()).isAvailable();
+    const check = (await healthModule()).Health.isAvailable();
+    const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Health Connect didn’t respond. Close and reopen the app, then try again.')), 10_000));
+    const res = await Promise.race([check, timeout]);
     return res.available ? { ok: true } : { ok: false, reason: res.reason ?? 'Health Connect isn’t available on this phone. Install or update it from the Play Store.' };
   } catch (err) {
     return { ok: false, reason: err instanceof Error ? err.message : 'Health Connect isn’t available.' };
@@ -70,7 +78,7 @@ export async function healthAvailability(): Promise<Availability> {
 
 /** Shows Health Connect's permission sheet. Returns the types you allowed. */
 export async function connectHealth(): Promise<string[]> {
-  const res = await (await plugin()).requestAuthorization({ read: [...READ] });
+  const res = await (await healthModule()).Health.requestAuthorization({ read: [...READ] });
   const granted = res.readAuthorized;
   setHealthState({ ...healthState(), connected: granted.length > 0 });
   return granted;
@@ -86,7 +94,7 @@ export function forgetImportedRun(id: string) {
 }
 
 export async function openHealthSettings() {
-  await (await plugin()).openHealthConnectSettings();
+  await (await healthModule()).Health.openHealthConnectSettings();
 }
 
 /** Local midnight at the start of a date, as an ISO instant. */
@@ -123,7 +131,7 @@ export interface SyncResult {
 
 /** Reads the last `days` days from Health Connect and writes what changed. */
 export async function syncHealth(store: DataStore, ctx: { profile: UserProfile; cycles: readonly CycleRecord[] | null; days?: number }): Promise<SyncResult> {
-  const Health = await plugin();
+  const { Health } = await healthModule();
   const today = todayKey();
   const days = ctx.days ?? (healthState().lastSync ? 14 : 30);
   const fromDate = addDays(today, -(days - 1));
