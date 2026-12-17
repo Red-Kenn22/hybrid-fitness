@@ -8,8 +8,9 @@ export function MacroRing({
   unit = 'g',
   color,
   size = 76,
-  stroke = 8,
+  stroke = 6.5,
   large,
+  compact,
 }: {
   value: number;
   target: number;
@@ -20,6 +21,8 @@ export function MacroRing({
   size?: number;
   stroke?: number;
   large?: boolean;
+  /** Render only the ring (omits the label and remaining text underneath). */
+  compact?: boolean;
 }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
@@ -58,17 +61,22 @@ export function MacroRing({
           )}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
-          <span className={cx('font-bold tabular-nums', large ? 'text-2xl' : 'text-base')}>{Math.round(value)}</span>
-          <span className="mt-0.5 text-[11px] text-muted tabular-nums">
-            / {target}
-            {unit === 'kcal' ? '' : unit}
+          <span className={cx('font-bold tracking-[-0.02em] tabular-nums', large ? 'text-xl' : 'text-[15px]')}>
+            {Math.round(value).toLocaleString('en-GB')}
+          </span>
+          <span className={cx('mt-0.5 font-medium text-muted tabular-nums', large ? 'text-[11px]' : 'text-[10px]')}>
+            {compact ? unit : `/${target}${unit === 'kcal' ? '' : unit}`}
           </span>
         </div>
       </div>
-      <span className="text-xs font-semibold">{label}</span>
-      <span className={cx('text-[11px] tabular-nums', remaining < 0 ? 'text-danger' : 'text-muted')}>
-        {remaining >= 0 ? `${remaining}${unit === 'kcal' ? '' : unit} left` : `${-remaining}${unit === 'kcal' ? '' : unit} over`}
-      </span>
+      {!compact && (
+        <>
+          <span className="mt-0.5 text-xs font-semibold">{label}</span>
+          <span className={cx('text-[11px] tabular-nums', remaining < 0 ? 'text-danger' : 'text-muted')}>
+            {remaining >= 0 ? `${remaining}${unit === 'kcal' ? '' : unit} left` : `${-remaining}${unit === 'kcal' ? '' : unit} over`}
+          </span>
+        </>
+      )}
     </div>
   );
 }

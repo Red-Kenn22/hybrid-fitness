@@ -58,7 +58,7 @@ export function RunSetup() {
   const segments = found?.session.segments ?? [];
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-lg flex-col px-4" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 16px)' }}>
+    <div className="mx-auto flex min-h-dvh max-w-lg flex-col px-4" style={{ paddingBottom: 'max(var(--safe-bottom), 16px)' }}>
       <header className="pt-safe flex items-center gap-1 pb-2">
         <IconButton label="Back" onClick={() => navigate('/train?tab=run')} className="mt-3 -ml-2">
           <ChevronLeft className="size-6" />

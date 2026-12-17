@@ -57,7 +57,7 @@ export function PhotoViewer({ photo, today, onClose }: { photo: ProgressPhoto; t
         )}
       </div>
 
-      <div className="flex flex-col gap-3 px-4 pt-3" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 12px)' }}>
+      <div className="flex flex-col gap-3 px-4 pt-3" style={{ paddingBottom: 'max(var(--safe-bottom), 12px)' }}>
         {editing ? (
           <div className="flex flex-col gap-3 rounded-2xl bg-white/10 p-3 [color-scheme:dark]">
             <TextField label="Date" type="date" max={today} value={date} onChange={(d) => d && setDate(d)} />

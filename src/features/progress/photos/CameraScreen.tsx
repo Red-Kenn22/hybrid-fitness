@@ -260,7 +260,7 @@ export default function CameraScreen() {
       </div>
 
       {/* Controls */}
-      <div className="px-6 pt-2" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 16px)' }}>
+      <div className="px-6 pt-2" style={{ paddingBottom: 'max(var(--safe-bottom), 16px)' }}>
         {shot ? (
           <div className="flex gap-3">
             <Button variant="secondary" block className="bg-white/15 text-white" onClick={() => setShot(null)}>

@@ -16,7 +16,7 @@ export function AppShell() {
           <CloudOff className="size-3.5" aria-hidden="true" /> Offline — changes are saved on this device and sync later
         </div>
       )}
-      <main className="px-4" style={{ paddingBottom: 'calc(5.5rem + env(safe-area-inset-bottom))' }}>
+      <main className="px-4" style={{ paddingBottom: 'calc(5.5rem + var(--safe-bottom))' }}>
         <Outlet />
       </main>
       <BottomNav showCycle={profile.cycleSettings.enabled} />
