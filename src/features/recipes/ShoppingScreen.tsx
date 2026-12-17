@@ -197,7 +197,7 @@ export default function ShoppingScreen() {
         <div
           role="status"
           className="animate-fade fixed inset-x-4 z-50 mx-auto max-w-md rounded-xl bg-text px-4 py-3 text-center text-sm font-medium text-bg shadow-lg"
-          style={{ bottom: 'calc(5rem + env(safe-area-inset-bottom))' }}
+          style={{ bottom: 'calc(5rem + var(--safe-bottom))' }}
         >
           {toast}
         </div>

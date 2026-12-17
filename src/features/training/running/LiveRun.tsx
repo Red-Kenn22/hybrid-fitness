@@ -336,7 +336,7 @@ export function LiveRun({ initial }: { initial: WorkoutLog }) {
   }, [minimise, pocket]);
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-lg flex-col px-4 select-none" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 16px)' }}>
+    <div className="mx-auto flex min-h-dvh max-w-lg flex-col px-4 select-none" style={{ paddingBottom: 'max(var(--safe-bottom), 16px)' }}>
       <header className="pt-safe flex items-center gap-2 pb-1">
         <IconButton label="Leave run screen (pauses the run)" onClick={minimise} className="mt-2 -ml-2">
           <ChevronDown className="size-6" />

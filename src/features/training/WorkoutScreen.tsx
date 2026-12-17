@@ -182,7 +182,7 @@ function Logger({ initial }: { initial: WorkoutLog }) {
         </div>
       </header>
 
-      <main className="flex flex-col gap-3 px-3 pt-3" style={{ paddingBottom: 'calc(10rem + env(safe-area-inset-bottom))' }}>
+      <main className="flex flex-col gap-3 px-3 pt-3" style={{ paddingBottom: 'calc(10rem + var(--safe-bottom))' }}>
         {log.exercises.length === 0 && (
           <Card className="text-center">
             <p className="font-semibold">Empty workout</p>
@@ -242,7 +242,7 @@ function Logger({ initial }: { initial: WorkoutLog }) {
 
       <div
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border/60 bg-bg/95 px-3 pt-2 backdrop-blur"
-        style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 10px)' }}
+        style={{ paddingBottom: 'max(var(--safe-bottom), 10px)' }}
       >
         <div className="mx-auto flex max-w-lg gap-2">
           <Button variant="secondary" className="flex-1" onClick={() => setPicker({ mode: 'add' })}>

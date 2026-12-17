@@ -45,7 +45,7 @@ export function RestTimerBar({
       aria-live="off"
       aria-label={`Rest ${formatClock(remainingMs)} remaining`}
       className="fixed inset-x-3 z-40 mx-auto max-w-md overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl"
-      style={{ bottom: 'calc(5.25rem + env(safe-area-inset-bottom))' }}
+      style={{ bottom: 'calc(5.25rem + var(--safe-bottom))' }}
     >
       <div className="absolute inset-y-0 left-0 bg-accent/15 transition-[width] duration-200" style={{ width: `${pct * 100}%` }} aria-hidden="true" />
       <div className="relative flex items-center gap-1 px-2 py-1.5">

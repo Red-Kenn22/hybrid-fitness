@@ -335,7 +335,7 @@ function DiaryView({ tabs }: { tabs: ReactNode }) {
         <div
           role="status"
           className="animate-fade fixed inset-x-4 z-50 mx-auto flex max-w-md items-center gap-3 rounded-xl bg-text px-4 py-3 text-sm font-medium text-bg shadow-lg"
-          style={{ bottom: 'calc(5rem + env(safe-area-inset-bottom))' }}
+          style={{ bottom: 'calc(5rem + var(--safe-bottom))' }}
         >
           <span className="flex-1 text-center">{toast.text}</span>
           {toast.undo && (

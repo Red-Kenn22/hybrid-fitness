@@ -53,7 +53,7 @@ export function BottomSheet({
         </div>
         <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-4">{children}</div>
         {footer && (
-          <div className="border-t border-border/60 px-4 pt-3" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 12px)' }}>
+          <div className="border-t border-border/60 px-4 pt-3" style={{ paddingBottom: 'max(var(--safe-bottom), 12px)' }}>
             {footer}
           </div>
         )}
