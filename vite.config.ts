@@ -43,7 +43,7 @@ export default defineConfig({
       workbox: {
         // Precache the app shell, the zxing WASM (offline barcode scanning) and the exercise
         // demo photos (~1.6 MB WebP) so the gym works with zero signal.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,wasm,webp,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,wasm,webp,woff2,webmanifest}'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,

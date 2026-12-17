@@ -32,10 +32,12 @@ export function NextWorkoutCard({ date }: { date: string }) {
   if (active) {
     return (
       <Link to={activeRoute(active)} className="block">
-        <Card className="flex items-center gap-3 border-accent/60">
-          <Play className="size-6 shrink-0 text-accent" aria-hidden="true" />
+        <Card className="flex items-center gap-3 ring-1 ring-accent/50">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-accent/15 text-accent" aria-hidden="true">
+            <Play className="size-5" />
+          </span>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold tracking-wide text-accent uppercase">{active.kind === 'run' ? 'Run in progress' : 'Workout in progress'}</p>
+            <p className="text-xs font-semibold text-accent">{active.kind === 'run' ? 'Run in progress' : 'Workout in progress'}</p>
             <p className="truncate font-bold">{active.name}</p>
           </div>
           <ChevronRight className="size-5 text-muted" aria-hidden="true" />
@@ -50,9 +52,11 @@ export function NextWorkoutCard({ date }: { date: string }) {
     return (
       <Link to="/train" className="block">
         <Card className="flex items-center gap-3">
-          <Dumbbell className="size-6 shrink-0 text-accent" aria-hidden="true" />
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-accent/12 text-accent" aria-hidden="true">
+            <Dumbbell className="size-5" />
+          </span>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold tracking-wide text-muted uppercase">Training</p>
+            <p className="text-xs font-medium text-muted">Training</p>
             <p className="font-bold">Pick a strength, running or yoga plan</p>
           </div>
           <ChevronRight className="size-5 text-muted" aria-hidden="true" />
@@ -62,12 +66,14 @@ export function NextWorkoutCard({ date }: { date: string }) {
   }
 
   return (
-    <Card className="divide-y divide-border/60 p-0">
+    <Card className="divide-y divide-[color:var(--card-border)] overflow-hidden p-0">
       {doneOnDate.length > 0 && (
-        <Link to="/train" className="flex items-center gap-3 px-4 py-3">
-          <Dumbbell className="size-5 shrink-0 text-accent" aria-hidden="true" />
+        <Link to="/train" className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-surface-2/40">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-accent/15 text-accent" aria-hidden="true">
+            <Dumbbell className="size-5" />
+          </span>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold tracking-wide text-accent uppercase">Trained</p>
+            <p className="text-xs font-semibold text-accent">Trained today</p>
             <p className="truncate font-bold">{doneOnDate.map(sessionSummary).join(' + ')}</p>
           </div>
           <ChevronRight className="size-5 text-muted" aria-hidden="true" />
@@ -75,10 +81,12 @@ export function NextWorkoutCard({ date }: { date: string }) {
       )}
 
       {nextStrength && strengthProg && !doneOnDate.some((w) => w.kind === 'strength') && (
-        <Link to="/train" className="flex items-center gap-3 px-4 py-3">
-          <Dumbbell className="size-5 shrink-0 text-accent" aria-hidden="true" />
+        <Link to="/train" className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-surface-2/40">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-accent/12 text-accent" aria-hidden="true">
+            <Dumbbell className="size-5" />
+          </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-semibold tracking-wide text-muted uppercase">Next strength · {strengthProg.name}</p>
+            <p className="truncate text-xs font-medium text-muted">Next strength · {strengthProg.name}</p>
             <p className="truncate font-bold">
               {nextStrength.name} <span className="font-normal text-muted">· {nextStrength.focus}</span>
             </p>
@@ -88,10 +96,12 @@ export function NextWorkoutCard({ date }: { date: string }) {
       )}
 
       {nextRun && runProg && !doneOnDate.some((w) => w.kind === 'run') && (
-        <Link to={`/train/run?session=${nextRun.id}`} className="flex items-center gap-3 px-4 py-3">
-          <Footprints className="size-5 shrink-0 text-accent" aria-hidden="true" />
+        <Link to={`/train/run?session=${nextRun.id}`} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-surface-2/40">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-accent/12 text-accent" aria-hidden="true">
+            <Footprints className="size-5" />
+          </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-semibold tracking-wide text-muted uppercase">
+            <p className="truncate text-xs font-medium text-muted">
               Next run · {runProg.name} · wk {nextRun.week}
             </p>
             <p className="truncate font-bold">
@@ -103,10 +113,12 @@ export function NextWorkoutCard({ date }: { date: string }) {
       )}
 
       {nextYoga && !doneOnDate.some((w) => w.kind === 'yoga') && (
-        <Link to="/train?tab=yoga" className="flex items-center gap-3 px-4 py-3">
-          <PlayCircle className="size-5 shrink-0 text-accent" aria-hidden="true" />
+        <Link to="/train?tab=yoga" className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-surface-2/40">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-accent/12 text-accent" aria-hidden="true">
+            <PlayCircle className="size-5" />
+          </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-semibold tracking-wide text-muted uppercase">Next yoga · week {nextYoga.week}</p>
+            <p className="truncate text-xs font-medium text-muted">Next yoga · week {nextYoga.week}</p>
             <p className="truncate font-bold">
               {nextYoga.name} <span className="font-normal text-muted">· {nextYoga.minutes} min</span>
             </p>
@@ -116,7 +128,7 @@ export function NextWorkoutCard({ date }: { date: string }) {
       )}
 
       {tip && (
-        <p className="flex items-start gap-2 bg-surface-2/40 px-4 py-2.5 text-xs text-muted">
+        <p className="flex items-start gap-2 bg-surface-2/45 px-4 py-3 text-xs text-muted">
           <Info className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden="true" />
           <span>{tip}</span>
         </p>

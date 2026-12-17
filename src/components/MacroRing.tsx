@@ -32,7 +32,7 @@ export function MacroRing({
     <div className="flex flex-col items-center gap-1" aria-label={`${label}: ${Math.round(value)} of ${target} ${unit}`} role="img">
       <div className="relative" style={{ width: size, height: size }}>
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
-          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--surface-2)" strokeWidth={stroke} />
+          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--surface-2)" strokeOpacity={0.78} strokeWidth={stroke} />
           <circle
             cx={size / 2}
             cy={size / 2}
@@ -43,7 +43,7 @@ export function MacroRing({
             strokeLinecap="round"
             strokeDasharray={c}
             strokeDashoffset={c * (1 - shown)}
-            style={{ transition: 'stroke-dashoffset 400ms ease' }}
+            style={{ transition: 'stroke-dashoffset 550ms cubic-bezier(0.22, 1, 0.36, 1)' }}
           />
           {over && (
             <circle

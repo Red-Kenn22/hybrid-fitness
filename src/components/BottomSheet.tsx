@@ -35,16 +35,16 @@ export function BottomSheet({
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center">
-      <div className="animate-fade absolute inset-0 bg-black/60" onClick={onClose} aria-hidden="true" />
+      <div className="animate-fade absolute inset-0 bg-black/50 backdrop-blur-[2px]" onClick={onClose} aria-hidden="true" />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="animate-sheet relative flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-3xl border-t border-border bg-surface"
+        className="animate-sheet relative flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-3xl border-t border-[color:var(--card-border)] bg-surface shadow-2xl"
       >
-        <div className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-surface-2" aria-hidden="true" />
-        <div className="flex items-center justify-between gap-2 px-4 pt-1">
-          <h2 id={titleId} className="text-lg font-bold">
+        <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-border" aria-hidden="true" />
+        <div className="flex items-center justify-between gap-2 px-4 pt-1.5">
+          <h2 id={titleId} className="text-lg font-bold tracking-[-0.015em]">
             {title}
           </h2>
           <IconButton label="Close" onClick={onClose}>

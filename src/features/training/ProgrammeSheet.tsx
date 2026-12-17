@@ -2,13 +2,29 @@ import { ArrowLeft, Clock, Copy, Dumbbell, Home, Pencil, Plus, Sparkles } from '
 import { useEffect, useState } from 'react';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button, IconButton, Segmented, cx } from '../../components/ui';
-import { getExercise, PROGRAMMES, resolveDayExercises } from '../../data/training';
+import { getExercise, mediaUrl, PROGRAMMES, resolveDayExercises } from '../../data/training';
 import { blankCustomProgramme, duplicateAsCustom } from '../../engines/workoutImport';
 import { newId } from '../../lib/ids';
 import type { Exercise, Programme, TrainingLocation } from '../../types';
 import { ExerciseDemo } from './ExerciseDemo';
 import { ExerciseRow } from './ExerciseRow';
 import { ProgrammeBuilderSheet } from './ProgrammeBuilderSheet';
+
+/** Pick up to 4 distinct exercise media folders from a programme for a clean card preview strip. */
+function previewThumbs(p: Programme): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const d of p.days) {
+    for (const rx of d.exercises) {
+      const m = getExercise(rx.exerciseId)?.media;
+      if (!m || seen.has(m)) continue;
+      seen.add(m);
+      out.push(m);
+      if (out.length >= 4) return out;
+    }
+  }
+  return out;
+}
 
 export function ProgrammeSheet({
   open,
@@ -44,47 +60,59 @@ export function ProgrammeSheet({
     onClose();
   };
 
-  const renderProgrammeCard = (p: Programme) => (
-    <li key={p.id}>
-      <div
-        className={cx(
-          'flex items-stretch overflow-hidden rounded-2xl border transition',
-          p.id === activeId ? 'border-accent bg-accent/10' : 'border-border bg-surface-2/40',
-        )}
-      >
-        <button type="button" onClick={() => setSelected(p)} className="min-w-0 flex-1 p-4 text-left hover:bg-surface-2/60">
-          <div className="flex items-start justify-between gap-2">
-            <p className="font-bold">{p.name}</p>
-            {p.style && <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">{p.style}</span>}
-          </div>
-          <p className="mt-1 text-sm text-muted">{p.summary}</p>
-          <p className="mt-2 flex flex-wrap gap-3 text-xs text-muted">
-            <span className="flex items-center gap-1">
-              <Dumbbell className="size-3.5" aria-hidden="true" /> {p.daysPerWeek} {p.daysPerWeek === 1 ? 'day' : 'days'}/week
-            </span>
-            <span className="flex items-center gap-1">
-              <Clock className="size-3.5" aria-hidden="true" /> ~{p.sessionMinutes} min
-            </span>
-            <span className="flex items-center gap-1">
-              <Home className="size-3.5" aria-hidden="true" /> {p.equipment === 'gym' ? 'Gym (home swaps)' : 'Home or gym'}
-            </span>
-            {!p.custom && <span className="capitalize">{p.level}</span>}
-          </p>
-        </button>
-        {p.custom && (
-          <div className="flex items-center border-l border-border/50 px-1.5">
-            <IconButton
-              label={`Edit ${p.name}`}
-              onClick={() => setBuilder({ initial: p, isExisting: true })}
-              className="text-muted hover:text-text"
-            >
-              <Pencil className="size-4" />
-            </IconButton>
-          </div>
-        )}
-      </div>
-    </li>
-  );
+  const renderProgrammeCard = (p: Programme) => {
+    const thumbs = previewThumbs(p);
+    return (
+      <li key={p.id}>
+        <div
+          className={cx(
+            'flex items-stretch overflow-hidden rounded-3xl border transition',
+            p.id === activeId ? 'border-accent bg-accent/10' : 'border-[color:var(--card-border)] bg-surface-2/40',
+          )}
+        >
+          <button type="button" onClick={() => setSelected(p)} className="min-w-0 flex-1 p-4 text-left hover:bg-surface-2/60">
+            <div className="flex items-start justify-between gap-2">
+              <p className="font-bold tracking-[-0.01em]">{p.name}</p>
+              {p.style && <span className="shrink-0 rounded-full bg-accent/15 px-2.5 py-0.5 text-[11px] font-semibold text-accent">{p.style}</span>}
+            </div>
+            {thumbs.length > 0 && (
+              <div className="mt-2.5 grid grid-cols-4 gap-1.5">
+                {thumbs.map((m) => (
+                  <span key={m} className="aspect-[3/2] overflow-hidden rounded-xl bg-surface-2">
+                    <img src={mediaUrl(m, 0)} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+                  </span>
+                ))}
+              </div>
+            )}
+            <p className="mt-2 text-sm text-muted">{p.summary}</p>
+            <p className="mt-2 flex flex-wrap gap-3 text-xs text-muted">
+              <span className="flex items-center gap-1">
+                <Dumbbell className="size-3.5" aria-hidden="true" /> {p.daysPerWeek} {p.daysPerWeek === 1 ? 'day' : 'days'}/week
+              </span>
+              <span className="flex items-center gap-1">
+                <Clock className="size-3.5" aria-hidden="true" /> ~{p.sessionMinutes} min
+              </span>
+              <span className="flex items-center gap-1">
+                <Home className="size-3.5" aria-hidden="true" /> {p.equipment === 'gym' ? 'Gym (home swaps)' : 'Home or gym'}
+              </span>
+              {!p.custom && <span className="capitalize">{p.level}</span>}
+            </p>
+          </button>
+          {p.custom && (
+            <div className="flex items-center border-l border-[color:var(--card-border)] px-1.5">
+              <IconButton
+                label={`Edit ${p.name}`}
+                onClick={() => setBuilder({ initial: p, isExisting: true })}
+                className="text-muted hover:text-text"
+              >
+                <Pencil className="size-4" />
+              </IconButton>
+            </div>
+          )}
+        </div>
+      </li>
+    );
+  };
 
   return (
     <>

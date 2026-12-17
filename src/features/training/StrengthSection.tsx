@@ -93,14 +93,14 @@ export function StrengthSection({ active }: { active: WorkoutLog | null | undefi
       {active === undefined ? (
         <Spinner />
       ) : active ? null : programme && nextDay ? (
-        <Card>
+        <Card className="p-5">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="truncate text-xs font-semibold tracking-wide text-muted uppercase">{programme.name}</p>
-              <p className="text-xl font-extrabold">{nextDay.name}</p>
+              <p className="truncate text-xs font-medium text-muted">{programme.name}</p>
+              <p className="text-xl font-bold tracking-[-0.02em]">{nextDay.name}</p>
               <p className="text-sm text-muted">{nextDay.focus}</p>
             </div>
-            <Button variant="ghost" className="min-h-9 shrink-0 px-2 text-sm" onClick={() => setProgrammesOpen(true)}>
+            <Button variant="ghost" className="min-h-9 shrink-0 px-2.5 text-sm" onClick={() => setProgrammesOpen(true)}>
               Change
             </Button>
           </div>
@@ -133,15 +133,17 @@ export function StrengthSection({ active }: { active: WorkoutLog | null | undefi
               </Chip>
             ))}
           </div>
-          <Button block className="mt-3" onClick={() => go(startProgrammeDay(store, profile, cycles, programme.id, idx, location))}>
+          <Button block className="mt-3.5" onClick={() => go(startProgrammeDay(store, profile, cycles, programme.id, idx, location))}>
             <Play className="size-4" aria-hidden="true" /> Start {nextDay.name}
           </Button>
         </Card>
       ) : (
-        <Card className="text-center">
-          <Dumbbell className="mx-auto mb-2 size-8 text-accent" aria-hidden="true" />
+        <Card className="p-5 text-center">
+          <span className="mx-auto mb-3 flex size-14 items-center justify-center rounded-2xl bg-accent/12 text-accent" aria-hidden="true">
+            <Dumbbell className="size-7" />
+          </span>
           <p className="font-bold">Pick a programme</p>
-          <p className="mb-3 text-sm text-muted">Dumbbell &amp; machine sculpt plans, balanced foundations, barbell strength or 20-minute workouts. Every exercise has a home swap.</p>
+          <p className="mt-1 mb-4 text-sm text-muted">Dumbbell &amp; machine sculpt plans, balanced foundations, barbell strength or 20-minute workouts. Every exercise has a home swap.</p>
           <Button block onClick={() => setProgrammesOpen(true)}>
             Browse programmes
           </Button>
@@ -161,10 +163,12 @@ export function StrengthSection({ active }: { active: WorkoutLog | null | undefi
 
       {!active && coreAbs && programme?.id !== CORE_ABS_PROGRAMME_ID && (
         <Card className="flex flex-col gap-2.5">
-          <div className="flex items-center gap-2">
-            <Flame className="size-4 text-accent" aria-hidden="true" />
+          <div className="flex items-center gap-2.5">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-accent/12 text-accent" aria-hidden="true">
+              <Flame className="size-4" />
+            </span>
             <p className="font-bold">Quick 10-min Abs</p>
-            <span className="ml-auto rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">Add-on</span>
+            <span className="ml-auto rounded-full bg-accent/15 px-2.5 py-0.5 text-[11px] font-semibold text-accent">Add-on</span>
           </div>
           <p className="text-xs text-muted">Run solo or tack onto any workout without losing your place in your main programme.</p>
           <div className="grid grid-cols-2 gap-2">
@@ -173,7 +177,7 @@ export function StrengthSection({ active }: { active: WorkoutLog | null | undefi
                 key={d.id}
                 type="button"
                 onClick={() => setAbsPreviewIdx(i)}
-                className="flex flex-col items-start gap-0.5 rounded-2xl border border-border/60 bg-surface-2/40 p-3 text-left transition hover:bg-surface-2/70 active:scale-[0.99]"
+                className="flex flex-col items-start gap-0.5 rounded-2xl border border-[color:var(--card-border)] bg-surface-2/45 p-3 text-left transition hover:bg-surface-2/80 active:scale-[0.99]"
               >
                 <span className="text-sm font-semibold leading-snug">{d.name}</span>
                 <span className="text-[11px] text-muted">{d.exercises.length} moves · 10 min</span>
