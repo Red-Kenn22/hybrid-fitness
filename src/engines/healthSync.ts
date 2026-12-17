@@ -45,6 +45,19 @@ export function stepsByDay(buckets: readonly TimedValue[]): Record<string, numbe
 const AWAKE = new Set(['awake', 'inBed', 'outOfBed']);
 
 /**
+ * Duration of a sleep stage in exact fractional minutes.
+ * `@capgo/capacitor-health` computes `durationMinutes` with Java `Duration.toMinutes()`, which
+ * floors to whole minutes and turns 30-second epochs (e.g. Pixel Watch / Fitbit) into 0.
+ * Computing from `startDate`/`endDate` preserves sub-minute stages accurately.
+ */
+function stageMinutes(st: NonNullable<SleepSession['stages']>[number]): number {
+  const s = Date.parse(st.startDate);
+  const e = Date.parse(st.endDate);
+  if (Number.isFinite(s) && Number.isFinite(e) && e > s) return (e - s) / 60_000;
+  return st.durationMinutes > 0 ? st.durationMinutes : 0;
+}
+
+/**
  * Sleep per night, credited to the day you woke up. With stage data, awake/in-bed stages
  * don't count; otherwise the session length is used. Overlapping sessions from multiple
  * apps are deduplicated, naps add to total minutes, and sleepStart/sleepEnd reflect the
@@ -54,11 +67,30 @@ export function sleepByDay(sessions: readonly SleepSession[]): Record<string, { 
   type Entry = { startMs: number; endMs: number; startDate: string; endDate: string; asleep: number; hasStages: boolean };
   const byDay = new Map<string, Entry[]>();
   for (const s of sessions) {
-    const asleep = s.stages?.length ? s.stages.filter((st) => !AWAKE.has(st.stage)).reduce((t, st) => t + st.durationMinutes, 0) : s.value;
-    if (!(asleep > 0)) continue;
     const startMs = Date.parse(s.startDate);
     const endMs = Date.parse(s.endDate);
     if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) continue;
+    const sessionMin = s.value > 0 ? s.value : (endMs - startMs) / 60_000;
+    let asleep: number;
+    if (s.stages?.length) {
+      let asleepStageMin = 0;
+      let awakeStageMin = 0;
+      let hasAsleepStage = false;
+      for (const st of s.stages) {
+        const m = stageMinutes(st);
+        if (AWAKE.has(st.stage)) {
+          awakeStageMin += m;
+        } else {
+          hasAsleepStage = true;
+          asleepStageMin += m;
+        }
+      }
+      // Sum sleep stages when present; if a watch only wrote `awake` interrupts, subtract them from the session.
+      asleep = hasAsleepStage ? asleepStageMin : Math.max(0, sessionMin - awakeStageMin);
+    } else {
+      asleep = sessionMin;
+    }
+    if (!(asleep > 0)) continue;
     const d = localDay(s.endDate);
     const list = byDay.get(d) ?? [];
     list.push({ startMs, endMs, startDate: s.startDate, endDate: s.endDate, asleep, hasStages: !!s.stages?.length });

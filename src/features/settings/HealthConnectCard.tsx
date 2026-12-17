@@ -1,9 +1,10 @@
-import { HeartPulse, RefreshCw, Watch } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Circle, HeartPulse, RefreshCw, Watch } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useProfile, useStore } from '../../app/StoreProvider';
 import { Button, Card, SectionTitle } from '../../components/ui';
 import { useCycles } from '../../hooks/data';
 import {
+  checkHealthPermissions,
   connectHealth,
   disconnectHealth,
   HEALTH_EVENT,
@@ -12,6 +13,7 @@ import {
   openHealthSettings,
   syncHealth,
   type Availability,
+  type HealthDiagnostics,
   type HealthState,
 } from '../../native/health';
 import { isNative } from '../../native/platform';
@@ -24,6 +26,19 @@ const ago = (t: number) => {
   if (h < 24) return `${h} h ago`;
   return new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 };
+
+const METRIC_ROWS: {
+  key: keyof NonNullable<HealthDiagnostics['metrics']>;
+  label: string;
+  unit: (n: number) => string;
+  required: readonly string[];
+}[] = [
+  { key: 'steps', label: 'Steps', unit: (n) => `${n}d`, required: ['steps'] },
+  { key: 'sleep', label: 'Sleep', unit: (n) => `${n} ${n === 1 ? 'night' : 'nights'}`, required: ['sleep'] },
+  { key: 'restingHeartRate', label: 'Resting HR', unit: (n) => `${n}d`, required: ['restingHeartRate'] },
+  { key: 'weight', label: 'Weight', unit: (n) => `${n}d`, required: ['weight'] },
+  { key: 'workouts', label: 'Runs', unit: (n) => `${n}`, required: ['workouts', 'distance', 'calories'] },
+];
 
 /** Android app: connect Health Connect (Pixel Watch etc.). Website: explains where it lives. */
 export function HealthConnectCard() {
@@ -38,9 +53,20 @@ export function HealthConnectCard() {
   useEffect(() => {
     if (!isNative) return;
     void healthAvailability().then(setAvail);
+    const refreshPerms = () => {
+      if (healthState().connected) void checkHealthPermissions().catch(() => {});
+    };
+    refreshPerms();
     const onSync = () => setState(healthState());
+    const onVis = () => {
+      if (document.visibilityState === 'visible') refreshPerms();
+    };
     window.addEventListener(HEALTH_EVENT, onSync);
-    return () => window.removeEventListener(HEALTH_EVENT, onSync);
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.removeEventListener(HEALTH_EVENT, onSync);
+      document.removeEventListener('visibilitychange', onVis);
+    };
   }, []);
 
   if (!isNative) {
@@ -70,10 +96,18 @@ export function HealthConnectCard() {
 
   const connect = () =>
     run(async () => {
-      const granted = await connectHealth();
+      const { granted } = await connectHealth();
       if (!granted.length) return 'No access was given. You can allow it any time in Health Connect.';
       const r = await syncHealth(store, { profile, cycles, days: 30 });
       return `Connected. ${r.days} day${r.days === 1 ? '' : 's'} and ${r.runs} run${r.runs === 1 ? '' : 's'} brought in.`;
+    });
+
+  const grantMissing = () =>
+    run(async () => {
+      const { denied } = await connectHealth();
+      const r = await syncHealth(store, { profile, cycles, days: 30 });
+      if (denied.length) return 'Some permissions are still off — you can toggle them in Health Connect → App permissions → Hybrid.';
+      return `Permissions updated. ${r.days} day${r.days === 1 ? '' : 's'} and ${r.runs} run${r.runs === 1 ? '' : 's'} brought in.`;
     });
 
   const sync = () =>
@@ -81,6 +115,23 @@ export function HealthConnectCard() {
       await syncHealth(store, { profile, cycles });
       return null;
     });
+
+  const diag = state.diagnostics;
+  const metrics = diag?.metrics;
+  const deniedSet = new Set(diag?.denied ?? []);
+  const hasMissingPerms = (diag?.denied.length ?? 0) > 0;
+  const metricErrors = metrics
+    ? METRIC_ROWS.map((r) => ({ label: r.label, error: metrics[r.key].error })).filter(
+        (x): x is { label: string; error: string } => Boolean(x.error),
+      )
+    : [];
+  const sleepEmptyHint =
+    Boolean(state.lastSync) &&
+    metrics !== undefined &&
+    !deniedSet.has('sleep') &&
+    !metrics.sleep.error &&
+    metrics.sleep.count === 0 &&
+    metrics.steps.count > 0;
 
   return (
     <Card className="flex flex-col gap-3">
@@ -103,9 +154,62 @@ export function HealthConnectCard() {
             {state.lastSync ? `Last synced ${ago(state.lastSync)}` : 'Not synced yet'}
             {state.lastResult ? ` · ${state.lastResult}` : ''}. Syncs when you open the app.
           </p>
+          {diag && (
+            <div className="grid grid-cols-2 gap-1.5">
+              {METRIC_ROWS.map((row) => {
+                const m = metrics?.[row.key];
+                const missing = row.required.some((p) => deniedSet.has(p));
+                const errored = Boolean(m?.error);
+                const statusText = missing
+                  ? 'Permission off'
+                  : errored
+                    ? 'Read error'
+                    : m
+                      ? m.count > 0
+                        ? row.unit(m.count)
+                        : 'No data yet'
+                      : 'Allowed';
+                return (
+                  <div
+                    key={row.key}
+                    className={`flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-xs last:odd:col-span-2 ${
+                      missing || errored ? 'bg-kcal/10 text-kcal' : 'bg-surface-2 text-ink'
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5 font-medium">
+                      {missing || errored ? (
+                        <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
+                      ) : !m || m.count > 0 ? (
+                        <CheckCircle2 className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
+                      ) : (
+                        <Circle className="size-3.5 shrink-0 text-muted" aria-hidden="true" />
+                      )}
+                      {row.label}
+                    </span>
+                    <span className={`tabular-nums ${missing || errored ? 'font-medium' : 'text-muted'}`}>{statusText}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {sleepEmptyHint && (
+            <p className="text-xs text-muted">
+              Sleep access is on, but Health Connect returned no sleep nights yet. Open Fitbit / your watch app to sync, and check it has permission to write Sleep to Health Connect.
+            </p>
+          )}
+          {metricErrors.length > 0 && (
+            <p className="text-xs text-kcal">
+              {metricErrors.map((e) => `${e.label}: ${e.error}`).join(' · ')}
+            </p>
+          )}
           <Button block onClick={() => void sync()} disabled={busy}>
             <RefreshCw className={`size-4 ${busy ? 'animate-spin' : ''}`} aria-hidden="true" /> {busy ? 'Syncing…' : 'Sync now'}
           </Button>
+          {hasMissingPerms && (
+            <Button block variant="secondary" onClick={() => void grantMissing()} disabled={busy}>
+              Grant missing permissions
+            </Button>
+          )}
           <div className="grid grid-cols-2 gap-2">
             <Button variant="secondary" onClick={() => void openHealthSettings()}>
               Permissions

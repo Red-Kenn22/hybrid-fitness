@@ -45,6 +45,40 @@ describe('daily summaries', () => {
     expect(nights['2026-11-29']).toEqual({ sleepMin: 470, sleepStart: at('2026-11-28', '23:10'), sleepEnd: at('2026-11-29', '06:50') });
   });
 
+  it('preserves 30-second sleep stage epochs whose integer durationMinutes is 0', () => {
+    const startMs = Date.parse(at('2026-11-28', '23:00'));
+    // 840 × 30s epochs = 420 min asleep, plus 40 × 30s awake epochs = 20 min awake (all durationMinutes: 0).
+    const stages = Array.from({ length: 880 }, (_, i) => ({
+      stage: i < 40 ? 'awake' : i % 3 === 0 ? 'deep' : 'light',
+      startDate: new Date(startMs + i * 30_000).toISOString(),
+      endDate: new Date(startMs + (i + 1) * 30_000).toISOString(),
+      durationMinutes: 0,
+    }));
+    const nights = sleepByDay([
+      { startDate: new Date(startMs).toISOString(), endDate: new Date(startMs + 880 * 30_000).toISOString(), value: 440, stages },
+    ]);
+    expect(nights['2026-11-29']?.sleepMin).toBe(420);
+  });
+
+  it('subtracts awake-only stages from session length instead of dropping the night', () => {
+    const nights = sleepByDay([
+      {
+        startDate: at('2026-11-28', '23:00'),
+        endDate: at('2026-11-29', '07:00'),
+        value: 480,
+        stages: [{ stage: 'awake', startDate: at('2026-11-29', '03:00'), endDate: at('2026-11-29', '03:25'), durationMinutes: 25 }],
+      },
+      // Purely awake session should still be ignored.
+      {
+        startDate: at('2026-11-29', '13:00'),
+        endDate: at('2026-11-29', '13:30'),
+        value: 30,
+        stages: [{ stage: 'awake', startDate: at('2026-11-29', '13:00'), endDate: at('2026-11-29', '13:30'), durationMinutes: 30 }],
+      },
+    ]);
+    expect(nights['2026-11-29']?.sleepMin).toBe(455);
+  });
+
   it('averages resting HR and keeps the latest weight per day', () => {
     expect(averageByDay([{ startDate: at('2026-11-29', '07:00'), endDate: at('2026-11-29', '07:00'), value: 52 }, { startDate: at('2026-11-29', '19:00'), endDate: at('2026-11-29', '19:00'), value: 55 }])).toEqual({ '2026-11-29': 54 });
     expect(latestByDay([{ startDate: at('2026-11-29', '07:00'), endDate: at('2026-11-29', '07:00'), value: 70.04 }, { startDate: at('2026-11-29', '08:00'), endDate: at('2026-11-29', '08:00'), value: 69.86 }])).toEqual({ '2026-11-29': 69.9 });
