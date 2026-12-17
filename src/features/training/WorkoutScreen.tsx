@@ -47,7 +47,7 @@ function Logger({ initial }: { initial: WorkoutLog }) {
   const settings = trainingSettings(profile);
   const bests = profile.liftBests ?? {};
   const location = profile.activeProgrammes.find((a) => a.programmeId === initial.programmeId)?.location ?? settings.location;
-  const programmeDay = initial.programmeId ? getProgramme(initial.programmeId)?.days.find((d) => d.id === initial.dayId) : undefined;
+  const programmeDay = initial.programmeId ? getProgramme(initial.programmeId, profile.customProgrammes)?.days.find((d) => d.id === initial.dayId) : undefined;
 
   const [log, setLog] = useState<WorkoutLog>(initial);
   const latest = useRef(log);
@@ -143,7 +143,7 @@ function Logger({ initial }: { initial: WorkoutLog }) {
     saveTimer.current = undefined;
     const done = finishSession({ ...latest.current, ...(note.trim() ? { note: note.trim() } : {}) }, bests);
     persist(store.workouts.save(done.log));
-    const programme = done.log.programmeId ? getProgramme(done.log.programmeId) : undefined;
+    const programme = done.log.programmeId ? getProgramme(done.log.programmeId, profile.customProgrammes) : undefined;
     const activeProgrammes = profile.activeProgrammes.map((a) => {
       if (!programme || a.programmeId !== programme.id) return a;
       const idx = programme.days.findIndex((d) => d.id === done.log.dayId);

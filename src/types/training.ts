@@ -83,6 +83,8 @@ export interface Programme {
   equipment: TrainingLocation | 'either';
   sessionMinutes: number;
   days: ProgrammeDay[];
+  /** True for user-created or AI-imported routines stored on the user's profile. */
+  custom?: boolean;
 }
 
 /** Stored on the profile; one per active programme. */

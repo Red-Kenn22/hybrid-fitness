@@ -16,7 +16,7 @@ export function NextWorkoutCard({ date }: { date: string }) {
   const recent = useRecentWorkouts(8);
 
   const currentStrength = profile.activeProgrammes[0];
-  const strengthProg = currentStrength ? getProgramme(currentStrength.programmeId) : undefined;
+  const strengthProg = currentStrength ? getProgramme(currentStrength.programmeId, profile.customProgrammes) : undefined;
   const nextStrength = strengthProg?.days[(currentStrength?.nextDayIndex ?? 0) % (strengthProg?.days.length || 1)];
 
   const runPlan = runningSettings(profile).plan;

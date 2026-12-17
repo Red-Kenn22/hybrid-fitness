@@ -13,16 +13,17 @@ describe('bundled exercise library', () => {
     }
   });
 
-  it('has a start and finish photo on disk for every media id', () => {
-    for (const e of EXERCISES.filter((x) => x.media)) {
+  it('has a start and finish photo on disk for every exercise', () => {
+    for (const e of EXERCISES) {
+      expect(e.media, `${e.id} media`).toBeTruthy();
       for (const f of [0, 1]) {
         expect(existsSync(resolve(__dirname, `../../public/exercises/${e.media}/${f}.webp`)), `${e.id} frame ${f}`).toBe(true);
       }
     }
   });
 
-  it('uses valid YouTube ids where present', () => {
-    for (const e of EXERCISES.filter((x) => x.youtube)) expect(e.youtube, e.id).toMatch(/^[A-Za-z0-9_-]{11}$/);
+  it('uses valid YouTube ids for every exercise', () => {
+    for (const e of EXERCISES) expect(e.youtube, e.id).toMatch(/^[A-Za-z0-9_-]{11}$/);
   });
 });
 

@@ -31,6 +31,7 @@ let written = 0;
 let bytes = 0;
 
 for (const id of mediaIds) {
+  if (id.startsWith('Woman_')) continue;
   if (!/^[A-Za-z0-9_-]+$/.test(id)) throw new Error(`Unexpected media id: ${id}`);
   for (const frame of ['0', '1']) {
     const jpg = join(downloadDir, id, `${frame}.jpg`);

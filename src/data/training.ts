@@ -18,8 +18,12 @@ export function getExercise(id: string): Exercise | undefined {
   return exerciseMap.get(id);
 }
 
-export function getProgramme(id: string): Programme | undefined {
-  return programmeMap.get(id);
+export function allProgrammes(custom?: readonly Programme[]): Programme[] {
+  return custom?.length ? [...custom, ...PROGRAMMES] : PROGRAMMES;
+}
+
+export function getProgramme(id: string, custom?: readonly Programme[]): Programme | undefined {
+  return custom?.find((p) => p.id === id) ?? programmeMap.get(id);
 }
 
 export const DEFAULT_TRAINING: TrainingSettings = {

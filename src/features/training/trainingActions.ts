@@ -21,7 +21,7 @@ export function startProgrammeDay(
   dayIndex: number,
   location: TrainingLocation,
 ): WorkoutLog | null {
-  const programme = getProgramme(programmeId);
+  const programme = getProgramme(programmeId, profile.customProgrammes);
   const day = programme?.days[dayIndex];
   if (!programme || !day) return null;
   const log = sessionFromDay(programme, day, location, { cycle: cycleSnapshot(profile, cycles) });

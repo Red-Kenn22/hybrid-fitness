@@ -2,7 +2,7 @@ import type { BodySettings } from './body';
 import type { Aisle } from './recipe';
 import type { MealSlotConfig } from './dailyLog';
 import type { ActivePlan, RunningSettings } from './running';
-import type { ActiveProgramme, LiftBest, TrainingSettings } from './training';
+import type { ActiveProgramme, LiftBest, Programme, TrainingSettings } from './training';
 
 export type Sex = 'male' | 'female';
 
@@ -68,6 +68,8 @@ export interface UserProfile {
   aisles?: Record<string, Aisle>;
   /** Custom diary sections in order (main meals always included) — read via mealSlots(). */
   mealSlots?: MealSlotConfig[];
+  /** User-created or AI-imported strength routines. */
+  customProgrammes?: Programme[];
   createdAt: number;
   updatedAt: number;
 }

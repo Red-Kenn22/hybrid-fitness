@@ -33,8 +33,9 @@ export function StrengthSection({ active }: { active: WorkoutLog | null | undefi
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const settings = trainingSettings(profile);
+  const customProgrammes = profile.customProgrammes ?? [];
   const current = profile.activeProgrammes[0];
-  const programme = current ? getProgramme(current.programmeId) : undefined;
+  const programme = current ? getProgramme(current.programmeId, customProgrammes) : undefined;
   const [dayIndex, setDayIndex] = useState<number | null>(null);
   const idx = programme ? (dayIndex ?? current?.nextDayIndex ?? 0) % programme.days.length : 0;
   const nextDay = programme?.days[idx];
@@ -191,6 +192,7 @@ export function StrengthSection({ active }: { active: WorkoutLog | null | undefi
         open={programmesOpen}
         activeId={current?.programmeId}
         location={location}
+        customProgrammes={customProgrammes}
         onClose={() => setProgrammesOpen(false)}
         onChoose={(p, loc) => {
           setDayIndex(null);
@@ -201,6 +203,23 @@ export function StrengthSection({ active }: { active: WorkoutLog | null | undefi
               keep && current ? { ...current, location: loc } : { programmeId: p.id, startedOn: todayKey(), nextDayIndex: 0, location: loc },
             ],
           });
+        }}
+        onSaveCustom={(p, activate, loc) => {
+          const exists = customProgrammes.some((c) => c.id === p.id);
+          const nextCustom = exists ? customProgrammes.map((c) => (c.id === p.id ? p : c)) : [p, ...customProgrammes];
+          const nextActive = activate
+            ? [{ programmeId: p.id, startedOn: todayKey(), nextDayIndex: 0, location: loc }]
+            : profile.activeProgrammes.map((a) =>
+                a.programmeId === p.id ? { ...a, nextDayIndex: a.nextDayIndex % p.days.length } : a,
+              );
+          if (activate) setDayIndex(null);
+          saveProfile({ ...profile, customProgrammes: nextCustom, activeProgrammes: nextActive });
+        }}
+        onDeleteCustom={(id) => {
+          const nextCustom = customProgrammes.filter((c) => c.id !== id);
+          const nextActive = profile.activeProgrammes.filter((a) => a.programmeId !== id);
+          setDayIndex(null);
+          saveProfile({ ...profile, customProgrammes: nextCustom, activeProgrammes: nextActive });
         }}
       />
 
