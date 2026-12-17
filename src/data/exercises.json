@@ -59,7 +59,7 @@
     ],
     "mode": "reps",
     "media": "Goblet_Squat",
-    "youtube": "nfX7IFK9UNI",
+    "youtube": "DmdvLUYgF7I",
     "cues": [
       "Hold the bell at your chest, elbows tucked",
       "Sit between your knees with a tall torso",
@@ -293,7 +293,7 @@
     ],
     "mode": "reps",
     "media": "Romanian_Deadlift",
-    "youtube": "xgusDooVfKU",
+    "youtube": "C1jqNwW9dpk",
     "cues": [
       "Soft knees, push hips back",
       "Bar slides down the thighs",
@@ -339,7 +339,7 @@
     ],
     "mode": "reps",
     "media": "Barbell_Hip_Thrust",
-    "youtube": "LZWQgMxryDc",
+    "youtube": "EmOqQc24hbw",
     "cues": [
       "Upper back on the bench, bar padded over hips",
       "Chin tucked, ribs down",
@@ -718,7 +718,7 @@
     ],
     "mode": "reps",
     "media": "Dumbbell_Shoulder_Press",
-    "youtube": "aI2hGzsAMXs",
+    "youtube": "k1Gi-EG_j7o",
     "cues": [
       "Seated or standing, dumbbells at ear height",
       "Press up and slightly in",
@@ -765,7 +765,9 @@
     ],
     "alts": [
       "lateral-raise"
-    ]
+    ],
+    "media": "Lateral_Raise_-_With_Bands",
+    "youtube": "kn-E0-o4zV0"
   },
   {
     "id": "barbell-row",
@@ -1431,7 +1433,8 @@
     "alts": [
       "mountain-climber",
       "jump-squat"
-    ]
+    ],
+    "media": "Star_Jump"
   },
   {
     "id": "russian-twist",
@@ -1473,7 +1476,9 @@
       "hip-thrust",
       "glute-bridge",
       "db-romanian-deadlift"
-    ]
+    ],
+    "media": "Woman_Dumbbell_Hip_Thrust",
+    "youtube": "a1Gp_RevjmY"
   },
   {
     "id": "db-squat",
@@ -1495,7 +1500,9 @@
       "back-squat",
       "leg-press",
       "bodyweight-squat"
-    ]
+    ],
+    "media": "Woman_Dumbbell_Squat",
+    "youtube": "9ikT2Y4JfG0"
   },
   {
     "id": "db-bulgarian-split-squat",
@@ -1519,7 +1526,8 @@
       "reverse-lunge",
       "walking-lunge",
       "bodyweight-lunge"
-    ]
+    ],
+    "youtube": "Ykq8MtJOQBI"
   },
   {
     "id": "low-row-machine",
@@ -1542,7 +1550,9 @@
       "seated-cable-row",
       "inverted-row",
       "barbell-row"
-    ]
+    ],
+    "media": "Woman_Low_Row_Machine",
+    "youtube": "wqEvxtcjjEM"
   },
   {
     "id": "cable-single-arm-pulldown",
@@ -1565,7 +1575,9 @@
       "assisted-pull-up",
       "db-row",
       "band-pull-apart"
-    ]
+    ],
+    "media": "Woman_Cable_Single_Arm_Pulldown",
+    "youtube": "XbZgoSNJXm4"
   },
   {
     "id": "cable-bicep-curl",
@@ -1585,7 +1597,9 @@
       "db-curl",
       "hammer-curl",
       "barbell-curl"
-    ]
+    ],
+    "media": "Woman_Cable_Bicep_Curl",
+    "youtube": "d7friQusjF8"
   },
   {
     "id": "bb-single-leg-rdl",
@@ -1608,7 +1622,9 @@
       "db-b-stance-rdl",
       "romanian-deadlift",
       "glute-bridge"
-    ]
+    ],
+    "media": "Woman_Barbell_Single_Leg_RDL",
+    "youtube": "cljM4wcS5iU"
   },
   {
     "id": "db-b-stance-rdl",
@@ -1631,7 +1647,8 @@
       "db-romanian-deadlift",
       "bb-single-leg-rdl",
       "glute-bridge"
-    ]
+    ],
+    "youtube": "g_3bRpsZ7fE"
   },
   {
     "id": "db-forward-lunge",
@@ -1655,7 +1672,8 @@
       "walking-lunge",
       "split-squat",
       "bodyweight-lunge"
-    ]
+    ],
+    "youtube": "CHd0VIcTaDo"
   },
   {
     "id": "landmine-press",
@@ -1678,7 +1696,9 @@
       "db-shoulder-press",
       "incline-db-press",
       "overhead-press"
-    ]
+    ],
+    "media": "Woman_Half_Kneeling_Landmine_Press",
+    "youtube": "nwrx4X5UTmE"
   },
   {
     "id": "cable-y-raise",
@@ -1701,7 +1721,9 @@
       "band-lateral-raise",
       "rear-delt-fly",
       "band-pull-apart"
-    ]
+    ],
+    "media": "Woman_Cable_Y_Raise",
+    "youtube": "GhhBwqmsx3s"
   },
   {
     "id": "db-sumo-deadlift",
@@ -1724,7 +1746,9 @@
       "deadlift",
       "kettlebell-swing",
       "db-hip-thrust"
-    ]
+    ],
+    "media": "Woman_Dumbbell_Sumo_Deadlift",
+    "youtube": "De9OUZz5W_I"
   },
   {
     "id": "adductor-leg-press",
@@ -1748,7 +1772,8 @@
       "db-sumo-deadlift",
       "leg-press",
       "db-squat"
-    ]
+    ],
+    "youtube": "6XfYml4Yiv0"
   },
   {
     "id": "seated-abductor-machine",
@@ -1769,7 +1794,9 @@
       "banded-clamshell",
       "glute-bridge",
       "db-hip-thrust"
-    ]
+    ],
+    "media": "Woman_Seated_Hip_Abductor",
+    "youtube": "Nw09BzZPyVs"
   },
   {
     "id": "banded-clamshell",
@@ -1791,7 +1818,9 @@
       "seated-abductor-machine",
       "glute-bridge",
       "side-plank"
-    ]
+    ],
+    "media": "Woman_Banded_Clamshell",
+    "youtube": "6xDr8LvURMc"
   },
   {
     "id": "incline-chest-press-machine",
@@ -1814,7 +1843,9 @@
       "db-bench-press",
       "incline-push-up",
       "bench-press"
-    ]
+    ],
+    "media": "Woman_Incline_Chest_Press_Machine",
+    "youtube": "m0hxaheGG_E"
   },
   {
     "id": "kneeling-diamond-push-up",
@@ -1836,7 +1867,9 @@
       "push-up",
       "bench-dip",
       "db-skull-crusher"
-    ]
+    ],
+    "media": "Woman_Kneeling_Diamond_Push_Up",
+    "youtube": "utKRKdnWjDQ"
   },
   {
     "id": "db-skull-crusher",
@@ -1856,6 +1889,8 @@
       "overhead-triceps-extension",
       "triceps-pushdown",
       "bench-dip"
-    ]
+    ],
+    "media": "Lying_Dumbbell_Tricep_Extension",
+    "youtube": "q6hYil000qA"
   }
 ]
