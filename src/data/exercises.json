@@ -1453,5 +1453,409 @@
       "pallof-press",
       "side-plank"
     ]
+  },
+  {
+    "id": "db-hip-thrust",
+    "name": "Dumbbell hip thrust",
+    "pattern": "hinge",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Glutes",
+      "Hamstrings"
+    ],
+    "mode": "reps",
+    "cues": [
+      "Upper back on bench, dumbbell across hips (use a pad if needed)",
+      "Drive through heels until hips are level and ribs stay tucked",
+      "Pause 1–2 seconds at the top and lower with control"
+    ],
+    "alts": [
+      "hip-thrust",
+      "glute-bridge",
+      "db-romanian-deadlift"
+    ]
+  },
+  {
+    "id": "db-squat",
+    "name": "Dumbbell squat",
+    "pattern": "squat",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Quads",
+      "Glutes"
+    ],
+    "mode": "reps",
+    "cues": [
+      "Hold dumbbells at your sides or shoulders, chest tall",
+      "Sit down between your heels with knees tracking over toes",
+      "Drive smoothly back up through the whole foot"
+    ],
+    "alts": [
+      "goblet-squat",
+      "back-squat",
+      "leg-press",
+      "bodyweight-squat"
+    ]
+  },
+  {
+    "id": "db-bulgarian-split-squat",
+    "name": "Dumbbell Bulgarian split squat",
+    "pattern": "lunge",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Quads",
+      "Glutes"
+    ],
+    "mode": "reps",
+    "perSide": true,
+    "media": "Split_Squat_with_Dumbbells",
+    "cues": [
+      "Back laces resting lightly on a bench, dumbbells at your sides",
+      "Slight forward torso lean for glutes; lower back knee towards the floor",
+      "Push through the whole front foot to stand"
+    ],
+    "alts": [
+      "split-squat",
+      "reverse-lunge",
+      "walking-lunge",
+      "bodyweight-lunge"
+    ]
+  },
+  {
+    "id": "low-row-machine",
+    "name": "Low row machine (pronated grip)",
+    "pattern": "h-pull",
+    "equipment": "machine",
+    "muscles": [
+      "Upper back",
+      "Lats",
+      "Rear delts"
+    ],
+    "mode": "reps",
+    "cues": [
+      "Chest firmly on the pad, overhand grip on the handles",
+      "Pull elbows back and slightly wide, squeezing shoulder blades",
+      "Control the return without letting shoulders round forward"
+    ],
+    "alts": [
+      "db-row",
+      "seated-cable-row",
+      "inverted-row",
+      "barbell-row"
+    ]
+  },
+  {
+    "id": "cable-single-arm-pulldown",
+    "name": "Cable single-arm pulldown",
+    "pattern": "v-pull",
+    "equipment": "cable",
+    "muscles": [
+      "Lats",
+      "Upper back"
+    ],
+    "mode": "reps",
+    "perSide": true,
+    "cues": [
+      "Half-kneeling or seated facing a high cable with a single handle",
+      "Drive elbow down towards your hip, keeping ribcage stacked",
+      "Reach back up slowly for a full lat stretch"
+    ],
+    "alts": [
+      "lat-pulldown",
+      "assisted-pull-up",
+      "db-row",
+      "band-pull-apart"
+    ]
+  },
+  {
+    "id": "cable-bicep-curl",
+    "name": "Cable biceps curl",
+    "pattern": "arms",
+    "equipment": "cable",
+    "muscles": [
+      "Biceps"
+    ],
+    "mode": "reps",
+    "cues": [
+      "Stand tall facing a low cable, elbows tucked by your sides",
+      "Curl smoothly without swinging your torso",
+      "Lower slowly to keep tension through the full range"
+    ],
+    "alts": [
+      "db-curl",
+      "hammer-curl",
+      "barbell-curl"
+    ]
+  },
+  {
+    "id": "bb-single-leg-rdl",
+    "name": "Barbell single-leg RDL",
+    "pattern": "hinge",
+    "equipment": "barbell",
+    "muscles": [
+      "Glutes",
+      "Hamstrings"
+    ],
+    "mode": "reps",
+    "perSide": true,
+    "cues": [
+      "Use a light barbell or pre-loaded bar, standing on one soft knee",
+      "Hinge hips back while extending the other leg behind you, hips square",
+      "Keep the bar close to your shin and squeeze glutes to stand"
+    ],
+    "alts": [
+      "db-romanian-deadlift",
+      "db-b-stance-rdl",
+      "romanian-deadlift",
+      "glute-bridge"
+    ]
+  },
+  {
+    "id": "db-b-stance-rdl",
+    "name": "Dumbbell B-stance RDL",
+    "pattern": "hinge",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Glutes",
+      "Hamstrings"
+    ],
+    "mode": "reps",
+    "perSide": true,
+    "media": "Stiff-Legged_Dumbbell_Deadlift",
+    "cues": [
+      "Kickstand back foot lightly on the toes; 80% of weight on front foot",
+      "Push hips straight back with dumbbells gliding close to your front leg",
+      "Stop when hips stop moving back, then drive forward"
+    ],
+    "alts": [
+      "db-romanian-deadlift",
+      "bb-single-leg-rdl",
+      "glute-bridge"
+    ]
+  },
+  {
+    "id": "db-forward-lunge",
+    "name": "Dumbbell forward lunge",
+    "pattern": "lunge",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Quads",
+      "Glutes"
+    ],
+    "mode": "reps",
+    "perSide": true,
+    "media": "Dumbbell_Lunges",
+    "cues": [
+      "Step forward with control, landing softly through the whole foot",
+      "Lower until both knees reach roughly 90 degrees",
+      "Push back strongly through the front heel to standing"
+    ],
+    "alts": [
+      "reverse-lunge",
+      "walking-lunge",
+      "split-squat",
+      "bodyweight-lunge"
+    ]
+  },
+  {
+    "id": "landmine-press",
+    "name": "Half-kneeling landmine press",
+    "pattern": "v-push",
+    "equipment": "barbell",
+    "muscles": [
+      "Shoulders",
+      "Upper chest",
+      "Core"
+    ],
+    "mode": "reps",
+    "perSide": true,
+    "cues": [
+      "Kneel on the pressing-side knee, holding the end of the bar at shoulder height",
+      "Brace your core and press up and forward along the bar's natural arc",
+      "Lower under control without arching your lower back"
+    ],
+    "alts": [
+      "db-shoulder-press",
+      "incline-db-press",
+      "overhead-press"
+    ]
+  },
+  {
+    "id": "cable-y-raise",
+    "name": "Cable Y-raise",
+    "pattern": "shoulders",
+    "equipment": "cable",
+    "muscles": [
+      "Side delts",
+      "Rear delts",
+      "Upper back"
+    ],
+    "mode": "reps",
+    "cues": [
+      "Cross two low-cable handles or use light cuffs with a slight forward lean",
+      "Sweep arms up into a wide Y with soft elbows and thumbs angled up",
+      "Pause briefly at shoulder height and lower slowly"
+    ],
+    "alts": [
+      "lateral-raise",
+      "band-lateral-raise",
+      "rear-delt-fly",
+      "band-pull-apart"
+    ]
+  },
+  {
+    "id": "db-sumo-deadlift",
+    "name": "Dumbbell sumo deadlift",
+    "pattern": "hinge",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Glutes",
+      "Adductors",
+      "Hamstrings"
+    ],
+    "mode": "reps",
+    "cues": [
+      "Take a wide stance with toes turned slightly out, dumbbell held between legs",
+      "Push hips back and keep chest proud, knees tracking over toes",
+      "Drive feet into the floor and squeeze glutes at the top"
+    ],
+    "alts": [
+      "db-romanian-deadlift",
+      "deadlift",
+      "kettlebell-swing",
+      "db-hip-thrust"
+    ]
+  },
+  {
+    "id": "adductor-leg-press",
+    "name": "Wide-stance (adductor) leg press",
+    "pattern": "squat",
+    "equipment": "machine",
+    "muscles": [
+      "Adductors",
+      "Glutes",
+      "Quads"
+    ],
+    "mode": "reps",
+    "media": "Leg_Press",
+    "cues": [
+      "Place feet wide and slightly high on the plate with toes turned out",
+      "Lower under control while keeping lower back flat against the pad",
+      "Press through mid-foot and heel without snapping knees straight"
+    ],
+    "alts": [
+      "goblet-squat",
+      "db-sumo-deadlift",
+      "leg-press",
+      "db-squat"
+    ]
+  },
+  {
+    "id": "seated-abductor-machine",
+    "name": "Seated hip abductor machine",
+    "pattern": "legs",
+    "equipment": "machine",
+    "muscles": [
+      "Glutes",
+      "Outer hips"
+    ],
+    "mode": "reps",
+    "cues": [
+      "Sit tall (or lean slightly forward for extra glute stretch), pads outside knees",
+      "Push knees apart smoothly and hold for a beat at the widest point",
+      "Return slowly without letting the weight stack clang"
+    ],
+    "alts": [
+      "banded-clamshell",
+      "glute-bridge",
+      "db-hip-thrust"
+    ]
+  },
+  {
+    "id": "banded-clamshell",
+    "name": "Banded clamshell",
+    "pattern": "legs",
+    "equipment": "band",
+    "muscles": [
+      "Glutes",
+      "Outer hips"
+    ],
+    "mode": "reps",
+    "perSide": true,
+    "cues": [
+      "Lie on your side with a mini-band above knees, hips and knees bent",
+      "Keep feet together and open the top knee without rolling your pelvis back",
+      "Pause at the top and lower with control"
+    ],
+    "alts": [
+      "seated-abductor-machine",
+      "glute-bridge",
+      "side-plank"
+    ]
+  },
+  {
+    "id": "incline-chest-press-machine",
+    "name": "Incline chest press machine",
+    "pattern": "h-push",
+    "equipment": "machine",
+    "muscles": [
+      "Upper chest",
+      "Shoulders",
+      "Triceps"
+    ],
+    "mode": "reps",
+    "cues": [
+      "Set seat so handles line up with mid-to-upper chest, shoulder blades back",
+      "Press smoothly forward until arms are nearly straight",
+      "Control the handles back for a comfortable chest stretch"
+    ],
+    "alts": [
+      "incline-db-press",
+      "db-bench-press",
+      "incline-push-up",
+      "bench-press"
+    ]
+  },
+  {
+    "id": "kneeling-diamond-push-up",
+    "name": "Kneeling diamond push-up",
+    "pattern": "h-push",
+    "equipment": "bodyweight",
+    "muscles": [
+      "Triceps",
+      "Chest"
+    ],
+    "mode": "reps",
+    "cues": [
+      "Knees on a mat, hands close together under chest forming a diamond",
+      "Keep a straight line from knees to shoulders, elbows tucked close",
+      "Lower chest towards hands and press back up"
+    ],
+    "alts": [
+      "incline-push-up",
+      "push-up",
+      "bench-dip",
+      "db-skull-crusher"
+    ]
+  },
+  {
+    "id": "db-skull-crusher",
+    "name": "Dumbbell skull crushers",
+    "pattern": "arms",
+    "equipment": "dumbbell",
+    "muscles": [
+      "Triceps"
+    ],
+    "mode": "reps",
+    "cues": [
+      "Lie on a flat bench holding dumbbells straight above your shoulders",
+      "Bend elbows to lower weights beside your temples, upper arms still",
+      "Extend smoothly back to the top"
+    ],
+    "alts": [
+      "overhead-triceps-extension",
+      "triceps-pushdown",
+      "bench-dip"
+    ]
   }
 ]

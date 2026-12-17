@@ -2,6 +2,7 @@
   "id": "strength-4day",
   "name": "Progressive Strength · 4 days",
   "summary": "Upper/lower split: each muscle trained twice a week with a heavy and a volume emphasis. The sweet spot for most people.",
+  "style": "Barbell-led upper/lower",
   "daysPerWeek": 4,
   "level": "intermediate",
   "equipment": "gym",

@@ -1,5 +1,7 @@
 import type { Exercise, Programme, TrainingLocation, TrainingSettings } from '../types';
 import exercisesJson from './exercises.json';
+import balancedFoundations from './programmes/balanced-foundations-3day.json';
+import sculptStrength from './programmes/sculpt-strength-3day.json';
 import strength3 from './programmes/strength-3day.json';
 import strength4 from './programmes/strength-4day.json';
 import strength5 from './programmes/strength-5day.json';
@@ -7,7 +9,7 @@ import timeCrunch from './programmes/time-crunch-20.json';
 
 /** Bundled reference data — zero Firestore reads. */
 export const EXERCISES = exercisesJson as Exercise[];
-export const PROGRAMMES = [strength3, strength4, strength5, timeCrunch] as Programme[];
+export const PROGRAMMES = [sculptStrength, balancedFoundations, strength3, strength4, strength5, timeCrunch] as Programme[];
 
 const exerciseMap = new Map(EXERCISES.map((e) => [e.id, e]));
 const programmeMap = new Map(PROGRAMMES.map((p) => [p.id, p]));

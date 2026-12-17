@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useProfile } from '../../app/StoreProvider';
 import { ScreenHeader } from '../../components/AppShell';
-import { Button, Card, SectionTitle, Segmented } from '../../components/ui';
+import { Button, Card, SectionTitle, Segmented, cx } from '../../components/ui';
 import { ageOn, ACTIVITY_LABELS, GOAL_LABELS } from '../../engines/macros';
 import { bodySettings } from '../../engines/measurements';
 import { useAuth } from '../auth/AuthProvider';
@@ -18,6 +18,7 @@ import { AndroidAppCard } from './AndroidAppCard';
 import { HealthConnectCard } from './HealthConnectCard';
 import { AiSettingsCard } from './AiSettingsCard';
 import { mealSlots } from '../../lib/mealSlots';
+import { ACCENTS, getAppearance, setAppearance, type AppearancePrefs } from '../../lib/theme';
 
 export default function SettingsScreen() {
   const { profile, saveProfile } = useProfile();
@@ -25,6 +26,7 @@ export default function SettingsScreen() {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [confirmBlank, setConfirmBlank] = useState(false);
+  const [appearance, setAppearanceState] = useState<AppearancePrefs>(() => getAppearance());
   const b = profile.biometrics;
   const t = profile.targets;
   const training = trainingSettings(profile);
@@ -32,6 +34,12 @@ export default function SettingsScreen() {
   const { canInstall, install } = useInstallPrompt();
   const body = bodySettings(profile);
   const [slotsOpen, setSlotsOpen] = useState(false);
+
+  const updateAppearance = (patch: Partial<AppearancePrefs>) => {
+    const next = { ...appearance, ...patch };
+    setAppearanceState(next);
+    setAppearance(next);
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -60,6 +68,40 @@ export default function SettingsScreen() {
         <Button variant="secondary" block className="mt-3" onClick={() => navigate('/onboarding')}>
           <Calculator className="size-4" aria-hidden="true" /> Update details &amp; targets
         </Button>
+      </Card>
+
+      <Card className="flex flex-col gap-3">
+        <SectionTitle>Appearance</SectionTitle>
+        <Segmented
+          value={appearance.mode}
+          onChange={(mode) => updateAppearance({ mode })}
+          options={[
+            { value: 'system', label: 'System' },
+            { value: 'light', label: 'Light' },
+            { value: 'dark', label: 'Dark' },
+          ]}
+        />
+        <div className="grid grid-cols-4 gap-2" role="group" aria-label="Accent colour">
+          {ACCENTS.map((a) => {
+            const active = appearance.accent === a.id;
+            return (
+              <button
+                key={a.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => updateAppearance({ accent: a.id })}
+                className={cx(
+                  'flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl border text-xs font-medium transition active:scale-95',
+                  active ? 'border-accent bg-accent/15 text-text' : 'border-border/60 bg-surface-2/40 text-muted',
+                )}
+              >
+                <span className="size-4 rounded-full" style={{ background: a.swatch }} aria-hidden="true" />
+                {a.label}
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-xs text-muted">Saved on this device, so each person can choose their own look.</p>
       </Card>
 
       <Card>

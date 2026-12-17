@@ -3,7 +3,9 @@ import { useEffect, useState } from 'react';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button, IconButton, Segmented, cx } from '../../components/ui';
 import { getExercise, PROGRAMMES, resolveDayExercises } from '../../data/training';
-import type { Programme, TrainingLocation } from '../../types';
+import type { Exercise, Programme, TrainingLocation } from '../../types';
+import { ExerciseDemo } from './ExerciseDemo';
+import { ExerciseRow } from './ExerciseRow';
 
 export function ProgrammeSheet({
   open,
@@ -19,6 +21,7 @@ export function ProgrammeSheet({
   onChoose: (programme: Programme, location: TrainingLocation) => void;
 }) {
   const [selected, setSelected] = useState<Programme | null>(null);
+  const [previewEx, setPreviewEx] = useState<Exercise | null>(null);
   const [location, setLocation] = useState<TrainingLocation>(initialLocation);
 
   useEffect(() => {
@@ -26,6 +29,7 @@ export function ProgrammeSheet({
   }, [open, initialLocation]);
 
   const close = () => {
+    setPreviewEx(null);
     setSelected(null);
     onClose();
   };
@@ -35,7 +39,14 @@ export function ProgrammeSheet({
       open={open}
       onClose={close}
       title={
-        selected ? (
+        previewEx ? (
+          <span className="flex items-center gap-1">
+            <IconButton label="Back to programme" onClick={() => setPreviewEx(null)} className="-ml-2">
+              <ArrowLeft className="size-5" />
+            </IconButton>
+            <span className="truncate">{previewEx.name}</span>
+          </span>
+        ) : selected ? (
           <span className="flex items-center gap-1">
             <IconButton label="Back to programmes" onClick={() => setSelected(null)} className="-ml-2">
               <ArrowLeft className="size-5" />
@@ -47,7 +58,7 @@ export function ProgrammeSheet({
         )
       }
       footer={
-        selected ? (
+        selected && !previewEx ? (
           <Button
             block
             onClick={() => {
@@ -60,7 +71,9 @@ export function ProgrammeSheet({
         ) : undefined
       }
     >
-      {selected ? (
+      {previewEx ? (
+        <ExerciseDemo exercise={previewEx} />
+      ) : selected ? (
         <div className="flex flex-col gap-4">
           <p className="text-sm text-muted">{selected.summary}</p>
           <Segmented
@@ -74,35 +87,30 @@ export function ProgrammeSheet({
           {selected.days.map((d) => {
             const resolved = resolveDayExercises(d.exercises, location);
             return (
-              <div key={d.id} className="rounded-2xl bg-surface-2/50 p-3">
-                <p className="font-semibold">{d.name}</p>
-                <p className="mb-2 text-xs text-muted">{d.focus}</p>
-                <ul className="flex flex-col gap-1 text-sm">
+              <div key={d.id} className="flex flex-col gap-2">
+                <div>
+                  <p className="font-semibold">{d.name}</p>
+                  <p className="text-xs text-muted">{d.focus}</p>
+                </div>
+                <ul className="flex flex-col gap-1.5">
                   {d.exercises.map((rx, i) => {
                     const id = resolved[i] ?? rx.exerciseId;
                     const ex = getExercise(id);
+                    if (!ex) return null;
                     return (
-                      <li key={`${rx.exerciseId}${i}`} className="flex justify-between gap-2">
-                        <span className="truncate">
-                          {rx.group && <span className="mr-1 text-xs font-bold text-muted">{rx.group}</span>}
-                          {ex?.name}
-                          {id !== rx.exerciseId && <span className="text-xs text-accent"> · home swap</span>}
-                        </span>
-                        <span className="shrink-0 text-muted tabular-nums">
-                          {rx.sets}×{rx.repMin === rx.repMax ? rx.repMin : `${rx.repMin}–${rx.repMax}`}
-                          {ex?.mode === 'time' ? 's' : ''}
-                        </span>
+                      <li key={`${rx.exerciseId}${i}`}>
+                        <ExerciseRow exercise={ex} rx={rx} swapped={id !== rx.exerciseId} onSelect={() => setPreviewEx(ex)} />
                       </li>
                     );
                   })}
                 </ul>
-                {d.finisher && <p className="mt-2 text-xs text-muted">Finisher: {d.finisher.description}</p>}
+                {d.finisher && <p className="text-xs text-muted">Finisher: {d.finisher.description}</p>}
               </div>
             );
           })}
         </div>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col gap-2.5">
           {PROGRAMMES.map((p) => (
             <li key={p.id}>
               <button
@@ -113,7 +121,10 @@ export function ProgrammeSheet({
                   p.id === activeId ? 'border-accent bg-accent/10' : 'border-border bg-surface-2/40',
                 )}
               >
-                <p className="font-bold">{p.name}</p>
+                <div className="flex items-start justify-between gap-2">
+                  <p className="font-bold">{p.name}</p>
+                  {p.style && <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">{p.style}</span>}
+                </div>
                 <p className="mt-1 text-sm text-muted">{p.summary}</p>
                 <p className="mt-2 flex flex-wrap gap-3 text-xs text-muted">
                   <span className="flex items-center gap-1">
