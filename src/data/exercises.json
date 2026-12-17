@@ -1892,5 +1892,193 @@
     ],
     "media": "Lying_Dumbbell_Tricep_Extension",
     "youtube": "q6hYil000qA"
+  },
+  {
+    "id": "tempo-crunch",
+    "name": "Tempo crunch",
+    "pattern": "core",
+    "equipment": "bodyweight",
+    "muscles": [
+      "abs",
+      "core"
+    ],
+    "mode": "reps",
+    "media": "Crunches",
+    "youtube": "PAdTfrpgWos",
+    "cues": [
+      "Lie on your back with knees bent, feet flat and fingertips lightly behind your ears.",
+      "Curl shoulder blades off the mat on a slow 2-second exhale, pause at the top, and lower for 2 seconds.",
+      "Keep your chin off your chest and avoid pulling on your neck."
+    ],
+    "alts": [
+      "reverse-crunch",
+      "dead-bug",
+      "butterfly-sit-up"
+    ]
+  },
+  {
+    "id": "bird-dog",
+    "name": "Bird dog",
+    "pattern": "core",
+    "equipment": "bodyweight",
+    "muscles": [
+      "core",
+      "glutes",
+      "lower back"
+    ],
+    "mode": "reps",
+    "perSide": true,
+    "media": "Glute_Kickback",
+    "youtube": "_Kf6uHSaejo",
+    "cues": [
+      "Start on all fours with hands under shoulders, knees under hips and ribs braced.",
+      "Reach opposite arm forward and opposite leg straight back until level with your torso.",
+      "Pause for a beat without arching your lower back or letting your hips twist, then switch sides."
+    ],
+    "alts": [
+      "dead-bug",
+      "plank",
+      "side-plank"
+    ]
+  },
+  {
+    "id": "hollow-hold",
+    "name": "Hollow hold",
+    "pattern": "core",
+    "equipment": "bodyweight",
+    "muscles": [
+      "abs",
+      "core"
+    ],
+    "mode": "time",
+    "media": "Flutter_Kicks",
+    "youtube": "TNHSgs_orU0",
+    "cues": [
+      "Lie flat and press your lower back firmly into the floor with ribs tucked down.",
+      "Lift shoulder blades and straight legs a few inches off the mat (bend knees or bring arms by your sides to scale).",
+      "Breathe steadily — stop the hold if your lower back starts to arch off the floor."
+    ],
+    "alts": [
+      "dead-bug",
+      "plank",
+      "reverse-crunch"
+    ]
+  },
+  {
+    "id": "butterfly-sit-up",
+    "name": "Butterfly sit-up",
+    "pattern": "core",
+    "equipment": "bodyweight",
+    "muscles": [
+      "abs",
+      "core"
+    ],
+    "mode": "reps",
+    "media": "Frog_Sit-Ups",
+    "youtube": "kkC3Yf_xf_s",
+    "cues": [
+      "Sit with the soles of your feet pressed together and knees relaxed out to the sides.",
+      "Roll down under control until shoulders touch the mat, then sit all the way up and reach past your toes.",
+      "Lead with your abs rather than throwing your arms."
+    ],
+    "alts": [
+      "tempo-crunch",
+      "ab-tuck",
+      "cocoon-crunch"
+    ]
+  },
+  {
+    "id": "plank-tap",
+    "name": "Plank shoulder tap",
+    "pattern": "core",
+    "equipment": "bodyweight",
+    "muscles": [
+      "core",
+      "obliques",
+      "shoulders"
+    ],
+    "mode": "reps",
+    "perSide": true,
+    "media": "Push_Up_to_Side_Plank",
+    "youtube": "eNh_Lf6x6d8",
+    "cues": [
+      "Hold a high plank with hands under shoulders and feet slightly wider than hip-width for stability.",
+      "Slowly tap one hand to the opposite shoulder while squeezing glutes and abs so your hips don't sway.",
+      "Drop to your knees if your hips start rocking side to side."
+    ],
+    "alts": [
+      "plank",
+      "dead-bug",
+      "mountain-climber"
+    ]
+  },
+  {
+    "id": "cocoon-crunch",
+    "name": "Cocoon crunch",
+    "pattern": "core",
+    "equipment": "bodyweight",
+    "muscles": [
+      "abs",
+      "core"
+    ],
+    "mode": "reps",
+    "media": "Cocoons",
+    "youtube": "DB-gT4lMgxs",
+    "cues": [
+      "Start stretched out long on your back with arms overhead and legs extended just above the mat.",
+      "Tuck your knees toward your chest while curling your upper back up to wrap arms around your shins.",
+      "Extend back out under control while keeping your lower back pressed down."
+    ],
+    "alts": [
+      "ab-tuck",
+      "reverse-crunch",
+      "dead-bug"
+    ]
+  },
+  {
+    "id": "ab-tuck",
+    "name": "Ab tuck",
+    "pattern": "core",
+    "equipment": "bodyweight",
+    "muscles": [
+      "abs",
+      "core"
+    ],
+    "mode": "reps",
+    "media": "Tuck_Crunch",
+    "youtube": "9xjIbGQRi4A",
+    "cues": [
+      "Lie back with hands lightly supporting behind you or floating beside your hips.",
+      "Draw your knees smoothly in toward your chest while curling your ribs toward your pelvis.",
+      "Extend legs back out under control without letting your lower back arch."
+    ],
+    "alts": [
+      "abs-in-and-out",
+      "cocoon-crunch",
+      "reverse-crunch"
+    ]
+  },
+  {
+    "id": "abs-in-and-out",
+    "name": "Seated abs in and out",
+    "pattern": "core",
+    "equipment": "bodyweight",
+    "muscles": [
+      "abs",
+      "core"
+    ],
+    "mode": "reps",
+    "media": "Seated_Leg_Tucks",
+    "youtube": "54q250IUEAc",
+    "cues": [
+      "Sit tall on a mat, lean back slightly with a braced core and fingertips lightly on the floor behind you (or hands off for extra challenge).",
+      "Extend both legs straight out in front as you lean back slightly, then tuck knees back toward your chest.",
+      "Move smoothly with control rather than swinging your legs."
+    ],
+    "alts": [
+      "ab-tuck",
+      "reverse-crunch",
+      "dead-bug"
+    ]
   }
 ]

@@ -1,0 +1,53 @@
+{
+  "id": "core-abs-10min",
+  "name": "10-Min Core & Abs",
+  "summary": "Two quick 10-minute ab sessions you can run standalone or after any workout — a 40s/20s core circuit and a 10-minute ab AMRAP. Works at home or in the gym with just a mat and optional dumbbell.",
+  "style": "10-min abs · mat & dumbbell",
+  "daysPerWeek": 2,
+  "level": "beginner",
+  "equipment": "either",
+  "sessionMinutes": 10,
+  "days": [
+    {
+      "id": "core-circuit",
+      "name": "Core Circuit (40s / 20s)",
+      "focus": "10 moves · 40 s work / 20 s rest · 10 min",
+      "exercises": [
+        { "exerciseId": "plank", "sets": 1, "repMin": 40, "repMax": 40, "restSec": 20, "note": "40 s on / 20 s rest" },
+        { "exerciseId": "tempo-crunch", "sets": 1, "repMin": 12, "repMax": 15, "restSec": 20, "note": "40 s on / 20 s rest · slow & controlled" },
+        { "exerciseId": "russian-twist", "sets": 1, "repMin": 15, "repMax": 20, "restSec": 20, "note": "40 s on / 20 s rest · dumbbell optional" },
+        { "exerciseId": "bird-dog", "sets": 1, "repMin": 10, "repMax": 12, "restSec": 20, "note": "40 s on / 20 s rest · alternating sides" },
+        { "exerciseId": "hollow-hold", "sets": 1, "repMin": 40, "repMax": 40, "restSec": 20, "note": "40 s on / 20 s rest · bend knees to scale" },
+        { "exerciseId": "butterfly-sit-up", "sets": 1, "repMin": 10, "repMax": 15, "restSec": 20, "note": "40 s on / 20 s rest" },
+        { "exerciseId": "plank-tap", "sets": 1, "repMin": 10, "repMax": 14, "restSec": 20, "note": "40 s on / 20 s rest · keep hips steady" },
+        { "exerciseId": "dead-bug", "sets": 1, "repMin": 10, "repMax": 12, "restSec": 20, "note": "40 s on / 20 s rest · low back flat" },
+        { "exerciseId": "cocoon-crunch", "sets": 1, "repMin": 10, "repMax": 12, "restSec": 20, "note": "40 s on / 20 s rest" },
+        { "exerciseId": "mountain-climber", "sets": 1, "repMin": 20, "repMax": 30, "restSec": 20, "note": "40 s on / 20 s rest · strong finish" }
+      ],
+      "finisher": {
+        "kind": "emom",
+        "minutes": 10,
+        "description": "40 s work / 20 s rest across all 10 exercises — switch exercise on each minute."
+      }
+    },
+    {
+      "id": "ab-amrap",
+      "name": "10-Min Ab AMRAP",
+      "focus": "As many rounds as possible in 10 min",
+      "exercises": [
+        { "exerciseId": "butterfly-sit-up", "sets": 3, "repMin": 10, "repMax": 10, "restSec": 0, "group": "A" },
+        { "exerciseId": "russian-twist", "sets": 3, "repMin": 15, "repMax": 15, "restSec": 0, "group": "A", "note": "Dumbbell optional" },
+        { "exerciseId": "ab-tuck", "sets": 3, "repMin": 10, "repMax": 10, "restSec": 0, "group": "A" },
+        { "exerciseId": "tempo-crunch", "sets": 3, "repMin": 10, "repMax": 10, "restSec": 0, "group": "A" },
+        { "exerciseId": "mountain-climber", "sets": 3, "repMin": 20, "repMax": 20, "restSec": 0, "group": "A" },
+        { "exerciseId": "abs-in-and-out", "sets": 3, "repMin": 10, "repMax": 10, "restSec": 0, "group": "A" },
+        { "exerciseId": "plank-tap", "sets": 3, "repMin": 10, "repMax": 10, "restSec": 0, "group": "A" }
+      ],
+      "finisher": {
+        "kind": "amrap",
+        "minutes": 10,
+        "description": "10-min AMRAP: loop through 10 Butterfly Sit-Ups, 15 Russian Twists, 10 Ab Tucks, 10 Tempo Crunches, 20 Mountain Climbers, 10 Abs In & Out, 10 Plank Taps."
+      }
+    }
+  ]
+}
