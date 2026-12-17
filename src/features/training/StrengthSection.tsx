@@ -11,8 +11,10 @@ import { formatClock } from '../../engines/timers';
 import { useCycles } from '../../hooks/data';
 import { useRecentWorkouts } from '../../hooks/training';
 import { unlockAudio } from '../../lib/audio';
-import type { TrainingLocation, WorkoutLog } from '../../types';
+import type { Exercise, TrainingLocation, WorkoutLog } from '../../types';
+import { ExerciseDemo } from './ExerciseDemo';
 import { ExercisePicker } from './ExercisePicker';
+import { ExerciseRow } from './ExerciseRow';
 import { ProgrammeSheet } from './ProgrammeSheet';
 import { deleteWorkoutAndRecomputeBests, startEmptyWorkout, startProgrammeDay } from './trainingActions';
 
@@ -26,6 +28,7 @@ export function StrengthSection({ active }: { active: WorkoutLog | null | undefi
   const [params, setParams] = useSearchParams();
   const [programmesOpen, setProgrammesOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [previewEx, setPreviewEx] = useState<Exercise | null>(null);
   const [viewing, setViewing] = useState<WorkoutLog | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -104,18 +107,16 @@ export function StrengthSection({ active }: { active: WorkoutLog | null | undefi
               </Chip>
             ))}
           </div>
-          <ul className="mt-3 flex flex-col gap-1 text-sm">
+          <ul className="mt-3 flex flex-col gap-2">
             {(() => {
               const resolved = resolveDayExercises(nextDay.exercises, location);
               return nextDay.exercises.map((rx, i) => {
-                const ex = getExercise(resolved[i] ?? rx.exerciseId);
+                const id = resolved[i] ?? rx.exerciseId;
+                const ex = getExercise(id);
+                if (!ex) return null;
                 return (
-                  <li key={`${rx.exerciseId}${i}`} className="flex justify-between gap-2">
-                    <span className="truncate">{ex?.name}</span>
-                    <span className="shrink-0 text-muted tabular-nums">
-                      {rx.sets}×{rx.repMin === rx.repMax ? rx.repMin : `${rx.repMin}–${rx.repMax}`}
-                      {ex?.mode === 'time' ? 's' : ''}
-                    </span>
+                  <li key={`${rx.exerciseId}${i}`}>
+                    <ExerciseRow exercise={ex} rx={rx} swapped={id !== rx.exerciseId} onSelect={() => setPreviewEx(ex)} />
                   </li>
                 );
               });
@@ -136,7 +137,7 @@ export function StrengthSection({ active }: { active: WorkoutLog | null | undefi
         <Card className="text-center">
           <Dumbbell className="mx-auto mb-2 size-8 text-accent" aria-hidden="true" />
           <p className="font-bold">Pick a programme</p>
-          <p className="mb-3 text-sm text-muted">3–5 day strength plans or a 20-minute time-crunch. Every exercise has a home swap.</p>
+          <p className="mb-3 text-sm text-muted">Dumbbell &amp; machine sculpt plans, balanced foundations, barbell strength or 20-minute workouts. Every exercise has a home swap.</p>
           <Button block onClick={() => setProgrammesOpen(true)}>
             Browse programmes
           </Button>
@@ -266,6 +267,10 @@ export function StrengthSection({ active }: { active: WorkoutLog | null | undefi
             {viewing.note && <p className="rounded-xl bg-surface-2/50 p-3 text-sm">{viewing.note}</p>}
           </div>
         )}
+      </BottomSheet>
+
+      <BottomSheet open={previewEx !== null} onClose={() => setPreviewEx(null)} title={previewEx?.name ?? ''}>
+        {previewEx && <ExerciseDemo exercise={previewEx} />}
       </BottomSheet>
     </div>
   );

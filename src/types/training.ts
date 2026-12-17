@@ -76,6 +76,8 @@ export interface Programme {
   id: string;
   name: string;
   summary: string;
+  /** Short style/equipment tag shown in the programme browser (e.g. "Dumbbells, cables & light barbell"). */
+  style?: string;
   daysPerWeek: number;
   level: 'beginner' | 'intermediate';
   equipment: TrainingLocation | 'either';

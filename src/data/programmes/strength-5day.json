@@ -2,6 +2,7 @@
   "id": "strength-5day",
   "name": "Progressive Strength · 5 days",
   "summary": "Upper/lower plus push/pull/legs for more weekly volume. For lifters with a year or more of consistent training.",
+  "style": "Barbell-led 5-day split",
   "daysPerWeek": 5,
   "level": "intermediate",
   "equipment": "gym",

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Design tokens — dark-first, high contrast. Light mode follows the OS setting. */
+/* Design tokens — dark-first, high contrast. Follows OS setting unless overridden by data-theme. */
 :root {
   color-scheme: dark;
   --bg: #09090b;
@@ -28,7 +28,7 @@
 }
 
 @media (prefers-color-scheme: light) {
-  :root {
+  :root:not([data-theme='dark']) {
     color-scheme: light;
     --bg: #f4f4f5;
     --surface: #ffffff;
@@ -52,6 +52,91 @@
     --chart-2: #db2777;
     --chart-grid: #e4e4e7;
   }
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f4f5;
+  --surface: #ffffff;
+  --surface-2: #e4e4e7;
+  --border: #d4d4d8;
+  --text: #09090b;
+  --muted: #52525b;
+  --accent: #4d7c0f;
+  --accent-ink: #ffffff;
+  --danger: #dc2626;
+  --kcal: #4d7c0f;
+  --protein: #db2777;
+  --carbs: #0284c7;
+  --fat: #d97706;
+  --water: #2563eb;
+  --menstrual: #e11d48;
+  --follicular: #0284c7;
+  --ovulatory: #7c3aed;
+  --luteal: #d97706;
+  --chart-1: #4d7c0f;
+  --chart-2: #db2777;
+  --chart-grid: #e4e4e7;
+}
+
+/* Optional accent palettes (dark defaults + light-mode contrast pairs) */
+:root[data-accent='teal'] {
+  --accent: #2dd4bf;
+  --accent-ink: #042f2e;
+  --kcal: #2dd4bf;
+  --chart-1: #14b8a6;
+}
+:root[data-accent='sage'] {
+  --accent: #6ee7b7;
+  --accent-ink: #064e3b;
+  --kcal: #6ee7b7;
+  --chart-1: #10b981;
+}
+:root[data-accent='berry'] {
+  --accent: #f472b6;
+  --accent-ink: #500724;
+  --kcal: #f472b6;
+  --chart-1: #ec4899;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark'])[data-accent='teal'] {
+    --accent: #0f766e;
+    --accent-ink: #ffffff;
+    --kcal: #0f766e;
+    --chart-1: #0f766e;
+  }
+  :root:not([data-theme='dark'])[data-accent='sage'] {
+    --accent: #047857;
+    --accent-ink: #ffffff;
+    --kcal: #047857;
+    --chart-1: #047857;
+  }
+  :root:not([data-theme='dark'])[data-accent='berry'] {
+    --accent: #be185d;
+    --accent-ink: #ffffff;
+    --kcal: #be185d;
+    --chart-1: #be185d;
+  }
+}
+
+:root[data-theme='light'][data-accent='teal'] {
+  --accent: #0f766e;
+  --accent-ink: #ffffff;
+  --kcal: #0f766e;
+  --chart-1: #0f766e;
+}
+:root[data-theme='light'][data-accent='sage'] {
+  --accent: #047857;
+  --accent-ink: #ffffff;
+  --kcal: #047857;
+  --chart-1: #047857;
+}
+:root[data-theme='light'][data-accent='berry'] {
+  --accent: #be185d;
+  --accent-ink: #ffffff;
+  --kcal: #be185d;
+  --chart-1: #be185d;
 }
 
 @theme inline {

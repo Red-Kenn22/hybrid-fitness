@@ -2,6 +2,7 @@
   "id": "strength-3day",
   "name": "Progressive Strength · 3 days",
   "summary": "Three full-body sessions a week built around the big lifts. Ideal if you're new to structured lifting or short on gym days.",
+  "style": "Barbell-led full body",
   "daysPerWeek": 3,
   "level": "beginner",
   "equipment": "gym",

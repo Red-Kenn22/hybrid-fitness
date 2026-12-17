@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { EXERCISES, getExercise, isHomeFriendly, PROGRAMMES, resolveDayExercises, resolveForLocation, swapOptions } from './training';
+import { EXERCISES, getExercise, getProgramme, isHomeFriendly, PROGRAMMES, resolveDayExercises, resolveForLocation, swapOptions } from './training';
 
 describe('bundled exercise library', () => {
   it('has unique ids and valid alternatives', () => {
@@ -54,6 +54,14 @@ describe('programmes', () => {
           }
         }
       }
+    }
+  });
+
+  it('includes approachable 3-day programmes and style labels on every programme', () => {
+    expect(getProgramme('sculpt-strength-3day')?.days).toHaveLength(3);
+    expect(getProgramme('balanced-foundations-3day')?.days).toHaveLength(3);
+    for (const p of PROGRAMMES) {
+      expect(p.style && p.style.trim().length > 0, `${p.id} style`).toBe(true);
     }
   });
 });
