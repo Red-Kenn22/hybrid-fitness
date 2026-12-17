@@ -8,9 +8,9 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-accent-ink',
-  secondary: 'bg-surface-2 text-text',
-  ghost: 'text-text hover:bg-surface-2',
+  primary: 'bg-accent text-accent-ink btn-primary-glow',
+  secondary: 'bg-surface-2/85 text-text hover:bg-surface-2',
+  ghost: 'text-text hover:bg-surface-2/80',
   danger: 'bg-danger/15 text-danger',
 };
 
@@ -25,7 +25,7 @@ export function Button({
     <button
       type={type}
       className={cx(
-        'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-semibold transition select-none active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40',
+        'inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-semibold transition select-none active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40',
         VARIANTS[variant],
         block && 'w-full',
         className,
@@ -47,7 +47,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={cx(
-        'inline-flex size-11 shrink-0 items-center justify-center rounded-full text-text transition hover:bg-surface-2 active:scale-95 disabled:opacity-40',
+        'inline-flex size-11 shrink-0 items-center justify-center rounded-full text-text transition hover:bg-surface-2/80 active:scale-95 disabled:opacity-40',
         className,
       )}
       {...props}
@@ -56,13 +56,13 @@ export function IconButton({
 }
 
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cx('rounded-2xl border border-border/60 bg-surface p-4', className)} {...props} />;
+  return <div className={cx('card-surface rounded-3xl bg-surface p-4', className)} {...props} />;
 }
 
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="mb-3 flex min-h-8 items-center justify-between gap-2">
-      <h2 className="text-sm font-semibold tracking-wide text-muted uppercase">{children}</h2>
+    <div className="mb-3 flex min-h-7 items-center justify-between gap-2">
+      <h2 className="text-[13px] font-semibold tracking-tight text-muted">{children}</h2>
       {action}
     </div>
   );
@@ -80,7 +80,7 @@ export function Chip({
       aria-pressed={selected}
       className={cx(
         'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-medium transition active:scale-95',
-        selected ? 'bg-accent text-accent-ink' : 'bg-surface-2 text-text',
+        selected ? 'bg-accent text-accent-ink shadow-xs' : 'bg-surface-2/85 text-text hover:bg-surface-2',
         className,
       )}
       {...props}
@@ -101,8 +101,8 @@ export function TextField({ label, value, onChange, unit, hint, className, id, .
   const inputId = id ?? autoId;
   return (
     <label htmlFor={inputId} className={cx('block', className)}>
-      <span className="mb-1 block text-sm font-medium text-muted">{label}</span>
-      <span className="flex min-h-12 items-center rounded-xl border border-border bg-surface-2/60 px-3 focus-within:border-accent">
+      <span className="mb-1 block text-[13px] font-medium text-muted">{label}</span>
+      <span className="flex min-h-12 items-center rounded-2xl border border-border/80 bg-surface-2/50 px-3.5 transition focus-within:border-accent focus-within:bg-surface">
         <input
           id={inputId}
           value={value}
@@ -144,7 +144,7 @@ export function Segmented<T extends string>({
   className?: string;
 }) {
   return (
-    <div role="tablist" className={cx('flex gap-1 rounded-xl bg-surface-2 p-1', className)}>
+    <div role="tablist" className={cx('flex gap-1 rounded-2xl bg-surface-2/85 p-1', className)}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -153,8 +153,8 @@ export function Segmented<T extends string>({
           aria-selected={o.value === value}
           onClick={() => onChange(o.value)}
           className={cx(
-            'flex min-h-10 flex-1 items-center justify-center gap-1 rounded-lg px-2 text-sm font-medium transition',
-            o.value === value ? 'bg-surface text-text shadow-sm' : 'text-muted',
+            'flex min-h-10 flex-1 items-center justify-center gap-1 rounded-xl px-2 text-sm font-medium transition',
+            o.value === value ? 'bg-surface text-text shadow-xs' : 'text-muted hover:text-text',
           )}
         >
           {o.label}

@@ -30,17 +30,21 @@ export function ScreenHeader({ title, subtitle, actions }: { title: ReactNode; s
     <header className="pt-safe flex items-center gap-2 pb-2">
       <div className="min-w-0 flex-1 pt-3">
         <div className="flex items-center gap-2">
-          <h1 className="truncate text-2xl font-extrabold tracking-tight">{title}</h1>
+          <h1 className="truncate text-[26px] leading-tight font-bold tracking-[-0.025em]">{title}</h1>
           {mode === 'demo' && (
             <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-bold tracking-wide text-accent uppercase">Demo</span>
           )}
         </div>
-        {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
+        {subtitle && <p className="mt-0.5 text-sm text-muted">{subtitle}</p>}
       </div>
-      <div className="flex items-center pt-3">
+      <div className="flex items-center gap-1 pt-3">
         {actions}
-        <Link to="/settings" aria-label="Settings" className="inline-flex size-11 items-center justify-center rounded-full hover:bg-surface-2">
-          <Settings className="size-5" aria-hidden="true" />
+        <Link
+          to="/settings"
+          aria-label="Settings"
+          className="inline-flex size-10 items-center justify-center rounded-full bg-surface/80 text-text transition hover:bg-surface-2 active:scale-95"
+        >
+          <Settings className="size-5" strokeWidth={1.9} aria-hidden="true" />
         </Link>
       </div>
     </header>
@@ -56,11 +60,11 @@ export function SubScreenHeader({ title, fallback, actions }: { title: ReactNode
         type="button"
         aria-label="Back"
         onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate(fallback, { replace: true }))}
-        className="mt-3 -ml-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-surface-2"
+        className="mt-3 -ml-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-surface-2/80 active:scale-95"
       >
-        <ChevronLeft className="size-6" aria-hidden="true" />
+        <ChevronLeft className="size-6" strokeWidth={1.9} aria-hidden="true" />
       </button>
-      <h1 className="min-w-0 flex-1 truncate pt-3 text-2xl font-extrabold tracking-tight">{title}</h1>
+      <h1 className="min-w-0 flex-1 truncate pt-3 text-2xl font-bold tracking-[-0.025em]">{title}</h1>
       {actions && <div className="flex items-center pt-3">{actions}</div>}
     </header>
   );

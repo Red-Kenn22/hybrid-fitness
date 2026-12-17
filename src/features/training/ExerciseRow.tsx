@@ -63,7 +63,7 @@ export function ExerciseRow({
     </>
   );
 
-  const cls = 'flex min-h-14 w-full items-center gap-3 rounded-2xl border border-border/50 bg-surface-2/35 px-2.5 py-2 text-left';
+  const cls = 'flex min-h-14 w-full items-center gap-3 rounded-2xl border border-[color:var(--card-border)] bg-surface-2/40 px-2.5 py-2 text-left';
   return onSelect ? (
     <button type="button" onClick={onSelect} className={`${cls} transition hover:bg-surface-2/70 active:scale-[0.99]`}>
       {content}

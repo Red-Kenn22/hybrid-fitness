@@ -54,7 +54,7 @@ export function applyAppearance(prefs: AppearancePrefs): void {
     prefs.mode === 'light' ||
     (prefs.mode === 'system' && typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: light)').matches);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', isLight ? '#f4f4f5' : '#09090b');
+  if (meta) meta.setAttribute('content', isLight ? '#f6f5f0' : '#0b0b0e');
 }
 
 export function setAppearance(prefs: AppearancePrefs): void {

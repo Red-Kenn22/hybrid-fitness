@@ -32,8 +32,12 @@ export function TodayScreen() {
         title={relativeDayLabel(date, today)}
         subtitle={date === today ? `${greeting()}, ${profile.displayName.split(' ')[0]}` : formatUK(date)}
         actions={
-          <Link to="/learn" aria-label="Learn: guides" className="inline-flex size-11 items-center justify-center rounded-full hover:bg-surface-2">
-            <BookOpen className="size-5" aria-hidden="true" />
+          <Link
+            to="/learn"
+            aria-label="Learn: guides"
+            className="inline-flex size-10 items-center justify-center rounded-full bg-surface/80 text-text transition hover:bg-surface-2 active:scale-95"
+          >
+            <BookOpen className="size-5" strokeWidth={1.9} aria-hidden="true" />
           </Link>
         }
       />

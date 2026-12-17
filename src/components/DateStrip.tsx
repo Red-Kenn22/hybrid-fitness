@@ -38,9 +38,9 @@ export function DateStrip({
             aria-label={parseDateKey(k).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
             onClick={() => onSelect(k)}
             className={cx(
-              'flex min-h-14 w-12 shrink-0 snap-center flex-col items-center justify-center rounded-2xl text-center transition',
-              isSel ? 'bg-accent text-accent-ink' : 'bg-surface text-text',
-              isToday && !isSel && 'ring-1 ring-accent',
+              'flex min-h-14 w-12 shrink-0 snap-center flex-col items-center justify-center rounded-2xl text-center transition active:scale-95',
+              isSel ? 'bg-accent text-accent-ink btn-primary-glow' : 'card-surface bg-surface text-text',
+              isToday && !isSel && 'ring-1 ring-accent/70',
             )}
           >
             <span className={cx('text-[11px] font-medium', isSel ? 'text-accent-ink/80' : 'text-muted')}>
