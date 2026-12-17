@@ -1,10 +1,10 @@
-import { BookOpen, ChevronRight, Dumbbell, Play, Trash2, Trophy } from 'lucide-react';
+import { BookOpen, ChevronRight, Dumbbell, Flame, Play, Trash2, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useProfile, useStore } from '../../app/StoreProvider';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button, Card, Chip, EmptyState, SectionTitle, Spinner, cx } from '../../components/ui';
-import { getExercise, getProgramme, resolveDayExercises, trainingSettings } from '../../data/training';
+import { CORE_ABS_PROGRAMME_ID, getExercise, getProgramme, resolveDayExercises, trainingSettings } from '../../data/training';
 import { formatUK, relativeDayLabel, todayKey } from '../../engines/dates';
 import { formatSets } from '../../engines/overload';
 import { formatClock } from '../../engines/timers';
@@ -29,6 +29,7 @@ export function StrengthSection({ active }: { active: WorkoutLog | null | undefi
   const [programmesOpen, setProgrammesOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [previewEx, setPreviewEx] = useState<Exercise | null>(null);
+  const [absPreviewIdx, setAbsPreviewIdx] = useState<number | null>(null);
   const [viewing, setViewing] = useState<WorkoutLog | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -36,6 +37,8 @@ export function StrengthSection({ active }: { active: WorkoutLog | null | undefi
   const customProgrammes = profile.customProgrammes ?? [];
   const current = profile.activeProgrammes[0];
   const programme = current ? getProgramme(current.programmeId, customProgrammes) : undefined;
+  const coreAbs = getProgramme(CORE_ABS_PROGRAMME_ID);
+  const absPreviewDay = absPreviewIdx !== null ? coreAbs?.days[absPreviewIdx] : undefined;
   const [dayIndex, setDayIndex] = useState<number | null>(null);
   const idx = programme ? (dayIndex ?? current?.nextDayIndex ?? 0) % programme.days.length : 0;
   const nextDay = programme?.days[idx];
@@ -154,6 +157,30 @@ export function StrengthSection({ active }: { active: WorkoutLog | null | undefi
             <BookOpen className="size-4" aria-hidden="true" /> Exercises
           </Button>
         </div>
+      )}
+
+      {!active && coreAbs && programme?.id !== CORE_ABS_PROGRAMME_ID && (
+        <Card className="flex flex-col gap-2.5">
+          <div className="flex items-center gap-2">
+            <Flame className="size-4 text-accent" aria-hidden="true" />
+            <p className="font-bold">Quick 10-min Abs</p>
+            <span className="ml-auto rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">Add-on</span>
+          </div>
+          <p className="text-xs text-muted">Run solo or tack onto any workout without losing your place in your main programme.</p>
+          <div className="grid grid-cols-2 gap-2">
+            {coreAbs.days.map((d, i) => (
+              <button
+                key={d.id}
+                type="button"
+                onClick={() => setAbsPreviewIdx(i)}
+                className="flex flex-col items-start gap-0.5 rounded-2xl border border-border/60 bg-surface-2/40 p-3 text-left transition hover:bg-surface-2/70 active:scale-[0.99]"
+              >
+                <span className="text-sm font-semibold leading-snug">{d.name}</span>
+                <span className="text-[11px] text-muted">{d.exercises.length} moves · 10 min</span>
+              </button>
+            ))}
+          </div>
+        </Card>
       )}
 
       <Card className="p-0">
@@ -284,6 +311,43 @@ export function StrengthSection({ active }: { active: WorkoutLog | null | undefi
               </div>
             )}
             {viewing.note && <p className="rounded-xl bg-surface-2/50 p-3 text-sm">{viewing.note}</p>}
+          </div>
+        )}
+      </BottomSheet>
+
+      <BottomSheet
+        open={absPreviewDay !== undefined}
+        onClose={() => setAbsPreviewIdx(null)}
+        title={absPreviewDay?.name ?? ''}
+        footer={
+          absPreviewDay && absPreviewIdx !== null ? (
+            <Button
+              block
+              onClick={() => {
+                const startIdx = absPreviewIdx;
+                setAbsPreviewIdx(null);
+                go(startProgrammeDay(store, profile, cycles, CORE_ABS_PROGRAMME_ID, startIdx, location));
+              }}
+            >
+              <Play className="size-4" aria-hidden="true" /> Start 10-min session
+            </Button>
+          ) : undefined
+        }
+      >
+        {absPreviewDay && (
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-muted">{absPreviewDay.finisher?.description ?? absPreviewDay.focus}</p>
+            <ul className="flex flex-col gap-1.5">
+              {absPreviewDay.exercises.map((rx, i) => {
+                const ex = getExercise(rx.exerciseId);
+                if (!ex) return null;
+                return (
+                  <li key={`${rx.exerciseId}${i}`}>
+                    <ExerciseRow exercise={ex} rx={rx} onSelect={() => setPreviewEx(ex)} />
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         )}
       </BottomSheet>

@@ -58,9 +58,10 @@ describe('programmes', () => {
     }
   });
 
-  it('includes approachable 3-day programmes and style labels on every programme', () => {
+  it('includes approachable 3-day programmes, 10-min abs and style labels on every programme', () => {
     expect(getProgramme('sculpt-strength-3day')?.days).toHaveLength(3);
     expect(getProgramme('balanced-foundations-3day')?.days).toHaveLength(3);
+    expect(getProgramme('core-abs-10min')?.days).toHaveLength(2);
     for (const p of PROGRAMMES) {
       expect(p.style && p.style.trim().length > 0, `${p.id} style`).toBe(true);
     }
